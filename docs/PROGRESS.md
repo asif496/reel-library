@@ -25,13 +25,13 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - Groq: 8K tokens/minute (chunk long transcripts); Whisper 480 audio min/day. Workers AI Whisper about 214 min/day.
 - Instagram and TikTok give no metadata from oEmbed (see above).
 
-### Security to-do
+### Security to-do (RESOLVED by user on 9 Nov 2026: old Gemini key replaced, chat.txt password changed)
 - The old Gemini API key was pasted into chat. User must delete it in AI Studio and create a new one, stored in `.env` only (not yet confirmed done).
 - `chat.txt` (WhatsApp export) contains a plaintext password from 26 Nov 2025; change it if still in use. Do not commit `chat.txt` (add to `.gitignore` before the import work).
 
 ## Start here tomorrow (Day 2)
 
-1. Confirm with user: new Gemini key done? Fact Check key tested?
+1. Gemini key already replaced by user. Fact Check key still needs a test.
 2. Quick key test (do not print the key): call Fact Check `claims:search` with `FACT_CHECK_API_KEY` from `.env`. Record the result in `limits.md`.
 3. Gemini rate limits: get the Flash model row from AI Studio "Rate Limit" page ("See more" / "All models") and update `limits.md`.
 4. Add `chat.txt` and `.env*` to `.gitignore`; keep `chat.txt` out of git.
