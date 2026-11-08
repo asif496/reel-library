@@ -1,0 +1,9 @@
+{
+  "name": "reel-management-system",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "spike:oembed": "node spikes/oembed.mjs"
+  }
+}
