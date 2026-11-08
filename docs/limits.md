@@ -1,11 +1,25 @@
-# Free-tier limits (record from each service's own dashboard, with date)
+# Free-tier limits (recorded from each service's own docs/dashboard)
 
-| Service | Limit seen | Source (dashboard URL) | Date checked |
+Checked 9 Nov 2026. Re-check before relying on any number.
+
+| Service | Limit seen | Source | Date checked |
 |---|---|---|---|
-| Cloudflare Workers | 100k req/day, 10 ms CPU | | |
-| Cloudflare D1 | 5 GB, 5M reads/day, 100k writes/day | | |
-| Workers AI | 10,000 neurons/day | | |
-| Gemini (AI Studio) | | | |
-| Groq | | | |
-| Tavily | 1,000 credits/month (confirm credits per search) | | |
-| Google Fact Check API | | | |
+| Cloudflare Workers (Free) | 100,000 requests/day; 10 ms CPU/request; 50 subrequests/request; 6 simultaneous outgoing connections; 5 Cron Triggers/account; 100 Workers; 128 MB memory | developers.cloudflare.com/workers/platform/limits (dashboard: Workers & Pages shows 0 / 100,000 requests today) | 9 Nov 2026 |
+| Cloudflare D1 (Free) | **500 MB per database** (not 5 GB); 5 GB total storage per account; 10 databases; Time Travel 7 days; 50 queries per Worker invocation (a `db.batch()` counts as 1); 2 MB max row; 100 bound params/query | developers.cloudflare.com/d1/platform/limits (page updated 30 Oct 2026) | 9 Nov 2026 |
+| D1 daily read/write rows | not on the limits page; confirm on D1 pricing page (plan assumed 5M reads / 100k writes per day) | | TODO |
+| Workers AI (Free) | 10,000 neurons/day, resets 00:00 UTC; past it, calls fail (no billing on Free). `whisper-large-v3-turbo` = 46.63 neurons/audio-min, so about 214 min/day; `whisper` = 41.14/min (about 243 min/day). Some models need paid billing | developers.cloudflare.com/workers-ai/platform/pricing (updated 20 Oct 2026) | 9 Nov 2026 |
+| Gemini (AI Studio) | API key created; rate limits not yet read from AI Studio's rate-limit view. Billing NOT linked | aistudio.google.com | TODO |
+| Groq | Dashboard Settings > Limits shows "No custom rate limits"; org defaults live on the organization limits page | console.groq.com | TODO read org limits |
+| Tavily (Researcher, Free) | 1,000 credits/month, no card, resets monthly; pay-as-you-go OFF, requests stop at the plan limit. Basic search 1 credit, **advanced search 2 credits**; extract 1 credit per 5 URLs. Used so far: 0 / 1,000 | app.tavily.com Billing page | 9 Nov 2026 |
+| Google Fact Check API | not set up yet | console.cloud.google.com | TODO |
+
+## Findings that change the plan
+- D1 free per-database cap is 500 MB, not 5 GB. Fine for text-only, but add a size check to the quota dashboard.
+- D1 Time Travel on Free is 7 days (not 30). Keep the automated export backup.
+- Tavily: use basic search only (1 credit) to keep about 330 reels/month at 3 searches each.
+- Cron Triggers: 5 per account, enough for the 30-day purge.
+
+## Embed spike (9 Nov 2026)
+- YouTube oEmbed: HTTP 200, fields title, author_name, author_url, thumbnail_url, html.
+- Instagram oEmbed (tokenless): HTTP 200 but only version, provider_name, provider_url, type, width, html. **No title, author or thumbnail**, so IG metadata must be entered or pasted by the user.
+- TikTok: not tested (no TikTok URL available yet).
