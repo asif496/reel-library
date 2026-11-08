@@ -8,3 +8,5 @@ models/
 media/
 .env
 .env.*
+chat.txt
+*.env
