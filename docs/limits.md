@@ -22,4 +22,7 @@ Checked 9 Nov 2026. Re-check before relying on any number.
 ## Embed spike (9 Nov 2026)
 - YouTube oEmbed: HTTP 200, fields title, author_name, author_url, thumbnail_url, html.
 - Instagram oEmbed (tokenless): HTTP 200 but only version, provider_name, provider_url, type, width, html. **No title, author or thumbnail**, so IG metadata must be entered or pasted by the user.
-- TikTok: not tested (no TikTok URL available yet).
+- TikTok oEmbed: HTTP 200 for both the short vt.tiktok.com link and the resolved full URL, but only version, type, width, height, html, provider_url, provider_name, embed_product_id, embed_type. **No title, author or thumbnail** (the PDF said TikTok would return them). Short links must be resolved to the full URL first.
+
+## Local machine (9 Nov 2026)
+- CPU Intel (UHD 770 iGPU, no CUDA), 16 GB DDR5, NVMe SSD. RAM was 89% used at idle, so close other apps before transcribing. faster-whisper must run on CPU with int8.
