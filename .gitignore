@@ -10,3 +10,9 @@ media/
 .env.*
 chat.txt
 *.env
+data/
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.opus

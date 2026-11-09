@@ -2,8 +2,16 @@
   "name": "reel-management-system",
   "private": true,
   "version": "0.0.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "spike:oembed": "node spikes/oembed.mjs"
+    "spike:oembed": "node spikes/oembed.mjs",
+    "import:chat": "tsx scripts/import-chat.ts",
+    "test": "npm test -w @reel/shared"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }

@@ -6,6 +6,7 @@ Start every session by reading `docs/PROGRESS.md` (what is done, what to do next
 Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`.
 
 Rules:
+
 - Never link billing or add a card anywhere. Stop and ask at any card request.
 - Never print, log or commit secrets. Keys live in `.env` / `.dev.vars` (git-ignored). `chat.txt` is private test data, never commit it.
 - Update `docs/PROGRESS.md` at the end of each session.
