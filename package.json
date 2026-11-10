@@ -9,7 +9,7 @@
   "scripts": {
     "spike:oembed": "node spikes/oembed.mjs",
     "import:chat": "tsx scripts/import-chat.ts",
-    "test": "npm test -w @reel/shared",
+    "test": "npm test -w @reel/shared && npm test -w @reel/worker",
     "import:send": "tsx scripts/import-to-worker.mts"
   },
   "devDependencies": {

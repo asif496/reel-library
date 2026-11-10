@@ -92,9 +92,15 @@ export async function importReels(db: D1Database, items: ImportItem[]): Promise<
   const fresh = work.filter((w) => (seen.has(w.n.dedupeKey) ? (rep.duplicates++, false) : (seen.add(w.n.dedupeKey), true)));
   let toAdd = fresh;
   if (fresh.length) {
+    const keys = fresh.map((w) => w.n.dedupeKey);
+    const qs = keys.map(() => "?").join(",");
     const { results } = await db
-      .prepare(`SELECT dedupe_key FROM reels WHERE dedupe_key IN (${fresh.map(() => "?").join(",")})`)
-      .bind(...fresh.map((w) => w.n.dedupeKey))
+      // Reels already in the library (incl. trash) or purged earlier (tombstone): skip both.
+      .prepare(
+        `SELECT dedupe_key FROM reels WHERE dedupe_key IN (${qs})
+         UNION SELECT dedupe_key FROM tombstones WHERE dedupe_key IN (${qs})`,
+      )
+      .bind(...keys, ...keys)
       .all<{ dedupe_key: string }>();
     const have = new Set(results.map((r) => r.dedupe_key));
     toAdd = fresh.filter((w) => (have.has(w.n.dedupeKey) ? (rep.duplicates++, false) : true));

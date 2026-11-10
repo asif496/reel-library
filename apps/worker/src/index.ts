@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { normalizeUrl } from "@reel/shared";
-import { COOKIE, requireOwner, tokenMatches } from "./auth";
+import { COOKIE, blockedIp, recordFailure, requireOwner, tokenMatches, tooMany } from "./auth";
 import { fetchMeta, resolveShortLink } from "./meta";
 import { IMPORT_MAX_ITEMS, importReels, insertReelStatements, type ImportItem } from "./reels";
 import { PAGE } from "./page";
-
-type Env = { Bindings: { DB: D1Database; OWNER_TOKEN: string } };
+import type { Bindings, Env } from "./env";
+import { library, purgeTrash } from "./library";
 const app = new Hono<Env>();
 
 app.get("/", (c) => c.html(PAGE));
@@ -18,7 +18,11 @@ app.get("/v1/health", async (c) => {
 // Exchange the owner token for an HttpOnly cookie (web page login).
 app.post("/v1/login", async (c) => {
   const body = await c.req.json<{ token?: string }>().catch(() => ({} as { token?: string }));
-  if (!(await tokenMatches(body.token, c.env.OWNER_TOKEN))) return c.json({ error: "unauthorized" }, 401);
+  if (blockedIp(c)) return tooMany(c);
+  if (!(await tokenMatches(body.token, c.env.OWNER_TOKEN))) {
+    await recordFailure(c);
+    return blockedIp(c) ? tooMany(c) : c.json({ error: "unauthorized" }, 401);
+  }
   setCookie(c, COOKIE, body.token!, { httpOnly: true, secure: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 180 });
   return c.json({ ok: true });
 });
@@ -30,16 +34,7 @@ app.post("/v1/logout", (c) => {
 app.use("/v1/reels", requireOwner);
 app.use("/v1/reels/*", requireOwner);
 app.use("/v1/import", requireOwner);
-
-const REEL_COLS = "id, url, canonical_url, platform, platform_id, title, author, thumbnail_url, status, source, created_at";
-
-app.get("/v1/reels", async (c) => {
-  const limit = Math.min(Number(c.req.query("limit") ?? 50) || 50, 100);
-  const { results } = await c.env.DB.prepare(
-    `SELECT ${REEL_COLS} FROM reels WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ?`,
-  ).bind(limit).all();
-  return c.json({ reels: results });
-});
+for (const p of ["/v1/search", "/v1/trash", "/v1/tags"]) app.use(p, requireOwner);
 
 app.post("/v1/reels", async (c) => {
   const body = await c.req.json<{ url?: string; title?: string }>().catch(() => ({} as { url?: string; title?: string }));
@@ -47,8 +42,9 @@ app.post("/v1/reels", async (c) => {
   if (!n.ok) return c.json({ error: "invalid_url", reason: n.reason }, 400);
   if (n.needsResolve) n = await resolveShortLink(n);
 
-  const existing = await c.env.DB.prepare("SELECT id FROM reels WHERE dedupe_key = ?").bind(n.dedupeKey).first<{ id: string }>();
-  if (existing) return c.json({ error: "duplicate", id: existing.id }, 409);
+  const existing = await c.env.DB.prepare("SELECT id, deleted_at FROM reels WHERE dedupe_key = ?")
+    .bind(n.dedupeKey).first<{ id: string; deleted_at: number | null }>();
+  if (existing) return c.json({ error: "duplicate", id: existing.id, in_trash: existing.deleted_at !== null }, 409);
 
   const meta = await fetchMeta(n);
   const userTitle = body.title?.trim().slice(0, 300) || null;
@@ -75,4 +71,12 @@ app.post("/v1/import", async (c) => {
   return c.json(await importReels(c.env.DB, items));
 });
 
-export default app;
+app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth applied above)
+
+export default {
+  fetch: app.fetch,
+  // Cron Trigger (wrangler.jsonc "triggers.crons"): daily purge of reels in the trash for 30+ days.
+  async scheduled(_event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+    ctx.waitUntil(purgeTrash(env.DB).then((r) => console.log(`purge: ${r.purged} reels removed`)));
+  },
+} satisfies ExportedHandler<Bindings>;

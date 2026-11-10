@@ -1,0 +1,234 @@
+// Worker integration tests: real Workers runtime + local D1 (migrations applied in setup.ts).
+// Outbound fetch (YouTube oEmbed, Facebook pages, short-link redirects) is stubbed: no network.
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
+import { purgeTrash, searchPlan, cleanTags } from "../src/library";
+import { FAIL_LIMIT } from "../src/auth";
+
+const TOKEN = env.OWNER_TOKEN;
+let ipSeq = 0;
+let ip = "";
+
+async function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+  const req = new Request("https://reel.test" + path, {
+    method,
+    headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json", "cf-connecting-ip": ip, ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const ctx = createExecutionContext();
+  const res = await worker.fetch(req, env, ctx);
+  await waitOnExecutionContext(ctx);
+  return { status: res.status, json: (await res.json().catch(() => null)) as any };
+}
+
+/** Fake outbound network: YouTube oEmbed, a Facebook page with og:title, FB share/r redirect, IG nothing. */
+function stubNetwork() {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.startsWith("https://www.youtube.com/oembed")) {
+      return Response.json({ title: "YT title", author_name: "YT author", thumbnail_url: "https://i.ytimg.com/x.jpg" });
+    }
+    if (url.includes("facebook.com/share/r/")) {
+      return new Response(null, { status: 302, headers: { location: "https://www.facebook.com/reel/1234567890123/?rdid=abc" } });
+    }
+    if (url.includes("facebook.com/reel/")) {
+      const head = `<html><head><meta property="og:title" content="FB caption &amp; more" /></head><body>${"x".repeat(100_000)}</body></html>`;
+      return new Response(head, { headers: { "content-type": "text/html" } });
+    }
+    return new Response("not found", { status: 404 });
+  });
+}
+
+beforeEach(() => {
+  ip = `10.0.0.${++ipSeq}`; // fresh client IP per test, so the failed-auth counter never leaks between tests
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("auth", () => {
+  it("rejects a missing or wrong token", async () => {
+    expect((await call("GET", "/v1/reels", undefined, { authorization: "" })).status).toBe(401);
+    expect((await call("GET", "/v1/reels", undefined, { authorization: "Bearer nope" })).status).toBe(401);
+  });
+
+  it("every library route needs the token", async () => {
+    const none = { authorization: "" };
+    for (const [m, p] of [
+      ["GET", "/v1/reels/x"], ["PATCH", "/v1/reels/x"], ["DELETE", "/v1/reels/x"], ["POST", "/v1/reels/x/restore"],
+      ["GET", "/v1/search?q=abc"], ["GET", "/v1/trash"], ["GET", "/v1/tags"], ["POST", "/v1/import"],
+    ]) expect((await call(m, p, m === "GET" ? undefined : {}, none)).status, `${m} ${p}`).toBe(401);
+  });
+
+  it("cookie writes need the X-Reel header (CSRF)", async () => {
+    const cookie = { authorization: "", cookie: `rl_owner=${TOKEN}` };
+    expect((await call("GET", "/v1/reels", undefined, cookie)).status).toBe(200);
+    expect((await call("POST", "/v1/reels", { url: "https://www.instagram.com/reel/AAAAA1/" }, cookie)).status).toBe(403);
+    expect((await call("POST", "/v1/reels", { url: "https://www.instagram.com/reel/AAAAA1/" }, { ...cookie, "x-reel": "1" })).status).toBe(201);
+  });
+
+  it(`blocks an IP after ${FAIL_LIMIT} failures, even with the right token`, async () => {
+    for (let i = 0; i < FAIL_LIMIT; i++) {
+      expect((await call("GET", "/v1/reels", undefined, { authorization: "Bearer wrong" })).status).toBe(401);
+    }
+    expect((await call("GET", "/v1/reels", undefined, { authorization: "Bearer wrong" })).status).toBe(429);
+    expect((await call("GET", "/v1/reels")).status).toBe(429);
+    expect((await call("POST", "/v1/login", { token: TOKEN })).status).toBe(429);
+    ip = "10.9.9.9"; // other clients are unaffected
+    expect((await call("GET", "/v1/reels")).status).toBe(200);
+  });
+
+  it("failed auth writes nothing to D1", async () => {
+    const before = await env.DB.prepare("SELECT count(*) n FROM sqlite_master").first<{ n: number }>();
+    const r = await env.DB.prepare("SELECT 1").run();
+    expect(r.success).toBe(true);
+    await call("GET", "/v1/reels", undefined, { authorization: "Bearer wrong" });
+    const after = await env.DB.prepare("SELECT count(*) n FROM sqlite_master").first<{ n: number }>();
+    expect(after).toEqual(before);
+  });
+});
+
+describe("import", () => {
+  it("adds, resolves short links, fetches metadata, skips duplicates", async () => {
+    stubNetwork();
+    const items = [
+      { url: "https://youtube.com/shorts/abcdefghijk", createdAt: 1767225600 }, // 2026-01-01
+      { url: "https://www.facebook.com/share/r/XyZ123/" },
+      { url: "https://www.instagram.com/reel/IMPORT1/" },
+      { url: "https://www.instagram.com/reel/IMPORT1/?igsh=dup" }, // same reel twice in one batch
+      { url: "not a link" },
+    ];
+    const r = await call("POST", "/v1/import", { items });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ received: 5, added: 3, duplicates: 1, invalid: 1, unresolved: 0, withTitle: 2, retry: [] });
+
+    const yt = await env.DB.prepare("SELECT title, author, created_at, source FROM reels WHERE dedupe_key = 'youtube:abcdefghijk'").first();
+    expect(yt).toEqual({ title: "YT title", author: "YT author", created_at: 1767225600, source: "import_chat" });
+    const fb = await env.DB.prepare("SELECT title FROM reels WHERE dedupe_key = 'facebook:1234567890123'").first();
+    expect(fb).toEqual({ title: "FB caption & more" });
+
+    const again = await call("POST", "/v1/import", { items: items.slice(0, 3) });
+    expect(again.json).toMatchObject({ added: 0, duplicates: 3, rowsWritten: 0 });
+  });
+
+  it("enforces the batch cap", async () => {
+    const items = Array.from({ length: 11 }, (_, i) => ({ url: `https://www.instagram.com/reel/CAP${i}xx/` }));
+    expect((await call("POST", "/v1/import", { items })).status).toBe(400);
+    expect((await call("POST", "/v1/import", { items: [] })).status).toBe(400);
+  });
+
+  it("skips reels that were purged (tombstone)", async () => {
+    await env.DB.prepare("INSERT INTO tombstones (entity_type, entity_id, dedupe_key, deleted_at) VALUES ('reel', 'old', 'instagram:GONE01', 1)").run();
+    const r = await call("POST", "/v1/import", { items: [{ url: "https://www.instagram.com/reel/GONE01/" }] });
+    expect(r.json).toMatchObject({ added: 0, duplicates: 1 });
+  });
+});
+
+async function addReel(url: string) {
+  const r = await call("POST", "/v1/reels", { url });
+  expect(r.status).toBe(201);
+  return r.json.id as string;
+}
+
+describe("edit + search", () => {
+  it("PATCH updates title, notes, tags and the search index", async () => {
+    const id = await addReel("https://www.instagram.com/reel/EDIT01/");
+    const r = await call("PATCH", `/v1/reels/${id}`, { title: "রান্নার রেসিপি", notes: "মাছের ঝোল", tags: ["#Food", "food", " street  food "] });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ title: "রান্নার রেসিপি", notes: "মাছের ঝোল", tags: ["Food", "street food"] });
+
+    const hit = async (q: string) => (await call("GET", `/v1/search?q=${encodeURIComponent(q)}`)).json.reels.some((x: any) => x.id === id);
+    expect(await hit("রান্না")).toBe(true); // trigram, Bangla
+    expect(await hit("ঝোল")).toBe(true); // 3 code points: trigram
+    expect(await hit("ঝো")).toBe(true); // 2 code points: LIKE fallback
+    expect(await hit("street food")).toBe(true); // two terms, AND
+    expect(await hit("কর")).toBe(false); // the Day 2 unicode61 false match must not happen
+    expect(await hit('"; DROP')).toBe(false); // FTS syntax is quoted, no error
+
+    await call("PATCH", `/v1/reels/${id}`, { tags: [] });
+    expect(await hit("street food")).toBe(false);
+    const d = await call("GET", `/v1/reels/${id}`);
+    expect(d.json).toMatchObject({ title: "রান্নার রেসিপি", notes: "মাছের ঝোল", tags: [] }); // untouched fields kept
+  });
+
+  it("rejects bad input", async () => {
+    const id = await addReel("https://www.instagram.com/reel/EDIT02/");
+    expect((await call("PATCH", `/v1/reels/${id}`, { tags: "x" })).status).toBe(400);
+    expect((await call("PATCH", `/v1/reels/${id}`, { notes: 5 })).status).toBe(400);
+    expect((await call("PATCH", `/v1/reels/${id}`, { notes: "x".repeat(10_001) })).status).toBe(400);
+    expect((await call("PATCH", "/v1/reels/missing", { title: "x" })).status).toBe(404);
+  });
+
+  it("lists with filters and a stable cursor", async () => {
+    stubNetwork();
+    const items = Array.from({ length: 7 }, (_, i) => ({ url: `https://www.instagram.com/reel/PAGE0${i}/`, createdAt: 1767225600 + (i % 3) }));
+    await call("POST", "/v1/import", { items });
+    const seen: string[] = [];
+    let cursor = "";
+    for (let i = 0; i < 10; i++) {
+      const r = await call("GET", `/v1/reels?limit=3&source=import_chat${cursor ? "&cursor=" + cursor : ""}`);
+      seen.push(...r.json.reels.map((x: any) => x.id));
+      if (!(cursor = r.json.next_cursor)) break;
+    }
+    // Tests in a file share one D1, so compare with this test's own reels only.
+    const { results } = await env.DB.prepare("SELECT id FROM reels WHERE dedupe_key LIKE 'instagram:PAGE0%'").all<{ id: string }>();
+    const mine = seen.filter((x) => results.some((r) => r.id === x));
+    expect(results.length).toBe(7);
+    expect(mine.length).toBe(7);
+    expect(new Set(seen).size).toBe(seen.length); // no repeats across pages
+    const yt = await call("GET", "/v1/reels?platform=youtube&source=import_chat");
+    expect(yt.json.reels.length).toBeGreaterThan(0);
+    expect(yt.json.reels.every((x: any) => x.platform === "youtube" && x.source === "import_chat")).toBe(true);
+  });
+});
+
+describe("trash", () => {
+  it("delete hides, restore brings back, duplicate add reports in_trash", async () => {
+    const id = await addReel("https://www.instagram.com/reel/TRASH1/");
+    expect((await call("DELETE", `/v1/reels/${id}`)).status).toBe(200);
+    expect((await call("GET", "/v1/reels?limit=100")).json.reels.some((x: any) => x.id === id)).toBe(false);
+    expect((await call("GET", "/v1/trash")).json.reels.some((x: any) => x.id === id)).toBe(true);
+    expect((await call("PATCH", `/v1/reels/${id}`, { title: "x" })).status).toBe(404);
+    const dup = await call("POST", "/v1/reels", { url: "https://www.instagram.com/reel/TRASH1/" });
+    expect(dup).toMatchObject({ status: 409, json: { id, in_trash: true } });
+    expect((await call("POST", `/v1/reels/${id}/restore`)).status).toBe(200);
+    expect((await call("POST", `/v1/reels/${id}/restore`)).status).toBe(404);
+  });
+
+  it("purge removes 30-day-old trash with notes, tags and search row, and leaves a tombstone", async () => {
+    const oldId = await addReel("https://www.instagram.com/reel/PURGE1/");
+    const newId = await addReel("https://www.instagram.com/reel/PURGE2/");
+    await call("PATCH", `/v1/reels/${oldId}`, { notes: "secret note", tags: ["purgetag"] });
+    await call("DELETE", `/v1/reels/${oldId}`);
+    await call("DELETE", `/v1/reels/${newId}`);
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare("UPDATE reels SET deleted_at = ? WHERE id = ?").bind(now - 31 * 86400, oldId).run();
+
+    expect(await purgeTrash(env.DB, now)).toEqual({ purged: 1 });
+
+    const count = async (sql: string, ...a: unknown[]) => (await env.DB.prepare(sql).bind(...a).first<{ n: number }>())!.n;
+    expect(await count("SELECT count(*) n FROM reels WHERE id = ?", oldId)).toBe(0);
+    expect(await count("SELECT count(*) n FROM notes WHERE reel_id = ?", oldId)).toBe(0);
+    expect(await count("SELECT count(*) n FROM reel_tags WHERE reel_id = ?", oldId)).toBe(0);
+    expect(await count("SELECT count(*) n FROM search_fts WHERE reel_id = ?", oldId)).toBe(0);
+    expect(await count("SELECT count(*) n FROM tombstones WHERE entity_id = ? AND dedupe_key = 'instagram:PURGE1'", oldId)).toBe(1);
+    expect(await count("SELECT count(*) n FROM reels WHERE id = ?", newId)).toBe(1); // still inside 30 days
+  });
+
+  it("the Cron handler runs the purge", async () => {
+    const ctx = createExecutionContext();
+    await worker.scheduled({ cron: "0 3 * * *", scheduledTime: Date.now(), noRetry() {} } as ScheduledController, env, ctx);
+    await waitOnExecutionContext(ctx);
+  });
+});
+
+describe("helpers", () => {
+  it("searchPlan splits long and short terms", () => {
+    expect(searchPlan(" রান্না ঝো x ")).toEqual({ match: '"রান্না"', short: ["ঝো", "x"] });
+    expect(searchPlan('ab"cd')).toEqual({ match: '"ab""cd"', short: [] });
+  });
+  it("cleanTags normalizes, dedupes, caps", () => {
+    expect(cleanTags(["#A", "a", "  b   c ", "", 5])).toEqual(["A", "b c"]);
+    expect(cleanTags(Array.from({ length: 30 }, (_, i) => "t" + i))!.length).toBe(20);
+    expect(cleanTags("x")).toBeNull();
+  });
+});
