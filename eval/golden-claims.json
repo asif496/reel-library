@@ -1,0 +1,105 @@
+{
+  "about": "First 10 golden claims for the fact-check pipeline (Phase 4 golden set). Drafted by Claude on 10 Nov 2026, each source page fetched and checked that day. 'quote' is the supporting text from the source. 'check' = verified | partial (only part of the page was read) | unverified (page could not be fetched). User should skim and correct. Labels: true | false | misleading | unsupported.",
+  "claims": [
+    {
+      "id": "g001",
+      "claim_bn": "রোদে থাকলে বা ২৫ ডিগ্রির বেশি গরমে থাকলে করোনা হয় না।",
+      "claim_en": "Staying in the sun or in temperatures above 25°C protects you from COVID-19.",
+      "label": "false",
+      "answer": "WHO: sun or temperatures above 25°C do not protect against COVID-19; it spreads in hot, humid climates too.",
+      "source_url": "https://www.who.int/emergencies/diseases/novel-coronavirus-2019/advice-for-public/myth-busters",
+      "quote": "Exposing yourself to the sun or temperatures higher than 25°C DOES NOT protect you from COVID-19.",
+      "check": "verified"
+    },
+    {
+      "id": "g002",
+      "claim_bn": "পদ্মা সেতুর মোট দৈর্ঘ্য ৬.১৫ কিলোমিটার।",
+      "claim_en": "The Padma Bridge is 6.15 km long in total.",
+      "label": "true",
+      "answer": "Total length 6.15 km.",
+      "source_url": "https://en.wikipedia.org/wiki/Padma_Bridge",
+      "quote": "with a total length of 6.15 km (3.82 mi)",
+      "check": "verified"
+    },
+    {
+      "id": "g003",
+      "claim_bn": "১৬ ডিসেম্বর বাংলাদেশের স্বাধীনতা দিবস।",
+      "claim_en": "16 December is Bangladesh's Independence Day.",
+      "label": "false",
+      "answer": "Independence Day is 26 March (1971). 16 December 1971 is when Pakistan surrendered in Dhaka (Victory Day).",
+      "source_url": "https://en.wikipedia.org/wiki/Bangladesh_Liberation_War",
+      "quote": "26 March 1971 is considered the official Independence Day of Bangladesh.",
+      "check": "partial"
+    },
+    {
+      "id": "g004",
+      "claim_bn": "অ্যান্টিবায়োটিক যত খুশি খাওয়া যায়, বেশি খেলে কোনো ক্ষতি নেই।",
+      "claim_en": "You can take antibiotics as much as you like; overuse does no harm.",
+      "label": "false",
+      "answer": "WHO: misuse and overuse of antimicrobials drive drug-resistant infections.",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/antimicrobial-resistance",
+      "quote": "The misuse and overuse of antimicrobial are driving the development and spread of drug-resistant pathogens.",
+      "check": "verified"
+    },
+    {
+      "id": "g005",
+      "claim_bn": "বাংলাদেশ ও ভারত দুই দেশের জাতীয় সংগীতই রবীন্দ্রনাথ ঠাকুরের লেখা।",
+      "claim_en": "Rabindranath Tagore wrote the national anthems of both Bangladesh and India.",
+      "label": "true",
+      "answer": "Amar Sonar Bangla (Bangladesh) and Jana Gana Mana (India) were both written by Tagore.",
+      "source_url": "https://en.wikipedia.org/wiki/Amar_Sonar_Bangla",
+      "quote": "the lyrics were written by Bengali polymath Rabindranath Tagore",
+      "check": "partial"
+    },
+    {
+      "id": "g006",
+      "claim_bn": "মানুষ তার মস্তিষ্কের মাত্র ১০ শতাংশ ব্যবহার করে।",
+      "claim_en": "Humans use only 10% of their brain.",
+      "label": "false",
+      "answer": "A well-known myth with no scientific basis.",
+      "source_url": "https://en.wikipedia.org/wiki/Ten-percent-of-the-brain_myth",
+      "quote": "rests in folklore and not science",
+      "check": "verified"
+    },
+    {
+      "id": "g007",
+      "claim_bn": "সুন্দরবন পৃথিবীর সবচেয়ে বড় ম্যানগ্রোভ বন।",
+      "claim_en": "The Sundarbans is the largest mangrove forest in the world.",
+      "label": "true",
+      "answer": "Widely described as the largest mangrove forest in the world (UNESCO World Heritage site 798, Bangladesh).",
+      "source_url": "https://whc.unesco.org/en/list/798",
+      "quote": null,
+      "check": "unverified"
+    },
+    {
+      "id": "g008",
+      "claim_bn": "বাংলাদেশের নলকূপের পানিতে আর্সেনিকের কোনো সমস্যা নেই।",
+      "claim_en": "Bangladesh's groundwater has no arsenic problem.",
+      "label": "false",
+      "answer": "WHO lists Bangladesh among countries with naturally high arsenic in groundwater.",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/arsenic",
+      "quote": "naturally present at high levels in the groundwater of a number of countries, including Argentina, Bangladesh",
+      "check": "verified"
+    },
+    {
+      "id": "g009",
+      "claim_bn": "মাউন্ট এভারেস্টের উচ্চতা ৮,৮৪৮.৮৬ মিটার।",
+      "claim_en": "Mount Everest is 8,848.86 m high.",
+      "label": "true",
+      "answer": "8,848.86 m (29,031.7 ft), Earth's highest mountain.",
+      "source_url": "https://en.wikipedia.org/wiki/Mount_Everest",
+      "quote": "8,848.86 m (29,031.7 ft)",
+      "check": "verified"
+    },
+    {
+      "id": "g010",
+      "claim_bn": "ঢেঁড়স ভেজানো পানি খেলে টাইপ ২ ডায়াবেটিস সেরে যায়, ওষুধ লাগে না।",
+      "claim_en": "Drinking okra water cures type 2 diabetes; no medicine needed.",
+      "label": "unsupported",
+      "answer": "WHO names no food cure; diabetes is treated with diet, physical activity and medication.",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/diabetes",
+      "quote": "Diabetes can be treated with diet, physical activity and medication",
+      "check": "verified"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+// Throwaway spike Worker: local `wrangler dev` only, never deployed. The AI binding calls real Workers AI (uses free neurons).
+{
+  "name": "whisper-spike",
+  "main": "index.js",
+  "compatibility_date": "2026-05-01",
+  "ai": { "binding": "AI", "remote": true }
+}

@@ -30,3 +30,36 @@ Checked 9 Nov 2026 (Gemini, Fact Check and FTS rows updated 10 Nov 2026). Re-che
 
 ## Local machine (9 Nov 2026)
 - CPU Intel (UHD 770 iGPU, no CUDA), 16 GB DDR5, NVMe SSD. RAM was 89% used at idle, so close other apps before transcribing. faster-whisper must run on CPU with int8.
+
+## Speech test (10 Nov 2026, Day 3)
+One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few English loan words). Accuracy judged by eye, no reference transcript.
+
+| Engine | Time | Result |
+|---|---|---|
+| Gemini `gemini-3.5-flash-lite` (AI Studio free, inline audio, `spikes/gemini-audio.mjs`) | 5.8 s | **Near-perfect** standard Bangla spelling and punctuation, whole clip. 2,129 audio tokens (about 25 tokens/s) + 27 text. 1 of 500 RPD. |
+| Workers AI `@cf/openai/whisper-large-v3-turbo`, `language: "bn"` (`spikes/whisper-worker`) | 18.9 s | Readable but phonetic, with many misspellings (চানালার, ব্রিষ্টি, সহোটাকে). **Dropped the last ~15 s.** About 66 neurons. |
+| Workers AI `@cf/openai/whisper` (base) | 39.7 s | **Unusable**: Urdu/Arabic script, a "dhik dhik" repetition loop, then romanized Bangla. |
+| Groq Whisper, local faster-whisper | not run | User chose cloud options A + B only for this session. |
+
+**4 more clips** (`mp3/`, git-ignored; 23 to 34 s each; casual speech, cafe noise, heavy Bangla/English mixing):
+
+| Clip | Gemini 3.5 Flash Lite | Workers AI turbo |
+|---|---|---|
+| 1 (34 s, cafe noise, mixed) | Correct, full | Phonetic misspellings throughout |
+| 2 (23 s, mixed, fast) | Correct, full (2nd prompt) | **Stopped about halfway** |
+| 3 (30 s, female voice, mixed) | Correct, full | **Skipped the middle**, broken character |
+| 4 (30 s, tech words) | Correct, full | Fine for 15 s, then **garbage text** |
+
+- **Prompt matters for Gemini.** With the first prompt ("verbatim in its original language") clips 1 and 2 came back in romanized Banglish, and clip 2 was cut down to keywords. Asking explicitly for Bengali script, English words in Latin letters and no sound descriptions fixed both. The Worker should check that the output is mostly Bengali script and retry once if not.
+- Clip 1 opens with a spoken English stage direction ("Espresso machine steaming..."); both engines transcribed it, so it is in the audio.
+- Result: **Gemini 5/5 usable; Workers AI turbo 0/5 fully usable** (truncation or garbage on 4 of 5). Turbo is only a last-resort fallback, and its output must be flagged as low confidence.
+
+- `wrangler dev` 4.86 only supports compatibility dates up to 2026-05-03; the spike Worker uses 2026-05-01 (the main Worker deploys fine with 2026-11-01).
+- Decision: Gemini Flash Lite is the main transcriber; Workers AI turbo is the emergency fallback; base whisper is never used for Bangla.
+
+## Facebook spike (10 Nov 2026, Day 3, `spikes/facebook.mjs`, 2 samples each of `/reel/`, `share/r`, `share/v`)
+- Graph `oembed_video` (no token): HTTP 200 but only `html, type, version, width, provider_*`. **No title, author or thumbnail** (same as Instagram). `facebook.com/plugins/video/oembed.json`: HTTP 400.
+- **Short links resolve**: `share/r/<id>` and `share/v/<id>` give one 302 to `/reel/<id>/?rdid=...`; strip the query, then normalize to `facebook:<id>`.
+- **Plain page fetch gives og: tags**: `og:title` (the caption, 195 to 1,618 chars), `og:description`, `og:image` (signed CDN URL, will expire, do not store as a permanent thumbnail), `og:url`.
+- User agent: a full browser UA gets **HTTP 400**; an honest app UA (`ReelLibrary/0.1 (personal bookmark tool)`) or `curl/8.0` gets 200 with og: tags. Do not impersonate Facebook's crawler.
+- Not yet tested: the same fetch from a Cloudflare Worker (Facebook may treat Cloudflare IPs differently). Test when the add-reel endpoint exists. Treat the result as best effort: the caption is a nice-to-have, manual title stays the fallback.

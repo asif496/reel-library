@@ -49,16 +49,36 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - Duplicate keys: `youtube:<id>` (Shorts and watch share it), `tiktok:<id>` (ignores username), `instagram:<code>` (/p/ and /reel/ share it), `facebook:<id>` (reel and video share it). Short links (vt/vm.tiktok.com, tiktok.com/t/, fb.watch, facebook.com/share/...) get a temporary `*-short:` key and `needsResolve: true`; resolve them, then normalize again before saving.
 - Evidence table stores only quote + context + hash + URL, never whole pages.
 
-## Start here next session (Day 3)
+## Day 3: 10 Nov 2026
 
-1. Facebook: test oEmbed/metadata on a couple of real FB reel links, and test resolving `facebook.com/share/r/...` and `fb.watch` short links (the chat has many).
-2. Phase 0 leftovers: Bangla speech test. Clip is `untitled-file.mp3` in the project root (one file, about 3.4 MB, git-ignored). Install faster-whisper in `apps/local-worker/.venv`, model `SayedShaun/bengali-whisper-medium-ct2`, CPU int8. Only 1.8 GB of 15.8 GB RAM was free on 10 Nov, so the user must close other apps first. Measure Worker CPU time once a real endpoint exists.
-3. Check the Fact Check API daily quota on the Cloud console Quotas page.
-4. Gate 1 review.
+### Done
+- Speech test, cloud only (user chose not to download the 1.5 GB local model; cloud options A + B instead). Clip `untitled-file.mp3` is 85 s.
+  - **Gemini 3.5 Flash Lite: near-perfect Bangla transcript in 5.8 s** (`spikes/gemini-audio.mjs`, key read from `.env`).
+  - Workers AI whisper-large-v3-turbo: readable, many misspellings, dropped the last ~15 s, 18.9 s. Workers AI base whisper: unusable (wrong script, repetition loop).
+  - Spike Worker `spikes/whisper-worker/` (local `wrangler dev` only, never deployed; compat date 2026-05-01 because local wrangler 4.86 supports only up to 2026-05-03).
+  - Details in `docs/limits.md`, "Speech test".
+- Facebook spike script written (`spikes/facebook.mjs`): resolves `share/r`, `share/v` and `/reel/` links hop by hop, reads og: tags, tries both FB oEmbed endpoints. It prints only status codes, field names and masked link shapes. **Not run**: the auto-mode permission check blocked it because it sends links from the private chat import to Facebook (and uses a crawler user agent). The chat has 173 `/reel/` links, 60 `share/r`, 17 `share/v`, 1 `share/`.
+- Facebook spike **run** (at the user's request): Graph oEmbed gives only html (no title/author/thumbnail). `share/r` and `share/v` short links resolve with one 302 to `/reel/<id>`. A plain page fetch gives the caption as `og:title` plus `og:description`/`og:image`. A browser user agent gets HTTP 400; an honest app UA works, so the spike no longer impersonates Facebook's crawler. Not yet tried from a Cloudflare Worker.
+- Speech test on **4 more clips** (`mp3/`, git-ignored): Gemini correct on all 5; Workers AI turbo cut off or produced garbage on 4 of 5. The Gemini prompt must ask for Bengali script explicitly (the first prompt gave romanized Banglish on 2 clips). Details are in `limits.md`.
+- **10 golden claims drafted**: `eval/golden-claims.json` (Bangla + English text, label, answer, source URL, supporting quote). Every source page was fetched and checked: 7 verified, 2 partial (only part of the page was read), 1 unverified (UNESCO blocked the fetch). Claims were reworded to match what the sources say.
+- Gate 1 readiness review: `docs/gate1.md`. On track for Go on Thu 19 Nov.
+
+### Decisions
+- Gemini Flash Lite is the main transcriber (uploaded audio only, never audio fetched from a platform). Workers AI turbo is the fallback. The local faster-whisper worker moves to "later / optional" (offline or private files).
+- Audio and transcripts may go to Gemini (free tier may train on them); notes and tags never leave.
+
+## Start here next session (Day 4)
+
+1. User: read the Fact Check API daily quota (see "Open questions" for how) and record it in `limits.md`.
+2. User: confirm the owner-token login design (see "Open questions").
+3. User: skim `eval/golden-claims.json` and fix anything that looks wrong (g003, g005, g007 have only partly checked sources).
+4. Claude: read D1 daily read/write row limits from the D1 pricing page.
+5. Claude: minimal add-reel endpoint (owner token) + embed page. Then: add one reel per platform and check the embed shows; measure Worker CPU time; test the Facebook `og:` fetch from the Worker itself.
+6. Gate 1 decision on Thu 19 Nov (`docs/gate1.md`).
 
 ### Open questions for the user
-- Speech test: OK to download about 1.5 GB (model + Python packages)? Close other apps first. Optionally type out what is said in the clip so accuracy can be measured.
-- Auth design for the Worker: confirm a long random owner token approach (Phase 1).
+- **Fact Check quota**: open console.cloud.google.com, pick the project that holds the key, then go to APIs & Services, then Enabled APIs, then Fact Check Tools API, then the Quotas tab. Read the "Queries per day" number (and per minute, if shown).
+- **Login design**: the Worker will be on the public internet. Plan: Claude generates one long random secret (like a very long password), it is stored as a Cloudflare secret, you paste it once into the web app/phone, and the browser keeps it in a secure cookie. No username/password form, no email. The local worker and phone shortcut get their own separate tokens. Reply "OK" or say what you'd prefer.
 
 ### Reminders
 - Never link billing anywhere. Stop at any card request.
