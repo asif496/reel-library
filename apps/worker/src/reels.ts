@@ -1,0 +1,123 @@
+// Shared reel insert + bulk import (Phase 1). Text and links only.
+import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
+import { fetchMeta, resolveShortLink, type Meta } from "./meta";
+
+const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook"];
+
+export interface NewReel {
+  id: string;
+  url: string;
+  n: NormalizedUrl;
+  title: string | null;
+  meta: Meta;
+  source: "manual" | "import_chat";
+  createdAt?: number; // unix seconds; default now
+}
+
+/** Two statements: the reel row (skipped on duplicate) and its search row (only if the reel was inserted). */
+export function insertReelStatements(db: D1Database, r: NewReel): D1PreparedStatement[] {
+  const platform = PLATFORMS.includes(r.n.platform) ? r.n.platform : "other";
+  const created = r.createdAt ?? Math.floor(Date.now() / 1000);
+  return [
+    db.prepare(
+      `INSERT INTO reels (id, url, canonical_url, platform, platform_id, dedupe_key, title, author, thumbnail_url, source, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch()) ON CONFLICT(dedupe_key) DO NOTHING`,
+    ).bind(r.id, r.url.slice(0, 2000), r.n.canonicalUrl, platform, r.n.id, r.n.dedupeKey, r.title, r.meta.author, r.meta.thumbnail_url, r.source, created),
+    db.prepare(
+      "INSERT INTO search_fts (reel_id, title, notes, tags, transcript) SELECT ?, ?, '', '', '' WHERE changes() = 1",
+    ).bind(r.id, [r.title, r.meta.author].filter(Boolean).join(" — ")),
+  ];
+}
+
+// ---- Bulk import -------------------------------------------------------------------------------
+
+export const IMPORT_MAX_ITEMS = 10;
+// Free plan: 50 subrequests per request. Reserve worst case per item up front; the rest come back as "retry".
+const SUBREQUEST_BUDGET = 45;
+const CONCURRENCY = 4; // Free plan allows 6 simultaneous outgoing connections
+const MIN_TS = Date.UTC(2005, 0, 1) / 1000;
+
+export interface ImportItem {
+  url: string;
+  createdAt?: number;
+}
+export interface ImportReport {
+  received: number;
+  added: number;
+  duplicates: number;
+  invalid: number;
+  unresolved: number; // short links that would not resolve (saved as-is)
+  withTitle: number; // added reels that got a title from metadata
+  retry: number[]; // indexes the client should send again (subrequest budget used up)
+  rowsWritten: number;
+}
+
+const cost = (n: NormalizedUrl) => (n.needsResolve ? 5 : n.platform === "youtube" || n.platform === "facebook" ? 1 : 0);
+
+async function pool<T>(items: T[], limit: number, fn: (t: T) => Promise<void>) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) await fn(items[i++]);
+  }));
+}
+
+export async function importReels(db: D1Database, items: ImportItem[]): Promise<ImportReport> {
+  const rep: ImportReport = { received: items.length, added: 0, duplicates: 0, invalid: 0, unresolved: 0, withTitle: 0, retry: [], rowsWritten: 0 };
+  const now = Date.now() / 1000;
+
+  // 1. Normalize + reserve subrequests.
+  type Work = { idx: number; url: string; n: NormalizedUrl; createdAt?: number; meta?: Meta };
+  const work: Work[] = [];
+  let budget = SUBREQUEST_BUDGET;
+  items.forEach((it, idx) => {
+    const url = typeof it?.url === "string" ? it.url.trim() : "";
+    const n = normalizeUrl(url);
+    if (!n.ok) return void rep.invalid++;
+    const c = cost(n);
+    if (c > budget) return void rep.retry.push(idx);
+    budget -= c;
+    const ts = Number(it.createdAt);
+    const createdAt = Number.isInteger(ts) && ts >= MIN_TS && ts <= now + 86400 ? ts : undefined;
+    work.push({ idx, url, n, createdAt });
+  });
+
+  // 2. Resolve short links.
+  await pool(work.filter((w) => w.n.needsResolve), CONCURRENCY, async (w) => {
+    w.n = await resolveShortLink(w.n).catch(() => w.n);
+    if (w.n.needsResolve) rep.unresolved++;
+  });
+
+  // 3. Drop duplicates: within the batch, then against the library (one query).
+  const seen = new Set<string>();
+  const fresh = work.filter((w) => (seen.has(w.n.dedupeKey) ? (rep.duplicates++, false) : (seen.add(w.n.dedupeKey), true)));
+  let toAdd = fresh;
+  if (fresh.length) {
+    const { results } = await db
+      .prepare(`SELECT dedupe_key FROM reels WHERE dedupe_key IN (${fresh.map(() => "?").join(",")})`)
+      .bind(...fresh.map((w) => w.n.dedupeKey))
+      .all<{ dedupe_key: string }>();
+    const have = new Set(results.map((r) => r.dedupe_key));
+    toAdd = fresh.filter((w) => (have.has(w.n.dedupeKey) ? (rep.duplicates++, false) : true));
+  }
+
+  // 4. Metadata for the new ones only.
+  await pool(toAdd, CONCURRENCY, async (w) => {
+    w.meta = await fetchMeta(w.n);
+  });
+
+  // 5. One batch (= 1 D1 query) for all inserts.
+  if (toAdd.length) {
+    const stmts = toAdd.flatMap((w) =>
+      insertReelStatements(db, { id: crypto.randomUUID(), url: w.url, n: w.n, title: w.meta!.title, meta: w.meta!, source: "import_chat", createdAt: w.createdAt }),
+    );
+    const res = await db.batch(stmts);
+    for (let i = 0; i < toAdd.length; i++) {
+      if (res[2 * i].meta.changes === 1) {
+        rep.added++;
+        if (toAdd[i].meta!.title) rep.withTitle++;
+      } else rep.duplicates++; // lost a race with a parallel add
+    }
+    rep.rowsWritten = res.reduce((s, r) => s + (r.meta.rows_written ?? 0), 0);
+  }
+  return rep;
+}

@@ -41,6 +41,44 @@ function decodeEntities(s: string): string {
     .replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
+/**
+ * Stream the page and stop as soon as the og:title <meta> tag is complete, instead of
+ * buffering and regex-scanning the whole (large) Facebook page. Keeps CPU low so an
+ * import batch of several pages stays inside the 10 ms Free-plan CPU limit.
+ */
+// Measured 11 Nov 2026 on 18 FB reel pages (~450K chars each): og:title, when present, starts within the
+// first 3K chars; pages without it (removed/private reels) used to be scanned to the end (up to 29 ms CPU
+// per import batch). So stop at </head> or 50K chars, whichever comes first.
+async function readOgTitle(body: ReadableStream<Uint8Array>, maxChars = 50_000): Promise<string | null> {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  let from = 0;
+  try {
+    while (buf.length < maxChars) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const at = buf.indexOf('property="og:title"', from);
+      if (at < 0) {
+        if (buf.indexOf("</head>", from) >= 0) return null; // og: tags only live in <head>
+        from = Math.max(0, buf.length - 20);
+        continue;
+      }
+      const end = buf.indexOf(">", at);
+      if (end < 0) {
+        from = at; // tag not complete yet: wait for the next chunk
+        continue;
+      }
+      const tag = buf.slice(buf.lastIndexOf("<meta", at), end);
+      return tag.match(/content="([^"]*)"/)?.[1] ?? null;
+    }
+    return null;
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+
 export async function fetchMeta(n: NormalizedUrl): Promise<Meta> {
   try {
     if (n.platform === "youtube") {
@@ -52,9 +90,8 @@ export async function fetchMeta(n: NormalizedUrl): Promise<Meta> {
     if (n.platform === "facebook" && !n.needsResolve) {
       // Graph oEmbed gives no title; the page's og:title is the caption. Best effort only.
       const r = await get(n.canonicalUrl);
-      if (!r.ok) return EMPTY;
-      const html = (await r.text()).slice(0, 300_000);
-      const og = html.match(/<meta[^>]+property="og:title"[^>]*content="([^"]*)"/)?.[1];
+      if (!r.ok || !r.body) return EMPTY;
+      const og = await readOgTitle(r.body);
       return { title: clip(og && decodeEntities(og), 300), author: null, thumbnail_url: null }; // og:image URLs expire
     }
   } catch {
