@@ -1,7 +1,7 @@
 {
   "name": "reel-library",
   "main": "src/index.ts",
-  "compatibility_date": "2026-11-01",
+  "compatibility_date": "2026-05-01",
   "d1_databases": [
     { "binding": "DB", "database_name": "reel-db", "database_id": "bbe4431d-a9f0-491a-9a86-d142dd160f25" }
   ]

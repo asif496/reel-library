@@ -63,23 +63,28 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - **10 golden claims drafted**: `eval/golden-claims.json` (Bangla + English text, label, answer, source URL, supporting quote). Every source page was fetched and checked: 7 verified, 2 partial (only part of the page was read), 1 unverified (UNESCO blocked the fetch). Claims were reworded to match what the sources say.
 - Gate 1 readiness review: `docs/gate1.md`. On track for Go on Thu 19 Nov.
 
+- Fact Check API quota (read by the user): 300 requests/minute, no daily cap.
+- D1 Free daily limits confirmed: 5M rows read, 100k rows written, reset 00:00 UTC, queries fail past the limit.
+- Owner-token login confirmed by the user and built (`apps/worker/src/auth.ts`): `Authorization: Bearer` for scripts, `POST /v1/login` sets an HttpOnly, Secure, SameSite=Strict cookie; cookie writes need the `X-Reel: 1` header (CSRF). SHA-256 + `timingSafeEqual`.
+- **Add-reel endpoint deployed** (version `e8a8d55a`): `POST /v1/reels` (normalize, resolve short links, metadata: YouTube oEmbed, Facebook `og:title`; duplicates 409), `GET /v1/reels`, and a minimal page at `/` (log in, add, list with embeds). Live tests pass. CPU max 2 ms; 7 D1 rows written per add. Facebook caption fetch works from Cloudflare too.
+- Live library now holds 6 reels from the chat (1 YouTube, 1 Instagram, 4 Facebook) added as tests.
+- Tokens: live token in `data/owner-token.txt` (git-ignored) and the `OWNER_TOKEN` Cloudflare secret; separate local token in `apps/worker/.dev.vars`.
+- Worker compatibility date set to 2026-05-01: wrangler 4.159 needs Node 22 (machine has Node 20.18), and wrangler 4.86 only runs dates up to 2026-05-03 locally.
+
 ### Decisions
 - Gemini Flash Lite is the main transcriber (uploaded audio only, never audio fetched from a platform). Workers AI turbo is the fallback. The local faster-whisper worker moves to "later / optional" (offline or private files).
 - Audio and transcripts may go to Gemini (free tier may train on them); notes and tags never leave.
 
 ## Start here next session (Day 4)
 
-1. User: read the Fact Check API daily quota (see "Open questions" for how) and record it in `limits.md`.
-2. User: confirm the owner-token login design (see "Open questions").
-3. User: skim `eval/golden-claims.json` and fix anything that looks wrong (g003, g005, g007 have only partly checked sources).
-4. Claude: read D1 daily read/write row limits from the D1 pricing page.
-5. Claude: minimal add-reel endpoint (owner token) + embed page. Then: add one reel per platform and check the embed shows; measure Worker CPU time; test the Facebook `og:` fetch from the Worker itself.
-6. Gate 1 decision on Thu 19 Nov (`docs/gate1.md`).
+1. User: open https://reel-library.asifjahidulislam182.workers.dev , log in with the token in `data/owner-token.txt` (open the file, copy the whole line), and check the YouTube, Instagram and Facebook embeds play. Optionally add one TikTok link.
+2. User: skim `eval/golden-claims.json` (g003, g005, g007 have only partly checked sources).
+3. Gate 1 decision on Thu 19 Nov (`docs/gate1.md`). Phone share test is a Phase 2 item; note it as "later" at the gate.
+4. Then Phase 1 (library core): import the 361 chat reels (resolve the 78 FB short links via the Worker), reel detail/PATCH/soft delete, tags/notes, search (FTS trigram + LIKE fallback), failed-login rate limit, tests with `@cloudflare/vitest-pool-workers`.
 
 ### Open questions for the user
-- **Fact Check quota**: open console.cloud.google.com, pick the project that holds the key, then go to APIs & Services, then Enabled APIs, then Fact Check Tools API, then the Quotas tab. Read the "Queries per day" number (and per minute, if shown).
-- **Login design**: the Worker will be on the public internet. Plan: Claude generates one long random secret (like a very long password), it is stored as a Cloudflare secret, you paste it once into the web app/phone, and the browser keeps it in a secure cookie. No username/password form, no email. The local worker and phone shortcut get their own separate tokens. Reply "OK" or say what you'd prefer.
+- Optional: install Node 22 LTS later so wrangler can be upgraded (not urgent).
 
 ### Reminders
 - Never link billing anywhere. Stop at any card request.
-- Never print or commit keys. `.dev.vars` and `.env` hold secrets.
+- Never print or commit keys. `.dev.vars` and `.env` hold secrets; `data/owner-token.txt` holds the live login token.

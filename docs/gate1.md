@@ -10,19 +10,19 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 |---|---|---|
 | No service asked for a card | **Pass so far** | Cloudflare, AI Studio, Groq, Tavily and the Google Fact Check API key were all set up with no card or billing (`limits.md`). |
 | Bangla speech is usable | **Pass (5/5 clips with Gemini)** | Gemini 3.5 Flash Lite: correct, full transcripts on all 5 clips (read-aloud, cafe noise, fast mixed Bangla/English, female voice, tech words), 3 to 9 s each. Workers AI turbo: 0/5 fully usable. Details are in `limits.md`, "Speech test". |
-| Link spike works | **Mostly** | oEmbed fields recorded for all four platforms. Facebook: short links resolve, and a plain page fetch gives the caption as `og:title` (`limits.md`, "Facebook spike"). Nobody has checked yet that the embed actually *shows* in a page. |
+| Link spike works | **Mostly** | oEmbed fields recorded for all four platforms. Live Worker adds YouTube, Instagram and Facebook (incl. short links) with the expected metadata. Open: **user** checks the embeds actually play on the live page; TikTok not tried (no TikTok links in the chat). |
 
 ## Phase 0 checklist (plan PART 2 + PDF weeks 1 and 2)
 
 | Item | Status | Who |
 |---|---|---|
 | Accounts, no card (Cloudflare, AI Studio, Groq, Tavily) | Done | |
-| Fact Check API key | Done (works). Daily quota not read yet | **User**: Cloud console, APIs & Services, Fact Check Tools API, Quotas |
-| Limits recorded with dates | Done, except D1 daily read/write rows and Fact Check quota | Claude (D1 pricing page), User (Fact Check) |
+| Fact Check API key | Done: works, 300 requests/minute, no daily cap | |
+| Limits recorded with dates | Done | |
 | Link spike: oEmbed fields | Done for all four (FB run 10 Nov at the user's request) | |
-| Link spike: add one reel per platform and see the embed | Open (needs add-reel endpoint + embed page) | Claude |
+| Link spike: add one reel per platform and see the embed | Added live: YT, IG, FB (+ FB share/r, share/v). Embeds need a look in a browser; TikTok not tried | **User** opens the page |
 | Bangla speech: compare engines on ~5 clips | Done: 5 clips, Gemini vs Workers AI. Groq and local not run (not needed unless Gemini quota becomes a problem) | |
-| Worker CPU time of add-reel | Open (needs a real endpoint) | Claude |
+| Worker CPU time of add-reel | Done: max 2 ms of 10 ms; 7 D1 rows written per add | |
 | FTS5 Bangla tokenizer | Done: trigram + LIKE fallback | |
 | D1 schema incl. quota ledger | Done, applied local + remote | |
 | First 10 golden claims with answer and source | Drafted: `eval/golden-claims.json` (7 verified, 2 partial, 1 unverified source) | **User** skims them |
@@ -36,4 +36,4 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 
 ## Recommendation
 
-On track for **Go** on 19 Nov. Facebook and speech both passed on 10 Nov. What's left is mostly building: the add-reel endpoint + embed page (to see embeds show and measure Worker CPU), the Fact Check quota number, and the phone share test.
+On track for **Go** on 19 Nov. Facebook and speech both passed on 10 Nov. Add-reel is live and cheap (2 ms CPU). What's left: the user confirms the embeds play, tries one TikTok link, and the phone share test.
