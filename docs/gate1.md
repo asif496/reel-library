@@ -10,7 +10,7 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 |---|---|---|
 | No service asked for a card | **Pass so far** | Cloudflare, AI Studio, Groq, Tavily and the Google Fact Check API key were all set up with no card or billing (`limits.md`). |
 | Bangla speech is usable | **Pass (5/5 clips with Gemini)** | Gemini 3.5 Flash Lite: correct, full transcripts on all 5 clips (read-aloud, cafe noise, fast mixed Bangla/English, female voice, tech words), 3 to 9 s each. Workers AI turbo: 0/5 fully usable. Details are in `limits.md`, "Speech test". |
-| Link spike works | **Pass** | Live Worker adds YouTube, Instagram and Facebook (incl. short links) with the expected metadata, and the user confirmed on 10 Nov 2026 that all embeds play on the live page. TikTok not tried (no TikTok links in the chat; oEmbed works per the 9 Nov spike). |
+| Link spike works | **Pass** | Live Worker adds YouTube, Instagram and Facebook (incl. short links) with the expected metadata, and the user confirmed on 10 Nov 2026 that all embeds play on the live page. TikTok added by the user on 10 Nov and plays too. All four platforms confirmed. |
 
 ## Phase 0 checklist (plan PART 2 + PDF weeks 1 and 2)
 
@@ -20,13 +20,13 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 | Fact Check API key | Done: works, 300 requests/minute, no daily cap | |
 | Limits recorded with dates | Done | |
 | Link spike: oEmbed fields | Done for all four (FB run 10 Nov at the user's request) | |
-| Link spike: add one reel per platform and see the embed | Done: YT, IG, FB (+ FB share/r, share/v) embeds play (user checked 10 Nov). TikTok not tried | |
+| Link spike: add one reel per platform and see the embed | Done: YT, IG, FB (+ FB share/r, share/v) and TikTok embeds all play (user checked 10 Nov) | |
 | Bangla speech: compare engines on ~5 clips | Done: 5 clips, Gemini vs Workers AI. Groq and local not run (not needed unless Gemini quota becomes a problem) | |
 | Worker CPU time of add-reel | Done: max 2 ms of 10 ms; 7 D1 rows written per add | |
 | FTS5 Bangla tokenizer | Done: trigram + LIKE fallback | |
 | D1 schema incl. quota ledger | Done, applied local + remote | |
 | First 10 golden claims with answer and source | Drafted: `eval/golden-claims.json` (7 verified, 2 partial, 1 unverified source) | **User** skims them |
-| Phone capture: Android share sheet, note iPhone | Open (needs PWA, Phase 2 item) | User's phone, later |
+| Phone capture: Android share sheet, note iPhone | Deferred to Phase 2 by the user (10 Nov) | |
 
 ## Findings that change the plan
 
@@ -36,4 +36,4 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 
 ## Recommendation
 
-On track for **Go** on 19 Nov. Facebook and speech both passed on 10 Nov. All three Go criteria pass as of 10 Nov 2026. Only the phone share test is left, and it is a Phase 2 item. Recommend **Go** at the 19 Nov review (or earlier if the user wants).
+On track for **Go** on 19 Nov. Facebook and speech both passed on 10 Nov. All three Go criteria pass as of 10 Nov 2026, on all four platforms. The phone share test is deferred to Phase 2 (user's choice). Recommend **Go**: the user confirms it at the start of the next session, then Phase 1 begins.

@@ -67,8 +67,8 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - D1 Free daily limits confirmed: 5M rows read, 100k rows written, reset 00:00 UTC, queries fail past the limit.
 - Owner-token login confirmed by the user and built (`apps/worker/src/auth.ts`): `Authorization: Bearer` for scripts, `POST /v1/login` sets an HttpOnly, Secure, SameSite=Strict cookie; cookie writes need the `X-Reel: 1` header (CSRF). SHA-256 + `timingSafeEqual`.
 - **Add-reel endpoint deployed** (version `e8a8d55a`): `POST /v1/reels` (normalize, resolve short links, metadata: YouTube oEmbed, Facebook `og:title`; duplicates 409), `GET /v1/reels`, and a minimal page at `/` (log in, add, list with embeds). Live tests pass. CPU max 2 ms; 7 D1 rows written per add. Facebook caption fetch works from Cloudflare too.
-- User checked the live page: all embeds (YouTube, Instagram, Facebook) play. **All three Gate 1 Go criteria now pass.**
-- Live library now holds 6 reels from the chat (1 YouTube, 1 Instagram, 4 Facebook) added as tests.
+- User checked the live page: all embeds (YouTube, Instagram, Facebook) play. The user also added a TikTok link (`@redmagicglobal/video/...`) and it plays. **All three Gate 1 Go criteria pass on all four platforms.** Phone share test deferred to Phase 2 (user's choice).
+- Live library now holds 7 reels: 6 test reels from the chat (1 YouTube, 1 Instagram, 4 Facebook) + 1 TikTok added by the user.
 - Tokens: live token in `data/owner-token.txt` (git-ignored) and the `OWNER_TOKEN` Cloudflare secret; separate local token in `apps/worker/.dev.vars`.
 - Worker compatibility date set to 2026-05-01: wrangler 4.159 needs Node 22 (machine has Node 20.18), and wrangler 4.86 only runs dates up to 2026-05-03 locally.
 
@@ -78,14 +78,26 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 
 ## Start here next session (Day 4)
 
-1. Done 10 Nov: user confirmed the YouTube, Instagram and Facebook embeds play on the live page. Optional: add one TikTok link when one turns up.
-2. User: skim `eval/golden-claims.json` (g003, g005, g007 have only partly checked sources).
-3. Gate 1 decision on Thu 19 Nov (`docs/gate1.md`). Phone share test is a Phase 2 item; note it as "later" at the gate.
-4. Then Phase 1 (library core): import the 361 chat reels (resolve the 78 FB short links via the Worker), reel detail/PATCH/soft delete, tags/notes, search (FTS trigram + LIKE fallback), failed-login rate limit, tests with `@cloudflare/vitest-pool-workers`.
+1. Gate 1 decision: all criteria pass (`docs/gate1.md`). Ask the user to confirm **Go**, then start Phase 1.
+2. Phase 1, first task: bring the 361 chat reels (`data/chat-import.json`, private, git-ignored) into the live library.
+   - Add `POST /v1/import` (owner token, batches of about 20 to 50 reels, `source = 'import_chat'`, skip duplicates, report counts only).
+   - Resolve the 78 Facebook short links in the Worker (one redirect each). Watch the 50-subrequests-per-request limit, so keep batches small.
+   - Fetch metadata as `POST /v1/reels` does (YouTube oEmbed, Facebook `og:title`). Keep `firstSeen` from the chat as `created_at`.
+   - Test locally first (`apps/worker/.dev.vars` token), then ask before running against the live site.
+   - Expect about 7 D1 rows written per reel (about 2,500 total, well under 100k/day).
+3. Then the rest of Phase 1 (plan file): reel detail + PATCH (title, notes, tags), soft delete/restore + 30-day purge (Cron), search (FTS trigram + LIKE fallback under 3 characters), failed-login rate limit, Worker tests with `@cloudflare/vitest-pool-workers`.
+4. Optional, anytime: user skims `eval/golden-claims.json` (g003, g005, g007 only partly checked).
 
 ### Open questions for the user
 - Optional: install Node 22 LTS later so wrangler can be upgraded (not urgent).
 
+### Where things are
+- Live site: https://reel-library.asifjahidulislam182.workers.dev (login token in `data/owner-token.txt`).
+- Local dev: `cd apps/worker && npx wrangler dev` (token in `apps/worker/.dev.vars`). Tests: `npm test` (shared package).
+- Spikes: `spikes/oembed.mjs`, `spikes/facebook.mjs`, `spikes/gemini-audio.mjs` (use the Bengali-script prompt), `spikes/whisper-worker/`.
+- Speech clips: `mp3/` and `untitled-file.mp3` (git-ignored).
+
 ### Reminders
 - Never link billing anywhere. Stop at any card request.
 - Never print or commit keys. `.dev.vars` and `.env` hold secrets; `data/owner-token.txt` holds the live login token.
+- Explain manual steps for the user in plain, numbered click-by-click steps (no jargon).
