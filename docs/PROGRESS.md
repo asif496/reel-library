@@ -67,6 +67,7 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - D1 Free daily limits confirmed: 5M rows read, 100k rows written, reset 00:00 UTC, queries fail past the limit.
 - Owner-token login confirmed by the user and built (`apps/worker/src/auth.ts`): `Authorization: Bearer` for scripts, `POST /v1/login` sets an HttpOnly, Secure, SameSite=Strict cookie; cookie writes need the `X-Reel: 1` header (CSRF). SHA-256 + `timingSafeEqual`.
 - **Add-reel endpoint deployed** (version `e8a8d55a`): `POST /v1/reels` (normalize, resolve short links, metadata: YouTube oEmbed, Facebook `og:title`; duplicates 409), `GET /v1/reels`, and a minimal page at `/` (log in, add, list with embeds). Live tests pass. CPU max 2 ms; 7 D1 rows written per add. Facebook caption fetch works from Cloudflare too.
+- User checked the live page: all embeds (YouTube, Instagram, Facebook) play. **All three Gate 1 Go criteria now pass.**
 - Live library now holds 6 reels from the chat (1 YouTube, 1 Instagram, 4 Facebook) added as tests.
 - Tokens: live token in `data/owner-token.txt` (git-ignored) and the `OWNER_TOKEN` Cloudflare secret; separate local token in `apps/worker/.dev.vars`.
 - Worker compatibility date set to 2026-05-01: wrangler 4.159 needs Node 22 (machine has Node 20.18), and wrangler 4.86 only runs dates up to 2026-05-03 locally.
@@ -77,7 +78,7 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 
 ## Start here next session (Day 4)
 
-1. User: open https://reel-library.asifjahidulislam182.workers.dev , log in with the token in `data/owner-token.txt` (open the file, copy the whole line), and check the YouTube, Instagram and Facebook embeds play. Optionally add one TikTok link.
+1. Done 10 Nov: user confirmed the YouTube, Instagram and Facebook embeds play on the live page. Optional: add one TikTok link when one turns up.
 2. User: skim `eval/golden-claims.json` (g003, g005, g007 have only partly checked sources).
 3. Gate 1 decision on Thu 19 Nov (`docs/gate1.md`). Phone share test is a Phase 2 item; note it as "later" at the gate.
 4. Then Phase 1 (library core): import the 361 chat reels (resolve the 78 FB short links via the Worker), reel detail/PATCH/soft delete, tags/notes, search (FTS trigram + LIKE fallback), failed-login rate limit, tests with `@cloudflare/vitest-pool-workers`.

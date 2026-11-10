@@ -10,7 +10,7 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 |---|---|---|
 | No service asked for a card | **Pass so far** | Cloudflare, AI Studio, Groq, Tavily and the Google Fact Check API key were all set up with no card or billing (`limits.md`). |
 | Bangla speech is usable | **Pass (5/5 clips with Gemini)** | Gemini 3.5 Flash Lite: correct, full transcripts on all 5 clips (read-aloud, cafe noise, fast mixed Bangla/English, female voice, tech words), 3 to 9 s each. Workers AI turbo: 0/5 fully usable. Details are in `limits.md`, "Speech test". |
-| Link spike works | **Mostly** | oEmbed fields recorded for all four platforms. Live Worker adds YouTube, Instagram and Facebook (incl. short links) with the expected metadata. Open: **user** checks the embeds actually play on the live page; TikTok not tried (no TikTok links in the chat). |
+| Link spike works | **Pass** | Live Worker adds YouTube, Instagram and Facebook (incl. short links) with the expected metadata, and the user confirmed on 10 Nov 2026 that all embeds play on the live page. TikTok not tried (no TikTok links in the chat; oEmbed works per the 9 Nov spike). |
 
 ## Phase 0 checklist (plan PART 2 + PDF weeks 1 and 2)
 
@@ -20,7 +20,7 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 | Fact Check API key | Done: works, 300 requests/minute, no daily cap | |
 | Limits recorded with dates | Done | |
 | Link spike: oEmbed fields | Done for all four (FB run 10 Nov at the user's request) | |
-| Link spike: add one reel per platform and see the embed | Added live: YT, IG, FB (+ FB share/r, share/v). Embeds need a look in a browser; TikTok not tried | **User** opens the page |
+| Link spike: add one reel per platform and see the embed | Done: YT, IG, FB (+ FB share/r, share/v) embeds play (user checked 10 Nov). TikTok not tried | |
 | Bangla speech: compare engines on ~5 clips | Done: 5 clips, Gemini vs Workers AI. Groq and local not run (not needed unless Gemini quota becomes a problem) | |
 | Worker CPU time of add-reel | Done: max 2 ms of 10 ms; 7 D1 rows written per add | |
 | FTS5 Bangla tokenizer | Done: trigram + LIKE fallback | |
@@ -36,4 +36,4 @@ Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service
 
 ## Recommendation
 
-On track for **Go** on 19 Nov. Facebook and speech both passed on 10 Nov. Add-reel is live and cheap (2 ms CPU). What's left: the user confirms the embeds play, tries one TikTok link, and the phone share test.
+On track for **Go** on 19 Nov. Facebook and speech both passed on 10 Nov. All three Go criteria pass as of 10 Nov 2026. Only the phone share test is left, and it is a Phase 2 item. Recommend **Go** at the 19 Nov review (or earlier if the user wants).
