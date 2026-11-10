@@ -1,5 +1,7 @@
 # Gate 1 readiness review
 
+**Decision: Go** (confirmed by the user on 11 Nov 2026, Day 4). Phase 1 started the same day.
+
 Reviewed 10 Nov 2026 (Day 3). The Gate 1 decision itself is planned for Thu 19 Nov 2026.
 
 Gate 1 rule (PDF, "Gate 1 decision"): **Go** if the link spike works, no service asked for a card, and Bangla speech is usable. If not, fall back to pasted transcripts, a links-and-notes library, or an existing self-hosted tool such as Karakeep.

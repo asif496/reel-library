@@ -69,3 +69,10 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 - CPU per request: health 2 ms; auth failures 0 ms; list 1 ms; add YouTube 2 ms; add Instagram 1 ms; **add Facebook (fetch + parse page) 2 ms**; duplicate 0 ms. Max seen **2 ms of the 10 ms limit**. Wall time 0.2 to 1.2 s (waiting on YouTube/Facebook doesn't count as CPU).
 - **D1 rows written per add-reel: 7** (reel row + its indexes + FTS trigram row). 100,000/day allows about 14,000 adds/day.
 - Note: `wrangler tail` dropped some events (sampling), so a few requests have no CPU reading.
+
+## Import, rate limiting and Cron, measured live (11 Nov 2026, Day 4)
+- **Import CPU** (`wrangler tail`, sampled): batches of 5 reels usually 1 to 3 ms (avg 4.9 ms over 77 batches). Before the fix, 14 batches went over 10 ms (max 29 ms) but none failed: the Free 10 ms limit is not enforced per request at that level, but do not rely on it. Cause and fix: Facebook pages are about 450K chars; `og:title` sits in the first ~3K chars when present; pages without it (removed/private reels) were scanned to the end. The reader now stops at `</head>` or 50K chars.
+- **D1 rows written**: 7 per imported reel (2,366 for 338 reels). A re-run of the import writes 0 rows.
+- **Workers Rate Limiting binding** (`ratelimits` in `wrangler.jsonc`, period 10 or 60 s, needs wrangler 4.36+): **accepted on the Free plan** (deploy 11 Nov 2026) and works in local `wrangler dev`. Approximate, per Cloudflare location (docs updated 21 Oct 2026).
+- **Cron Trigger** `0 3 * * *` accepted on Free (1 of 5 used).
+- List/search CPU: 0 to 2 ms (one 7 ms reading on the first call after deploy).

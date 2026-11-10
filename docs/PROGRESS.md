@@ -76,24 +76,48 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - Gemini Flash Lite is the main transcriber (uploaded audio only, never audio fetched from a platform). Workers AI turbo is the fallback. The local faster-whisper worker moves to "later / optional" (offline or private files).
 - Audio and transcripts may go to Gemini (free tier may train on them); notes and tags never leave.
 
-## Start here next session (Day 4)
+## Day 4: 11 Nov 2026 (Gate 1 = Go, Phase 1 starts)
 
-1. Gate 1 decision: all criteria pass (`docs/gate1.md`). Ask the user to confirm **Go**, then start Phase 1.
-2. Phase 1, first task: bring the 361 chat reels (`data/chat-import.json`, private, git-ignored) into the live library.
-   - Add `POST /v1/import` (owner token, batches of about 20 to 50 reels, `source = 'import_chat'`, skip duplicates, report counts only).
-   - Resolve the 78 Facebook short links in the Worker (one redirect each). Watch the 50-subrequests-per-request limit, so keep batches small.
-   - Fetch metadata as `POST /v1/reels` does (YouTube oEmbed, Facebook `og:title`). Keep `firstSeen` from the chat as `created_at`.
-   - Test locally first (`apps/worker/.dev.vars` token), then ask before running against the live site.
-   - Expect about 7 D1 rows written per reel (about 2,500 total, well under 100k/day).
-3. Then the rest of Phase 1 (plan file): reel detail + PATCH (title, notes, tags), soft delete/restore + 30-day purge (Cron), search (FTS trigram + LIKE fallback under 3 characters), failed-login rate limit, Worker tests with `@cloudflare/vitest-pool-workers`.
+### Done
+- **Gate 1: Go** (confirmed by the user at the start of the session).
+- **Chat import live.** `POST /v1/import` (owner token, max 10 links per call, replies with counts only): normalizes, resolves short links, skips duplicates (library, trash and purged tombstones) with one query, fetches metadata, inserts in one D1 batch with `source = 'import_chat'` and `created_at` = first time seen in the chat (WhatsApp `M/D/YY` time, read as Bangladesh time UTC+6). Client: `npm run import:send -- local|live [--limit N] [--batch N]` (`scripts/import-to-worker.mts`, batches of 5, safe to re-run).
+  - Result live: **338 added + 23 duplicates of 361; 0 failed; all 78 FB short links resolved; 2,366 rows written** (7 per reel). Library now **360 reels**: Facebook 249 (233 imported with caption title, 12 without: removed/private posts), Instagram 67 (no titles, as expected), YouTube 43 (2 without title), TikTok 1.
+  - CPU: a batch of 10 measured 9 ms (first call after deploy), so batches are 5. 14 of 77 batches still went over 10 ms (max 29 ms, none failed). Cause: FB pages without `og:title` were scanned to the end (~450K chars). Fix deployed: stream the page and stop at `</head>` or 50K chars (`og:title` is always in the first ~3K chars when present).
+- **Library core (Phase 1)**, all live (version `955ea234`):
+  - `GET /v1/reels`: cursor pagination (`next_cursor`), filters `platform`, `tag`, `source`; tags per reel.
+  - `GET /v1/reels/:id`, `PATCH /v1/reels/:id` (title, notes, tags; the search row is updated too).
+  - `DELETE /v1/reels/:id` (to Trash), `POST /v1/reels/:id/restore`, `GET /v1/trash`. **Daily Cron 03:00 UTC** purges reels 30+ days in Trash (notes, tags, search row go too) and writes a tombstone so a re-import skips them. Migration `0003` (tombstone index) applied local + remote.
+  - `GET /v1/search?q=`: FTS5 trigram for terms of 3+ characters, LIKE for shorter terms (Bangla 2-letter words work, the old "কর" false match does not happen).
+  - `GET /v1/tags` (tags in use with counts).
+  - Manual add of a reel that is in Trash now says so (`in_trash: true`).
+- **Failed-login limit**: 10 failures per minute per IP, then HTTP 429 for 60 s (even with the right token). Uses the Workers Rate Limiting binding `AUTH_LIMITER` (accepted on the Free plan) plus an in-memory backstop. **No D1 writes on failure** (a flood of bad tokens cannot use up the 100k writes/day). Tested live: 10 x 401, then 429, back to 200 after 60 s.
+- **Page** (`/`): search box, platform filter, "Load more" (20 at a time), Edit (title, tags, private notes), Delete, Trash tab with Restore.
+- **Worker tests**: `apps/worker/test/worker.test.ts`, 16 tests in the real Workers runtime with a local D1 (auth/CSRF, failed-login limit, import incl. short links/duplicates/tombstones, PATCH + search incl. Bangla, pagination, trash/restore/purge, Cron). `npm test` runs shared (64) + worker (16): **80 pass**. Versions pinned for Node 20.18: `@cloudflare/vitest-pool-workers` 0.15.1 (same wrangler 4.86), vitest 4.1, vite 6.
+- Live check after deploy: all 360 reels reachable via the cursor, search/edit/tag/trash/restore all pass; test edits were reverted.
+
+### Findings
+- D1 `meta.changes` on a DELETE also counts rows removed by ON DELETE CASCADE and triggers, so the purge counts from the tombstone insert instead.
+- FTS5 on D1: `MATCH` needs the table name (`search_fts MATCH ?`), an alias fails with "no such column".
+- Tests in one file share one D1 (no per-test reset with vitest 4 + pool 0.15), so tests use their own reel IDs.
+- `npm audit`: 11 advisories, all in local dev tools (wrangler, miniflare, vitest). None ship in the Worker (runtime dependency is only `hono`). Fixing them needs newer tools, which need Node 22.
+
+## Start here next session (Day 5)
+
+1. Ask the user how the new page felt (search, edit, trash). Fix anything they found.
+2. Rest of Phase 1 (plan file):
+   - Atomic quota guard + `GET /v1/quota` and a small quota page (the `quota_ledger` table exists; `UPDATE ... WHERE used + ? <= limit_value`, test concurrent calls).
+   - Collections: create/rename/delete, add/remove reels, list a collection (table exists).
+   - oEmbed adapters behind one interface with the per-platform allowed-fields list (refactor `meta.ts`).
+   - Optional: "untitled" filter on the page so the user can add titles to the 80 reels without one (IG 67, FB 12, YT 2).
+3. Then Phase 2 (capture): PWA share target, export (JSON + CSV) and a local backup script.
 4. Optional, anytime: user skims `eval/golden-claims.json` (g003, g005, g007 only partly checked).
 
 ### Open questions for the user
-- Optional: install Node 22 LTS later so wrangler can be upgraded (not urgent).
+- Optional: install Node 22 LTS later so wrangler and the test tools can be upgraded (also clears the dev-tool `npm audit` warnings). Not urgent.
 
 ### Where things are
 - Live site: https://reel-library.asifjahidulislam182.workers.dev (login token in `data/owner-token.txt`).
-- Local dev: `cd apps/worker && npx wrangler dev` (token in `apps/worker/.dev.vars`). Tests: `npm test` (shared package).
+- Local dev: `cd apps/worker && npx wrangler dev` (token in `apps/worker/.dev.vars`). Tests: `npm test` (shared + worker). Import: `npm run import:send -- local|live`.
 - Spikes: `spikes/oembed.mjs`, `spikes/facebook.mjs`, `spikes/gemini-audio.mjs` (use the Bengali-script prompt), `spikes/whisper-worker/`.
 - Speech clips: `mp3/` and `untitled-file.mp3` (git-ignored).
 
