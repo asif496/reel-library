@@ -17,7 +17,8 @@ const groups = {
 };
 
 const UAS = {
-  browser: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+  browser:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
   // An honest app UA works (10 Nov 2026); no need to impersonate Facebook's own crawler.
   app: "ReelLibrary/0.1 (personal bookmark tool)",
 };
@@ -55,9 +56,17 @@ async function tryOembed(url) {
       const r = await fetch(ep);
       const body = await r.text();
       let keys = "";
-      try { const j = JSON.parse(body); keys = Object.keys(j).join(","); if (j.error) keys += ` err=${j.error.code}:${(j.error.message ?? "").slice(0, 80)}`; } catch { keys = "(not json)"; }
+      try {
+        const j = JSON.parse(body);
+        keys = Object.keys(j).join(",");
+        if (j.error) keys += ` err=${j.error.code}:${(j.error.message ?? "").slice(0, 80)}`;
+      } catch {
+        keys = "(not json)";
+      }
       out[name] = `HTTP ${r.status} [${keys}]`;
-    } catch (e) { out[name] = "error " + e.message; }
+    } catch (e) {
+      out[name] = "error " + e.message;
+    }
   }
   return out;
 }
@@ -75,8 +84,12 @@ for (const [kind, list] of Object.entries(groups)) {
           const html = await (await fetch(res.final, { headers: { "user-agent": ua } })).text();
           og = ogTags(html);
         }
-        console.log(`  ${uaName}: hops ${res.hops.join(">")} -> ${mask(res.final)} (${(performance.now() - t0) | 0}ms) og=${JSON.stringify(og)}`);
-      } catch (e) { console.log(`  ${uaName}: error ${e.message}`); }
+        console.log(
+          `  ${uaName}: hops ${res.hops.join(">")} -> ${mask(res.final)} (${(performance.now() - t0) | 0}ms) og=${JSON.stringify(og)}`,
+        );
+      } catch (e) {
+        console.log(`  ${uaName}: error ${e.message}`);
+      }
     }
     console.log("  oembed:", JSON.stringify(await tryOembed(r.canonicalUrl)));
   }

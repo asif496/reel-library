@@ -3,12 +3,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-05-01",
   "d1_databases": [
-    { "binding": "DB", "database_name": "reel-db", "database_id": "bbe4431d-a9f0-491a-9a86-d142dd160f25" }
+    { "binding": "DB", "database_name": "reel-db", "database_id": "bbe4431d-a9f0-491a-9a86-d142dd160f25" },
   ],
   // Daily 03:00 UTC: purge reels that have been in the trash for 30+ days (1 of 5 free Cron Triggers).
   "triggers": { "crons": ["0 3 * * *"] },
   // Failed-auth counter per IP (src/auth.ts). Period must be 10 or 60 s.
-  "ratelimits": [
-    { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
-  ]
+  "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
 }

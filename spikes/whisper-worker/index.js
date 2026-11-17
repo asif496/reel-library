@@ -11,10 +11,17 @@ export default {
     const bytes = new Uint8Array(await req.arrayBuffer());
     const t0 = Date.now();
     try {
-      const out = model === "base"
-        ? await env.AI.run("@cf/openai/whisper", { audio: [...bytes] })
-        : await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: toBase64(bytes), language: "bn" });
-      return Response.json({ model, ms: Date.now() - t0, text: out.text, info: out.transcription_info, words: out.word_count });
+      const out =
+        model === "base"
+          ? await env.AI.run("@cf/openai/whisper", { audio: [...bytes] })
+          : await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: toBase64(bytes), language: "bn" });
+      return Response.json({
+        model,
+        ms: Date.now() - t0,
+        text: out.text,
+        info: out.transcription_info,
+        words: out.word_count,
+      });
     } catch (e) {
       return Response.json({ model, ms: Date.now() - t0, error: String(e) }, { status: 500 });
     }

@@ -7,14 +7,21 @@ const endpoints = {
   instagram: (u) => `https://graph.facebook.com/v21.0/instagram_oembed?url=${encodeURIComponent(u)}`,
 };
 for (const [name, url] of Object.entries({ youtube: yt, tiktok: tt, instagram: ig })) {
-  if (!url) { console.log(name, "-> skipped (no URL)"); continue; }
+  if (!url) {
+    console.log(name, "-> skipped (no URL)");
+    continue;
+  }
   const t0 = performance.now();
   try {
     const r = await fetch(endpoints[name](url));
     const body = await r.text();
     let keys = "";
-    try { keys = Object.keys(JSON.parse(body)).join(", "); } catch {}
+    try {
+      keys = Object.keys(JSON.parse(body)).join(", ");
+    } catch {}
     console.log(`${name}: HTTP ${r.status} in ${(performance.now() - t0) | 0}ms; fields: [${keys}]`);
     if (!r.ok) console.log("  body:", body.slice(0, 200));
-  } catch (e) { console.log(name, "error:", e.message); }
+  } catch (e) {
+    console.log(name, "error:", e.message);
+  }
 }

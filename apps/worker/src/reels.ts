@@ -19,13 +19,29 @@ export function insertReelStatements(db: D1Database, r: NewReel): D1PreparedStat
   const platform = PLATFORMS.includes(r.n.platform) ? r.n.platform : "other";
   const created = r.createdAt ?? Math.floor(Date.now() / 1000);
   return [
-    db.prepare(
-      `INSERT INTO reels (id, url, canonical_url, platform, platform_id, dedupe_key, title, author, thumbnail_url, source, created_at, updated_at)
+    db
+      .prepare(
+        `INSERT INTO reels (id, url, canonical_url, platform, platform_id, dedupe_key, title, author, thumbnail_url, source, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch()) ON CONFLICT(dedupe_key) DO NOTHING`,
-    ).bind(r.id, r.url.slice(0, 2000), r.n.canonicalUrl, platform, r.n.id, r.n.dedupeKey, r.title, r.meta.author, r.meta.thumbnail_url, r.source, created),
-    db.prepare(
-      "INSERT INTO search_fts (reel_id, title, notes, tags, transcript) SELECT ?, ?, '', '', '' WHERE changes() = 1",
-    ).bind(r.id, [r.title, r.meta.author].filter(Boolean).join(" — ")),
+      )
+      .bind(
+        r.id,
+        r.url.slice(0, 2000),
+        r.n.canonicalUrl,
+        platform,
+        r.n.id,
+        r.n.dedupeKey,
+        r.title,
+        r.meta.author,
+        r.meta.thumbnail_url,
+        r.source,
+        created,
+      ),
+    db
+      .prepare(
+        "INSERT INTO search_fts (reel_id, title, notes, tags, transcript) SELECT ?, ?, '', '', '' WHERE changes() = 1",
+      )
+      .bind(r.id, [r.title, r.meta.author].filter(Boolean).join(" — ")),
   ];
 }
 
@@ -56,13 +72,24 @@ const cost = (n: NormalizedUrl) => (n.needsResolve ? 5 : n.platform === "youtube
 
 async function pool<T>(items: T[], limit: number, fn: (t: T) => Promise<void>) {
   let i = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (i < items.length) await fn(items[i++]);
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (i < items.length) await fn(items[i++]);
+    }),
+  );
 }
 
 export async function importReels(db: D1Database, items: ImportItem[]): Promise<ImportReport> {
-  const rep: ImportReport = { received: items.length, added: 0, duplicates: 0, invalid: 0, unresolved: 0, withTitle: 0, retry: [], rowsWritten: 0 };
+  const rep: ImportReport = {
+    received: items.length,
+    added: 0,
+    duplicates: 0,
+    invalid: 0,
+    unresolved: 0,
+    withTitle: 0,
+    retry: [],
+    rowsWritten: 0,
+  };
   const now = Date.now() / 1000;
 
   // 1. Normalize + reserve subrequests.
@@ -82,14 +109,20 @@ export async function importReels(db: D1Database, items: ImportItem[]): Promise<
   });
 
   // 2. Resolve short links.
-  await pool(work.filter((w) => w.n.needsResolve), CONCURRENCY, async (w) => {
-    w.n = await resolveShortLink(w.n).catch(() => w.n);
-    if (w.n.needsResolve) rep.unresolved++;
-  });
+  await pool(
+    work.filter((w) => w.n.needsResolve),
+    CONCURRENCY,
+    async (w) => {
+      w.n = await resolveShortLink(w.n).catch(() => w.n);
+      if (w.n.needsResolve) rep.unresolved++;
+    },
+  );
 
   // 3. Drop duplicates: within the batch, then against the library (one query).
   const seen = new Set<string>();
-  const fresh = work.filter((w) => (seen.has(w.n.dedupeKey) ? (rep.duplicates++, false) : (seen.add(w.n.dedupeKey), true)));
+  const fresh = work.filter((w) =>
+    seen.has(w.n.dedupeKey) ? (rep.duplicates++, false) : (seen.add(w.n.dedupeKey), true),
+  );
   let toAdd = fresh;
   if (fresh.length) {
     const keys = fresh.map((w) => w.n.dedupeKey);
@@ -114,7 +147,15 @@ export async function importReels(db: D1Database, items: ImportItem[]): Promise<
   // 5. One batch (= 1 D1 query) for all inserts.
   if (toAdd.length) {
     const stmts = toAdd.flatMap((w) =>
-      insertReelStatements(db, { id: crypto.randomUUID(), url: w.url, n: w.n, title: w.meta!.title, meta: w.meta!, source: "import_chat", createdAt: w.createdAt }),
+      insertReelStatements(db, {
+        id: crypto.randomUUID(),
+        url: w.url,
+        n: w.n,
+        title: w.meta!.title,
+        meta: w.meta!,
+        source: "import_chat",
+        createdAt: w.createdAt,
+      }),
     );
     const res = await db.batch(stmts);
     for (let i = 0; i < toAdd.length; i++) {

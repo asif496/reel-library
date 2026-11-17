@@ -3,5 +3,5 @@
   "name": "whisper-spike",
   "main": "index.js",
   "compatibility_date": "2026-05-01",
-  "ai": { "binding": "AI", "remote": true }
+  "ai": { "binding": "AI", "remote": true },
 }

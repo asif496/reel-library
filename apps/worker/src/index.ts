@@ -28,14 +28,20 @@ app.get("/v1/health", async (c) => {
 
 // Exchange the owner token for an HttpOnly cookie (web page login).
 app.post("/v1/login", async (c) => {
-  const body = await c.req.json<{ token?: string }>().catch(() => ({} as { token?: string }));
+  const body = await c.req.json<{ token?: string }>().catch(() => ({}) as { token?: string });
   if (blockedIp(c)) return tooMany(c);
   if (c.req.header("x-reel") !== "1") return c.json({ error: "missing X-Reel header" }, 403); // CSRF, same rule as writes
   if (!(await tokenMatches(body.token, c.env.OWNER_TOKEN))) {
     await recordFailure(c);
     return blockedIp(c) ? tooMany(c) : c.json({ error: "unauthorized" }, 401);
   }
-  setCookie(c, COOKIE, body.token!, { httpOnly: true, secure: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 180 });
+  setCookie(c, COOKIE, body.token!, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "Strict",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 180,
+  });
   return c.json({ ok: true });
 });
 app.post("/v1/logout", (c) => {
@@ -44,13 +50,16 @@ app.post("/v1/logout", (c) => {
 });
 
 app.post("/v1/reels", async (c) => {
-  const body = await c.req.json<{ url?: string; title?: string }>().catch(() => ({} as { url?: string; title?: string }));
+  const body = await c.req
+    .json<{ url?: string; title?: string }>()
+    .catch(() => ({}) as { url?: string; title?: string });
   let n = normalizeUrl(body.url ?? "");
   if (!n.ok) return c.json({ error: "invalid_url", reason: n.reason }, 400);
   if (n.needsResolve) n = await resolveShortLink(n);
 
   const existing = await c.env.DB.prepare("SELECT id, deleted_at FROM reels WHERE dedupe_key = ?")
-    .bind(n.dedupeKey).first<{ id: string; deleted_at: number | null }>();
+    .bind(n.dedupeKey)
+    .first<{ id: string; deleted_at: number | null }>();
   if (existing) return c.json({ error: "duplicate", id: existing.id, in_trash: existing.deleted_at !== null }, 409);
 
   const meta = await fetchMeta(n);
@@ -64,14 +73,23 @@ app.post("/v1/reels", async (c) => {
 
   const rowsWritten = res.reduce((s, r) => s + (r.meta.rows_written ?? 0), 0);
   return c.json(
-    { id, platform: n.platform, kind: n.kind, platform_id: n.id, canonical_url: n.canonicalUrl, title, author: meta.author, rows_written: rowsWritten },
+    {
+      id,
+      platform: n.platform,
+      kind: n.kind,
+      platform_id: n.id,
+      canonical_url: n.canonicalUrl,
+      title,
+      author: meta.author,
+      rows_written: rowsWritten,
+    },
     201,
   );
 });
 
 // Bulk import (chat export). Up to IMPORT_MAX_ITEMS links per call; replies with counts only, never links.
 app.post("/v1/import", async (c) => {
-  const body = await c.req.json<{ items?: ImportItem[] }>().catch(() => ({} as { items?: ImportItem[] }));
+  const body = await c.req.json<{ items?: ImportItem[] }>().catch(() => ({}) as { items?: ImportItem[] });
   const items = Array.isArray(body.items) ? body.items : [];
   if (!items.length) return c.json({ error: "no_items" }, 400);
   if (items.length > IMPORT_MAX_ITEMS) return c.json({ error: "too_many_items", max: IMPORT_MAX_ITEMS }, 400);
