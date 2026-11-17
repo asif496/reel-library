@@ -16,3 +16,7 @@ data/
 *.m4a
 *.ogg
 *.opus
+*.mp4
+*.webm
+*.mov
+*.mkv

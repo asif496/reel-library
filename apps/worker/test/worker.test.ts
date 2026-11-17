@@ -77,6 +77,37 @@ describe("auth", () => {
     expect((await call("GET", "/v1/reels")).status).toBe(200);
   });
 
+  it("T16: any /v1 route, even an unknown one, needs the token", async () => {
+    const none = { authorization: "" };
+    for (const [m, p] of [["GET", "/v1/collections"], ["POST", "/v1/explain"], ["GET", "/v1/quota"], ["GET", "/v1/health/"]]) {
+      expect((await call(m, p, m === "GET" ? undefined : {}, none)).status, `${m} ${p}`).toBe(401);
+    }
+  });
+
+  it("T16: health, login and logout stay public", async () => {
+    const none = { authorization: "" };
+    expect((await call("GET", "/v1/health", undefined, none)).json).toEqual({ ok: true });
+    expect((await call("POST", "/v1/logout", undefined, { ...none, "x-reel": "1" })).status).toBe(200);
+  });
+
+  it("T16: login needs the X-Reel header", async () => {
+    const none = { authorization: "" };
+    expect((await call("POST", "/v1/login", { token: TOKEN }, none)).status).toBe(403);
+    expect((await call("POST", "/v1/login", { token: TOKEN }, { ...none, "x-reel": "1" })).status).toBe(200);
+  });
+
+  it("T16: an unexpected error returns server_error with no details", async () => {
+    const broken = { ...env, DB: { prepare() { throw new Error("secret detail"); } } } as unknown as typeof env;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const req = new Request("https://reel.test/v1/health", { headers: { "cf-ray": "abc123-DAC" } });
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(req, broken, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(res.status).toBe(500);
+    expect(await res.text()).toBe('{"error":"server_error"}');
+    expect(String(log.mock.calls[0]?.[0])).toContain("abc123-DAC");
+  });
+
   it("failed auth writes nothing to D1", async () => {
     const before = await env.DB.prepare("SELECT count(*) n FROM sqlite_master").first<{ n: number }>();
     const r = await env.DB.prepare("SELECT 1").run();

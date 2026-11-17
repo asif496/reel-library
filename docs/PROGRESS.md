@@ -115,9 +115,11 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - Upload cap 20 MB (pending spike T29). Tombstones kept forever.
 - Security gaps found (now T16, T20): auth wired route by route, no security headers, no `onError`, video types not git-ignored.
 
+- **T16 deployed** (version `7f708bbc`) and live smoke passed: health public `{"ok":true}`; unknown `/v1/quota` without token 401; login without `X-Reel` 403, with it 200; list 200; re-add 409; search English + 2-letter Bangla 200; PATCH 200; trash + restore 200; page 200. Live untitled count is 82 (IG 67, FB 12, YT 2, TikTok 1), not 80.
+- T16 security hardening built: `requireOwner` on all of `/v1/*` except `PUBLIC_PATHS` (health, login, logout); `app.onError` logs `cf-ray` and returns `{"error":"server_error"}`; login needs `X-Reel: 1`; video types git-ignored. 4 new tests; `npm test` 84 pass, type check clean.
+
 ## Start here next session (Day 6)
-1. `docs/PLAN.md` -> T16 security hardening (`/softwaredevelopment build next`).
-2. Ask the owner about T17 (Prettier, new dev dependency).
+1. Ask the owner about T17 (Prettier, new dev dependency); then T18 -> T19.
 3. The Day-5 list below is now tracked as plan tasks: quota guard = T21, collections = T24, adapters = T25, untitled filter = T22.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)

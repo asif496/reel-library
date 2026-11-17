@@ -67,7 +67,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [ ] Given a reel with a transcript (F4), when I search a word said in it, then the reel is found.
 
 **US-4b (F2):** As the owner, I want untitled reels to be easy to spot and name so that no reel is a blank card.
-- [ ] An "Untitled" filter lists only reels with no real title (80 today: IG 67, FB 12, YT 2).
+- [ ] An "Untitled" filter lists only reels with no real title (82 on 18 Nov 2026: IG 67, FB 12, YT 2, TikTok 1).
 - [ ] A reel with no title shows a demo title built from what is known, e.g. "Instagram reel · saved 12 Mar 2025", in grey and marked "auto". It is shown, not saved, so search and the Untitled filter still treat the reel as untitled.
 - [ ] After F4 makes a transcript, the app suggests a short title from it (English); I can accept, edit or ignore it. Accepted titles are saved as normal titles.
 

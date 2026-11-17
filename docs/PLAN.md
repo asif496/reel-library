@@ -30,7 +30,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T13 | List/paging/filters, detail, PATCH, trash/restore, Cron purge + tombstones (`0003`), search, tags | F2, F3 | T12 | done |
 | T14 | Failed-login limit (Rate Limiting binding, no D1 writes) | — | T9 | done |
 | T15 | Worker integration tests (16) | — | T13 | done |
-| T16 | Security hardening: `requireOwner` on `/v1/*` with public list (health, login, logout); `app.onError` with `cf-ray`; `X-Reel` on login; video types in `.gitignore`. Tests: new route without token = 401 | all | T15 | todo |
+| T16 | Security hardening: `requireOwner` on `/v1/*` with public list (health, login, logout); `app.onError` with `cf-ray`; `X-Reel` on login; video types in `.gitignore`. Tests: new route without token = 401 | all | T15 | done |
 | T17 | Prettier config + one formatting commit (needs owner OK: new dev dependency) | — | — | todo |
 | T18 | Migration `0004`: `reels.rating`, `reels.review_status`, `summaries` table | F3, F4 | — | todo |
 | T19 | Move page to `apps/web/public/` static assets (Workers assets); design tokens (orange), 44 px targets, focus ring; compact rows; reel detail screen with the player; remove `page.ts` | F2, F3 | T16 | todo |
@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-T16 (security hardening), then T17 if the owner approves Prettier, then T18 -> T19.
+T17 if the owner approves Prettier (else skip for now), then T18 -> T19.

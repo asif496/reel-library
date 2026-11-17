@@ -9,6 +9,17 @@ import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
 const app = new Hono<Env>();
 
+// Every /v1 route needs the owner token unless it is listed here (docs/SECURITY.md, T16).
+// Registered before any route, so a new route can never ship unprotected by mistake.
+const PUBLIC_PATHS = new Set(["/v1/health", "/v1/login", "/v1/logout"]);
+app.use("/v1/*", (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : requireOwner(c, next)));
+
+// Unexpected errors: log with the Cloudflare request id, answer without details or stack trace.
+app.onError((err, c) => {
+  console.error(`server_error cf-ray=${c.req.header("cf-ray") ?? "-"} ${err.name}: ${err.message}`);
+  return c.json({ error: "server_error" }, 500);
+});
+
 app.get("/", (c) => c.html(PAGE));
 app.get("/v1/health", async (c) => {
   const row = await c.env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
@@ -19,6 +30,7 @@ app.get("/v1/health", async (c) => {
 app.post("/v1/login", async (c) => {
   const body = await c.req.json<{ token?: string }>().catch(() => ({} as { token?: string }));
   if (blockedIp(c)) return tooMany(c);
+  if (c.req.header("x-reel") !== "1") return c.json({ error: "missing X-Reel header" }, 403); // CSRF, same rule as writes
   if (!(await tokenMatches(body.token, c.env.OWNER_TOKEN))) {
     await recordFailure(c);
     return blockedIp(c) ? tooMany(c) : c.json({ error: "unauthorized" }, 401);
@@ -30,11 +42,6 @@ app.post("/v1/logout", (c) => {
   deleteCookie(c, COOKIE, { path: "/", secure: true });
   return c.json({ ok: true });
 });
-
-app.use("/v1/reels", requireOwner);
-app.use("/v1/reels/*", requireOwner);
-app.use("/v1/import", requireOwner);
-for (const p of ["/v1/search", "/v1/trash", "/v1/tags"]) app.use(p, requireOwner);
 
 app.post("/v1/reels", async (c) => {
   const body = await c.req.json<{ url?: string; title?: string }>().catch(() => ({} as { url?: string; title?: string }));
@@ -71,7 +78,7 @@ app.post("/v1/import", async (c) => {
   return c.json(await importReels(c.env.DB, items));
 });
 
-app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth applied above)
+app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth: the /v1/* middleware above)
 
 export default {
   fetch: app.fetch,
