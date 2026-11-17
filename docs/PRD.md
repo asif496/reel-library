@@ -1,0 +1,126 @@
+# PRD: Reel Library
+Status: approved | Owner: project owner (single user) | Last updated: 2026-11-18
+Type: web + ai | Size: standard
+
+Source: "Reel Management System: Zero-Cost Personal Plan" PDF (7 Nov 2026, in `x/`), updated with what Phase 0 and Phase 1 proved (`docs/limits.md`, `docs/gate1.md`, `docs/PROGRESS.md`).
+
+## 1. Problem
+I save reels (Facebook, Instagram, YouTube, TikTok) inside each app or send them to myself on WhatsApp, so they end up scattered and I cannot find one again by what was said in it. Today I scroll a WhatsApp chat of 400+ links (361 reels were imported from it on 11 Nov 2026). Reel-saver apps keep only a link, so a deleted reel leaves a dead entry.
+
+## 2. Users
+- Primary: me, the only user. Job: save a reel in seconds, find it later by words, and understand what it claims (Bangla or English).
+- Secondary: none in v1. A few friends might join later; nothing in v1 depends on it.
+
+## 3. Goals and non-goals
+Goals (v1, measurable):
+- G1 Save a reel from my Android phone in 2 taps and under 10 seconds.
+- G2 Find any saved reel by a word in its title, notes or transcript in under 30 seconds.
+- G3 Use it every day for one week instead of WhatsApp / in-app saved folders (Gate 2).
+- G4 $0 every month: no card linked anywhere, and no free limit is hit by surprise.
+
+Non-goals (v1):
+- No video or audio stored, ever. Links, metadata, text and AI results only.
+- No downloading or fetching audio/video from a platform. Only files I upload myself are transcribed.
+- No multiple users, teams, SSO, billing or payments.
+- No fact-check verdicts in v1 (that is v2, F9).
+- No deepfake / "is this AI" verdicts and no verdicts on people (ever).
+- No iPhone support, no native app, no public sharing.
+
+## 4. Features
+| ID | Feature | Priority | State (18 Nov 2026) |
+|---|---|---|---|
+| F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built except share sheet |
+| F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except Untitled filter, demo titles, transcript search |
+| F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built except collections |
+| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | not started |
+| F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | table exists, not built |
+| F6 | Export JSON + CSV and a local backup script | P1 | not started |
+| F7 | Bulk actions (tag, add to collection, delete many) | P1 | not started |
+| F8 | Browser extension (MV3) or bookmarklet sending the current URL | P1 | not started |
+| F9 | Find information + fact-check: <=3 claims and <=3 searches per reel, evidence quotes with links, labels, confidence band, golden-set runner | P2 (v2) | schema + 10 golden claims only |
+| F10 | Local faster-whisper worker (offline or private files, or when Gemini quota is used up) | P2 | moved to optional on 10 Nov 2026 |
+| F11 | Personal MCP route so an AI assistant can search the library | P2 | not started |
+| F12 | Smart collections, semantic search | P2 | not started |
+| F13 | iPhone Shortcut capture | cut | Android only (decided 18 Nov 2026) |
+
+Sign-in (one owner token, cookie for the page) is required by every feature and is specified in docs/SECURITY.md rather than as a feature.
+
+## 5. User stories
+**US-1 (F1):** As the owner, I want to paste a reel link so that it is saved with its platform and title.
+- [x] Given a YouTube, Instagram, Facebook or TikTok link, when I add it, then it is saved and shows an embed that plays.
+- [x] Given a short link (fb `share/r|v`, `vt.tiktok.com`, `fb.watch`), when I add it, then it is resolved to the full link before saving.
+- [x] Given a link already in the library, when I add it again, then I get "duplicate" (HTTP 409), and "in trash" if it is in Trash.
+- [x] Given a YouTube or public Facebook reel, then the title is filled automatically; for Instagram/TikTok the title stays empty and I can type one.
+
+**US-2 (F1):** As the owner, I want to share a reel from the Android share sheet so that saving takes 2 taps.
+- [ ] Given the library is installed as a web app on Android, when I tap Share -> Reel Library in Instagram/Facebook/YouTube/TikTok, then the reel is saved and I see "Saved" or "Already saved" within 10 s.
+- [ ] Given I am not signed in on the phone, when I share, then I am asked to sign in and the link is kept until I do.
+
+**US-3 (F1):** As the owner, I want to import my WhatsApp chat so that old links are not lost.
+- [x] Given an exported chat, when I run the import, then only reel links are kept (adult, piracy, non-reel links skipped), duplicates and purged reels are skipped, and the run prints counts only.
+- [x] Re-running the import adds 0 reels and writes 0 rows.
+
+**US-4 (F2):** As the owner, I want to search my library so that I find a reel in under 30 s.
+- [x] Given a word of 3+ characters in a title, note or tag, when I search, then matching reels are listed.
+- [x] Given a 2-letter Bangla word (e.g. "কর"), when I search, then only reels containing it match (no "করোনার" false match).
+- [x] I can filter by platform, tag and source and load 20 more at a time.
+- [ ] Given a reel with a transcript (F4), when I search a word said in it, then the reel is found.
+
+**US-4b (F2):** As the owner, I want untitled reels to be easy to spot and name so that no reel is a blank card.
+- [ ] An "Untitled" filter lists only reels with no real title (80 today: IG 67, FB 12, YT 2).
+- [ ] A reel with no title shows a demo title built from what is known, e.g. "Instagram reel · saved 12 Mar 2025", in grey and marked "auto". It is shown, not saved, so search and the Untitled filter still treat the reel as untitled.
+- [ ] After F4 makes a transcript, the app suggests a short title from it (English); I can accept, edit or ignore it. Accepted titles are saved as normal titles.
+
+**US-5 (F3):** As the owner, I want to edit title, tags and private notes so that reels are easy to find and remember.
+- [x] Given a reel, when I save a new title, tags or notes, then the change shows in the list and in search at once.
+- [ ] I can give a reel 0-5 stars and a review status (to review / reviewed / verified), and filter the list by both.
+
+**US-6 (F3):** As the owner, I want collections so that one reel can sit in several groups.
+- [ ] I can create, rename and delete a collection; deleting a collection never deletes its reels.
+- [ ] I can add a reel to many collections, remove it, and open a collection to see its reels.
+
+**US-7 (F3):** As the owner, I want deleted reels to stay in Trash for 30 days so that I can undo mistakes.
+- [x] Delete moves a reel to Trash; Restore brings it back with tags and notes.
+- [x] After 30 days in Trash a daily job removes the reel, its notes, tags and search entry, and keeps a tombstone so an import never brings it back.
+
+**US-8 (F4):** As the owner, I want to upload a reel's audio so that I get a Bangla transcript and summary.
+- [ ] Given an audio/video file I upload, when transcription finishes, then I see a transcript in Bengali script (English words in Latin letters) with timestamps, and the file is deleted from wherever it was processed.
+- [ ] Given the main transcriber returns mostly non-Bengali script, then it retries once; if the fallback engine is used, the transcript is marked "low confidence".
+- [ ] Given a transcript, the app writes a summary of 3-5 sentences in English first, then translates that summary to Bangla; I see both (English on top). I can edit the transcript.
+- [ ] Instead of a file, I can paste a caption or transcript and get the same summary.
+
+**US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
+- [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached, resets at 06:00 Bangladesh time".
+- [ ] Two calls at the same moment can never push a counter past its limit.
+- [ ] The quota page lists each service with used / limit and reset time.
+
+## 6. User flows
+- Save (phone): Instagram reel -> Share -> Reel Library -> "Saved" toast.
+- Save (desktop): Library page -> paste link -> Add -> appears at top of list.
+- Find: Library page -> type in search -> click result -> embed + notes + transcript.
+- Explain: Reel detail -> Upload audio (or Paste text) -> progress -> transcript + summary -> edit transcript if needed.
+- Delete: Reel -> Delete -> Trash tab -> Restore (within 30 days) or nothing (purged on day 30).
+
+## 7. Screens
+1. Sign in (token box).
+2. Library: add box, search, filters, list of reel cards with embed, Load more, Trash tab.
+3. Reel detail / edit: embed, title, tags, notes, collections, transcript, summary.
+4. Collections: list, and one collection's reels.
+5. Quota: one row per service.
+6. Share target landing (Android): "Saved" / "Already saved" / "Sign in".
+
+## 8. Constraints
+- Cost: $0; Cloudflare Workers + D1 Free plan, free AI tiers only (limits in `docs/limits.md`). Stop and ask at any card request.
+- Devices: Chrome on Android (installable web app) and desktop Chrome/Edge. No iPhone.
+- Speed: list and search answer in under 1 s; Worker CPU under 10 ms per request; a 60 s clip is transcribed in under 30 s.
+- Languages: UI in English; content in Bangla and English, Bangla search must work.
+- Data budgets: D1 500 MB per database, 100,000 rows written/day; 7 rows per saved reel today.
+
+## 9. AI rules (F4 now, F9 later)
+- Never send notes or tags to any AI or search service. Only the uploaded file, the transcript, captions/titles and claims may leave.
+- Never write a link the model did not get from a retrieved source; never claim a reel is real or fake.
+- Allowed error: Gemini transcripts were correct on 5 of 5 test clips; Workers AI turbo was usable on 0 of 5, so its output is always flagged low confidence. A summary must not state anything that is not in the transcript.
+- Every call goes through the quota guard (F5) and is logged in `analysis_runs` with model and prompt version.
+
+## 10. Open questions
+- [ ] Is 20 MB (about 10 min of audio) the right upload cap for F4? Default chosen 18 Nov 2026; a bigger file gets "File too big, max 20 MB".

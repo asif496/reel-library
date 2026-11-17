@@ -1,0 +1,101 @@
+# Architecture: Reel Library
+Status: approved | Last updated: 2026-11-18
+
+One Cloudflare Worker serves the web page, the API and the daily job, with one D1 database. AI and search are outside free services called only from the Worker. Built for one user and $0 (docs/PRD.md, docs/limits.md).
+
+## Stack
+| Layer | Choice (version) | Why |
+|---|---|---|
+| Runtime / hosting | Cloudflare Workers, Free plan, `compatibility_date` 2026-05-01 | $0 and no card; measured 2 ms CPU per request of the 10 ms limit |
+| HTTP framework | Hono ^4 | Tiny, made for Workers; the only runtime dependency |
+| Database | Cloudflare D1 `reel-db` (SQLite), APAC | Free 500 MB; binding `DB` |
+| Search | SQLite FTS5 with `trigram` tokenizer + LIKE for terms under 3 characters | `unicode61` broke Bangla words into fragments (false matches); trigram is correct |
+| Web page | Plain HTML + CSS + vanilla JS files in `apps/web/public/`, served by the same Worker as static assets; PWA manifest + service worker for the Android share sheet | No framework or build step, one deploy, same address (decided 2026-11-18) |
+| Shared logic | `packages/shared` (TypeScript, imported by the Worker and by scripts) | URL rules and the chat classifier must be identical everywhere |
+| Scheduled jobs | Cron Trigger `0 3 * * *` (1 of 5 free) | Purges Trash after 30 days |
+| Login limit | Workers Rate Limiting binding `AUTH_LIMITER` (10 per 60 s) + in-memory backstop | Free; counts failures without writing to D1 |
+| Transcription | Gemini `gemini-3.5-flash-lite` (AI Studio Free, 500 requests/day) -> fallback Workers AI `@cf/openai/whisper-large-v3-turbo` | Gemini correct on 5/5 Bangla test clips; turbo 0/5 fully usable, so its output is flagged low confidence |
+| Summary + translation | Gemini Flash Lite -> fallback Groq `gpt-oss-120b` (8K tokens/min) | Free daily quotas; English summary first, then Bangla translation |
+| Fact-check (v2, F9) | Google Fact Check Tools API, Wikipedia, Tavily basic search (1 credit) | Free; Tavily 1,000 credits/month |
+| Language / tools | TypeScript 5 strict, Node 20.18, wrangler 4.86, Vitest 4.1 + `@cloudflare/vitest-pool-workers` 0.15.1 (worker), Vitest 3 (shared), tsx for scripts | Pinned: newer wrangler/test tools need Node 22 |
+
+## System diagram
+```
+Android share sheet / desktop browser
+   -> Worker (reel-library.<account>.workers.dev)
+        static: apps/web/public  (page, manifest, service worker, icons)
+        API:    /v1/*  (Hono, apps/worker/src)
+        -> D1 reel-db (reels, tags, notes, search_fts, quota_ledger, ...)
+        -> platform pages / oEmbed (titles only: YouTube oEmbed, Facebook og:title)
+        -> Gemini / Workers AI / Groq          (F4, only after the quota guard)
+        -> Fact Check API / Wikipedia / Tavily (F9, v2)
+   Cron 03:00 UTC -> Worker scheduled() -> purge Trash
+Local PC scripts (scripts/) -> /v1/import with the owner token
+```
+
+## Folder structure
+| Folder | What belongs there | What does not |
+|---|---|---|
+| `apps/worker/src/index.ts` | App setup, login/logout, auth middleware wiring, top-level routes, `scheduled()` | SQL, parsing, business rules |
+| `apps/worker/src/auth.ts` | Token check, cookie, CSRF header, failed-login limit | Anything else |
+| `apps/worker/src/library.ts` | Library routes: list, detail, PATCH, trash/restore, search, tags, purge | Network calls to platforms |
+| `apps/worker/src/reels.ts` | Insert/import of reels (D1 batch statements) | HTTP response shaping beyond the route |
+| `apps/worker/src/meta.ts` | Short-link resolving and metadata fetch per platform (to become one adapter interface, F1) | DB access |
+| `apps/worker/src/ai/` (new, F4/F5) | Provider clients, prompt builders, quota guard | Notes or tags (prompt builders take an allowlisted input type only) |
+| `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
+| `apps/worker/test/` | Worker tests in the Workers runtime with local D1 | Network calls to real services |
+| `apps/web/public/` (new) | The page: `index.html`, `app.js`, `styles.css`, `manifest.webmanifest`, `sw.js`, icons | Secrets, API keys, business rules that must be enforced (the server enforces) |
+| `packages/shared/src/` | Pure functions: `url.ts` (normalize, detect platform, extract), `import.ts` (chat classifier) | I/O, fetch, D1 |
+| `scripts/` | Local CLI scripts run with tsx (chat import, send to Worker) | Code the Worker imports |
+| `spikes/` | Throwaway experiments, kept for reference | Anything production imports |
+| `eval/` | Golden claims and future eval runners | |
+| `apps/local-worker/`, `apps/extension/` | Empty; reserved for F10 and F8 | |
+
+`apps/worker/src/page.ts` is replaced by `apps/web/public/` when the page moves (plan task).
+
+## Request flow: save a reel (F1, US-1)
+1. `apps/web` page posts `{url, title}` to `POST /v1/reels` with header `X-Reel: 1` and the HttpOnly cookie.
+2. `index.ts` -> `requireOwner` (`auth.ts`) checks the cookie or Bearer token and the CSRF header.
+3. `normalizeUrl` (`packages/shared/src/url.ts`) returns platform, id and `dedupe_key`; short links go through `resolveShortLink` (`meta.ts`).
+4. One D1 query checks `dedupe_key` (409 if present, with `in_trash`).
+5. `fetchMeta` (`meta.ts`) gets the title where allowed (YouTube oEmbed, Facebook `og:title`, reading at most to `</head>` or 50K chars).
+6. `insertReelStatements` (`reels.ts`) writes reel + search row in one `DB.batch` (7 rows written).
+7. Returns 201 JSON; the page refreshes the list.
+
+## Request flow: Explain (F4, planned)
+1. Reel detail page uploads one file (max 20 MB) to `POST /v1/reels/:id/explain` (or posts pasted text).
+2. Auth as above; the size and type are checked on the server.
+3. Quota guard: atomic `UPDATE quota_ledger ... WHERE used + 1 <= limit_value`; 0 rows changed -> 429 with the reset time, nothing sent.
+4. The Worker streams the file to the Gemini Files API (no base64 in the Worker, to stay under 10 ms CPU), then asks for a Bengali-script transcript with timestamps. If the output is mostly not Bengali script, retry once; then fall back to Workers AI turbo (flag low confidence).
+5. Segments saved in `source_segments`; a second call writes the English summary, then the Bangla translation, and a title suggestion. Every call is logged in `analysis_runs`.
+6. The uploaded file is never stored by us; the Gemini file is deleted after use.
+
+## Environments and deploys
+- Local: `cd apps/worker && npx wrangler dev` with local D1 and `apps/worker/.dev.vars` (local token).
+- Production: one Worker `reel-library` on workers.dev, deployed by hand with `npx wrangler deploy` from `apps/worker`. No preview environment (one user; tests run locally before deploy).
+- Secrets: `OWNER_TOKEN` (Cloudflare secret); provider keys added as Cloudflare secrets when F4 starts.
+
+## Boundaries
+- The page never talks to D1 or any AI/search service; only the Worker does.
+- SQL lives only in `library.ts`, `reels.ts` and the future `ai/` (quota, runs) and collections modules; `packages/shared` has no I/O. Gap: `index.ts` still holds the health query and the add-reel duplicate check (lines 14, 45); move the duplicate check to `reels.ts`.
+- Every outside AI/search call goes through the quota guard first. No guard, no call.
+- Notes and tags are never passed to a prompt builder (typed input with transcript/caption/title only).
+- Media is never fetched from a platform; only files the user uploads are sent to a transcriber.
+- A new outside service or npm package is added to this doc (and approved) before code uses it.
+
+## Decision log
+- 2026-11-09: Cloudflare Workers + D1 Free, monorepo with npm workspaces, because $0 and no card.
+- 2026-11-09: Store links and text only; Instagram/TikTok titles come from the user, because their oEmbed gives no title.
+- 2026-11-10: FTS5 `trigram` + LIKE under 3 characters, because `unicode61` gave false Bangla matches.
+- 2026-11-10: Gemini Flash Lite is the main transcriber, Workers AI turbo the fallback, local faster-whisper optional (F10), because of the 5-clip test.
+- 2026-11-10: Owner token (SHA-256 + constant-time compare), HttpOnly cookie, `X-Reel` CSRF header, because a slow KDF breaks the 10 ms CPU limit.
+- 2026-11-10: Facebook pages fetched with an honest app user agent, never a crawler or browser UA.
+- 2026-11-10: `compatibility_date` 2026-05-01 and wrangler 4.86, because the machine has Node 20.18.
+- 2026-11-11: Import in batches of 5 and stop reading Facebook pages at `</head>`/50K chars, because of CPU spikes.
+- 2026-11-11: Rate Limiting binding for failed logins with no D1 writes, because a token flood could use up 100k writes/day.
+- 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
+- 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
+
+## Open questions
+- [ ] Spike before F4: can the Worker stream a 20 MB upload to the Gemini Files API under the 10 ms CPU limit? If not, fall back to a 4 MB cap with inline audio.
+- [ ] Groq Whisper (480 min/day) was never tested on Bangla; test it before using it as a second fallback.

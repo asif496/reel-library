@@ -1,7 +1,7 @@
 # Progress log
 
 Plan source: "Reel Management System: Zero-Cost Personal Plan" PDF (7 Nov 2026).
-Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`
+Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history only: `C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`
 
 ## Day 1: 9 Nov 2026 (Phase 0 spikes)
 
@@ -101,7 +101,26 @@ Full review and phased plan: `C:\Users\User\.claude\plans\review-this-document-f
 - Tests in one file share one D1 (no per-test reset with vitest 4 + pool 0.15), so tests use their own reel IDs.
 - `npm audit`: 11 advisories, all in local dev tools (wrangler, miniflare, vitest). None ship in the Worker (runtime dependency is only `hono`). Fixing them needs newer tools, which need Node 22.
 
-## Start here next session (Day 5)
+## Day 5: 18 Nov 2026 (plan moved into repo docs)
+
+### Done
+- Rebuilt the project plan with `/softwaredevelopment` ("existing" mode), each doc approved by the owner one at a time: `docs/PRD.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `DATABASE.md`, `SECURITY.md`, `CODE_STYLE.md`, `TESTING.md`, root `AGENTS.md`; `CLAUDE.md` now imports `AGENTS.md`. `docs/PLAN.md` (task table T1-T49) replaces the old plan file.
+- Checked: `npm test` 80 pass, both type checks clean. No code changed.
+
+### Decisions (owner, 18 Nov 2026)
+- v1 = library + Android share sheet + Explain (optional upload or pasted text -> Bangla transcript, English summary then Bangla translation, title suggestion). Fact-check moves to v2. Android only (iPhone Shortcut cut).
+- Star rating + review status join F3; "Untitled" filter + grey demo titles join F2.
+- Look: calm and plain, orange accent; compact list rows, player only on the reel detail screen.
+- Page moves to plain static files in `apps/web/public/` served by the same Worker.
+- Upload cap 20 MB (pending spike T29). Tombstones kept forever.
+- Security gaps found (now T16, T20): auth wired route by route, no security headers, no `onError`, video types not git-ignored.
+
+## Start here next session (Day 6)
+1. `docs/PLAN.md` -> T16 security hardening (`/softwaredevelopment build next`).
+2. Ask the owner about T17 (Prettier, new dev dependency).
+3. The Day-5 list below is now tracked as plan tasks: quota guard = T21, collections = T24, adapters = T25, untitled filter = T22.
+
+## Earlier "start here" (Day 5, now in PLAN.md)
 
 1. Ask the user how the new page felt (search, edit, trash). Fix anything they found.
 2. Rest of Phase 1 (plan file):

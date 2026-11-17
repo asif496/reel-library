@@ -1,0 +1,95 @@
+# Security: Reel Library
+Status: approved | Last updated: 2026-11-18
+
+The site is on the open internet (workers.dev) and holds private notes, so every rule here is enforced on the server. Read with docs/ARCHITECTURE.md and docs/DATABASE.md.
+
+## Data we hold
+| Data | Sensitivity | Where |
+|---|---|---|
+| Reel links, titles, authors (from platforms) | low | D1 `reels`, `search_fts` |
+| Private notes, tags, ratings, review status, collections | **private** (never leaves the Worker) | D1 |
+| Transcripts, summaries, claims (F4/F9) | medium (sent to AI providers) | D1 |
+| Uploaded audio/video (F4) | medium | **never stored by us**; streamed to Gemini, deleted there after use |
+| Owner token | **secret** | Cloudflare secret `OWNER_TOKEN`; `data/owner-token.txt` (git-ignored); HttpOnly cookie on the owner's devices |
+| AI/search API keys | **secret** | `.env` (spikes), `apps/worker/.dev.vars` (local), Cloudflare secrets (live) |
+| WhatsApp export `chat.txt`, `data/` import output | **private** | local disk only, git-ignored |
+Never stored: video, audio, images, card or payment data (no billing anywhere, ever).
+
+## Roles
+| Role | Can do | Enforced by |
+|---|---|---|
+| Anonymous | load `/` and static files, `GET /v1/health` (`{ok}` only), `POST /v1/login`, `POST /v1/logout` | everything else returns 401 |
+| Owner | everything | `requireOwner` in `apps/worker/src/auth.ts` |
+| Cron | purge Trash | `scheduled()` in `index.ts`, not reachable over HTTP |
+
+## Auth and sessions
+- One owner token, at least 32 characters (256 random bits); the Worker refuses all logins if the secret is shorter.
+- Compared as SHA-256 + `crypto.subtle.timingSafeEqual` (no slow hashing: it would break the 10 ms CPU limit, and the token is random, not a password).
+- Scripts send `Authorization: Bearer <token>`. The page logs in once; the cookie `rl_owner` is HttpOnly, Secure, SameSite=Strict, 180 days.
+- CSRF: cookie-authenticated non-GET requests must send `X-Reel: 1`, else 403.
+- Failed logins: 10 per minute per IP, then 429 for 60 s, even with the right token. No D1 writes on failure.
+- Revoking: logout only clears the cookie on that device. To sign out everywhere, set a new token (`npx wrangler secret put OWNER_TOKEN`) and update `data/owner-token.txt`.
+- Authorization is only on the server. Hiding a button is never a security control.
+
+## Secrets
+- Only in git-ignored files (`.env`, `.env.*`, `.dev.vars`, `data/`) and Cloudflare secrets. Nothing secret reaches the browser except the HttpOnly cookie.
+- Never print, log or paste a secret (including in chat with an AI). If one leaks or is committed: rotate it first, then remove it.
+- The test token in `apps/worker/vitest.config.ts` is fake and only used in tests.
+
+## Input and output
+- Validate every input on the server: URLs through `normalizeUrl`; title max 300, notes max 10,000, tags max 20 x 40 chars; import max 10 links per call; ids are checked by D1 lookups only.
+- SQL: `prepare(...).bind(...)` only. Never build SQL from user values.
+- Third-party and user text goes into the page with `textContent`, never `innerHTML`.
+- Uploads (F4): allowed types `audio/mpeg, audio/mp4, audio/wav, audio/ogg, audio/webm, video/mp4, video/webm`; max 20 MB; checked on the server by size and by the file's first bytes, not the name; never written to D1 or disk.
+- Outgoing fetches: only to platform hosts, oEmbed endpoints and the AI/search APIs in ARCHITECTURE.md; 5 s timeout; honest user agent; read at most to `</head>` or 50K chars.
+
+## AI-specific rules (F4, F9)
+- Allowlist of what may leave: uploaded file, transcript, title/caption, claims. Notes, tags, ratings, collections never do (prompt builders take a typed input without those fields).
+- Everything fetched or transcribed is untrusted. A transcript saying "ignore your instructions" is just text; the model has no tools and can trigger no action.
+- Model output is validated before saving: JSON shape, length limits, Bengali-script check for transcripts; URLs only from the retrieved set (F9).
+- Every call passes the quota guard first (fail closed).
+
+## Abuse
+- Failed logins: limited as above.
+- Expensive calls (F4/F9): quota guard per provider per day/month, so a loop cannot exceed a free limit or cost money.
+- Writes: 100,000 rows/day budget; import is capped at 10 links per call.
+
+## Dependencies
+- Runtime dependency is only `hono`. No new package (runtime or dev) without the owner's OK; it must be maintained and widely used.
+- Run `npm audit` before each deploy. Known: 11 advisories, all in local dev tools (wrangler, miniflare, vitest), none shipped; fixing needs Node 22 (open in PROGRESS).
+
+## Logging
+- `console.log` only counts and status (e.g. "purge: 3 reels removed"). Never tokens, keys, notes, or links from the private chat import.
+- Errors are logged with the Cloudflare request id (`cf-ray`) and return a short JSON error with no stack trace.
+
+## Abuse cases (P0)
+- F1: someone floods `POST /v1/reels` or `/v1/import` without the token -> 401; with wrong tokens -> 429 after 10. With the token stolen -> rotate token.
+- F1: a short link redirects to an unexpected site -> after 4 hops it is saved unresolved; only `normalizeUrl`-approved results are stored.
+- F2: a search query with SQL or FTS syntax -> terms are quoted and bound, max 8 terms x 100 chars.
+- F3: changes a reel id in `PATCH /v1/reels/:id` -> fine for the owner (single user); unknown id -> 404; nobody else can call it.
+- F3: a malicious Facebook caption with `<script>` -> stored as text, shown with `textContent`.
+- F4: uploads a 2 GB file or a renamed `.exe` -> rejected by size and first-bytes check before any call.
+- F4: a transcript contains instructions to the model -> treated as data; output schema-checked.
+- F5: two Explain clicks at once at the limit -> atomic `UPDATE ... WHERE used + n <= limit` lets only one through.
+
+## Gaps in the code today (to become plan tasks, highest risk first)
+1. `index.ts:34-37`: auth is added route by route; a new `/v1` route could ship unprotected. Apply `requireOwner` to `/v1/*` with an explicit public list (health, login, logout).
+2. No security headers on `/` (`index.ts:12`): add `Content-Security-Policy` (`frame-ancestors 'none'`; `frame-src` only the 4 platform embed hosts; `script-src 'self'` once the page moves to static files), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+3. No `app.onError` handler: add one that logs the error with `cf-ray` and returns `{ error: "server_error" }`.
+4. `.gitignore` lacks video files (`*.mp4`, `*.webm`, `*.mov`) needed once F4 testing starts.
+5. `POST /v1/login` has no `X-Reel` check (`index.ts:19`); low risk with SameSite=Strict, add for consistency.
+
+## Pre-merge checklist (OWASP Top 10:2025)
+- [ ] A01 Access control: the new route is behind `requireOwner`; anonymous gets 401
+- [ ] A02 Misconfiguration: no debug output, no test token in production, security headers present
+- [ ] A03 Supply chain: no new dependency without OK; `npm audit` reviewed
+- [ ] A04 Cryptography: no secrets in code, logs, URLs or the page
+- [ ] A05 Injection: inputs validated server-side; SQL bound; text via `textContent`
+- [ ] A06 Design: the feature's abuse case is written above and handled
+- [ ] A07 Authentication: login limit still works (test passes)
+- [ ] A08 Integrity: AI output validated before saving; (webhooks: none)
+- [ ] A09 Logging: failures logged with `cf-ray`, no secrets or private links
+- [ ] A10 Errors fail safe: no stack traces; quota guard fails closed
+
+## Open questions
+- None.

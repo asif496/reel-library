@@ -1,0 +1,69 @@
+# Plan: Reel Library
+Status: approved | Last updated: 2026-11-18
+
+Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`, history only). Rules: keep IDs forever; status is `todo`, `doing`, `done` or `cut`; a task is done only when docs/TESTING.md "Definition of done" is met. Run with `/softwaredevelopment build next` (first `todo` whose dependencies are `done`).
+
+## Milestones
+- **M0 Spikes and Gate 1** (9-11 Nov 2026): done. Gate 1 = Go.
+- **M1 Library core** (F1-F3, F5): what is built + hardening, new page, quota guard, collections.
+- **M2 Capture** (F1 share sheet): then **Gate 2** = one week of daily use.
+- **M3 Explain** (F4): then **Gate 3** = transcripts and summaries good enough on real reels. v1 complete.
+- **M4 P1 extras** (F6-F8).
+- **M5 v2 Fact-check** (F9).
+- **M6 Optional** (F10-F12, upkeep).
+
+## Tasks
+| ID | Task | Feature | Depends on | Status |
+|---|---|---|---|---|
+| T1 | Scaffold monorepo, git, CLAUDE.md | — | — | done |
+| T2 | Cloudflare account (no card), D1 `reel-db`, hello Worker deployed | — | T1 | done |
+| T3 | Record free-tier limits with dates (`docs/limits.md`) | F5 | — | done |
+| T4 | Link spikes: oEmbed fields for 4 platforms, Facebook short links + og:title | F1 | T1 | done |
+| T5 | Speech test: Gemini Flash Lite vs Workers AI on 5 clips | F4 | — | done |
+| T6 | FTS5 Bangla test -> trigram + LIKE fallback | F2 | T2 | done |
+| T7 | D1 schema `0001_core`, `0002_search_fts` (local + remote) | — | T2 | done |
+| T8 | 10 golden claims (`eval/golden-claims.json`); owner skim of g003, g005, g007 still open | F9 | — | done |
+| T9 | Owner-token auth + `POST/GET /v1/reels` + minimal page | F1 | T7 | done |
+| T10 | Gate 1 review: Go | — | T4, T5, T9 | done |
+| T11 | `packages/shared`: `normalizeUrl`, `detectPlatform`, `extractUrls`, `importChat` + 64 tests | F1 | T1 | done |
+| T12 | `POST /v1/import` + chat import live (338 added, 360 reels) | F1 | T9, T11 | done |
+| T13 | List/paging/filters, detail, PATCH, trash/restore, Cron purge + tombstones (`0003`), search, tags | F2, F3 | T12 | done |
+| T14 | Failed-login limit (Rate Limiting binding, no D1 writes) | — | T9 | done |
+| T15 | Worker integration tests (16) | — | T13 | done |
+| T16 | Security hardening: `requireOwner` on `/v1/*` with public list (health, login, logout); `app.onError` with `cf-ray`; `X-Reel` on login; video types in `.gitignore`. Tests: new route without token = 401 | all | T15 | todo |
+| T17 | Prettier config + one formatting commit (needs owner OK: new dev dependency) | — | — | todo |
+| T18 | Migration `0004`: `reels.rating`, `reels.review_status`, `summaries` table | F3, F4 | — | todo |
+| T19 | Move page to `apps/web/public/` static assets (Workers assets); design tokens (orange), 44 px targets, focus ring; compact rows; reel detail screen with the player; remove `page.ts` | F2, F3 | T16 | todo |
+| T20 | Security headers on page and static files (CSP with platform `frame-src`, `script-src 'self'`, nosniff, referrer policy) | all | T19 | todo |
+| T21 | Quota guard module (atomic spend) + `GET /v1/quota` + quota screen; test parallel spends at the limit (US-9) | F5 | T16 | todo |
+| T22 | "Untitled" filter + demo titles (US-4b) | F2 | T19 | todo |
+| T23 | Star rating + review status: edit, show, filter | F3 | T18, T19 | todo |
+| T24 | Collections: API (create, rename, delete, add/remove reel, list) + screens (US-6) | F3 | T19 | todo |
+| T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | todo |
+| T26 | `/styleguide` page (owner only) with every token and component | — | T19 | todo |
+| T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | todo |
+| T28 | **Gate 2**: owner uses it daily for one week; fix what hurts | — | T21-T24, T27 | todo |
+| T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | todo |
+| T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | todo |
+| T31 | `POST /v1/reels/:id/explain`: upload checks (type, first bytes, 20 MB), transcript -> `source_segments` + search row; Bengali-script check, one retry, low-confidence flag; Gemini file deleted | F4 | T18, T30 | todo |
+| T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | todo |
+| T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | todo |
+| T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | todo |
+| T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality. v1 done | — | T33, T34 | todo |
+| T36 | Export JSON + CSV (`GET /v1/export`) + local backup script to disk | F6 | T16 | todo |
+| T37 | Bulk actions: select many -> tag / add to collection / delete | F7 | T24 | todo |
+| T38 | Bookmarklet or MV3 extension sending the current URL | F8 | T16 | todo |
+| T39 | Claim extraction (<=3 per reel, check-worthy, low-confidence flag) | F9 | T35 | todo |
+| T40 | Evidence clients: Fact Check API (English + original text), Wikipedia, Tavily basic; all via quota guard + `provider_cache` | F9 | T39 | todo |
+| T41 | Verdict: labels, confidence band, quote-in-source check, URLs only from retrieved set; evidence cards UI | F9 | T40 | todo |
+| T42 | Golden set to 30-50 claims + `npm run eval:claims` regression runner | F9 | T41 | todo |
+| T43 | Cron also deletes expired `provider_cache` rows | F9 | T40 | todo |
+| T44 | Test Groq Whisper on the Bangla clips (possible second fallback) | F4 | T34 | todo |
+| T45 | Local faster-whisper worker with job lease/heartbeat | F10 | T35 | todo |
+| T46 | Personal MCP route for searching the library | F11 | T16 | todo |
+| T47 | Smart collections, semantic search | F12 | T24 | todo |
+| T48 | Upgrade to Node 22 LTS, then wrangler/vitest (clears dev-tool `npm audit` warnings; needs owner install) | — | — | todo |
+| T49 | iPhone Shortcut capture | F13 | — | cut |
+
+## Next
+T16 (security hardening), then T17 if the owner approves Prettier, then T18 -> T19.
