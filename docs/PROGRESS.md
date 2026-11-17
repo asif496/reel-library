@@ -120,8 +120,10 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T17 Prettier** (owner OK): `prettier@3.6.2` pinned dev dependency, `.prettierrc.json`, `.prettierignore`, `npm run format` / `format:check`; 22 files reformatted in one commit, `page.ts` untouched (`embeddedLanguageFormatting: off`). Tests 84 pass, type checks clean, dry-run build OK. No deploy needed (no behaviour change).
 
+- **T18 migration `0004_rating_review_summaries`**: `reels.rating` (0-5, default 0), `reels.review_status` (to_review/reviewed/verified or NULL), `summaries` table. 3 new tests; `npm test` 87 pass. Applied local, then **remote at 2026-11-17 21:13 UTC** (owner OK; Time Travel restore point). Live check: 360 reels, rating sum 0, review status 0, summaries 0, 278 titled (82 untitled); health, list and search 200.
+
 ## Start here next session (Day 6)
-1. T18 (migration `0004`: rating, review status, summaries) -> T19 (page to static files).
+1. T19 (page to static files).
 3. The Day-5 list below is now tracked as plan tasks: quota guard = T21, collections = T24, adapters = T25, untitled filter = T22.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)

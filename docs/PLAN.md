@@ -32,7 +32,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T15 | Worker integration tests (16) | — | T13 | done |
 | T16 | Security hardening: `requireOwner` on `/v1/*` with public list (health, login, logout); `app.onError` with `cf-ray`; `X-Reel` on login; video types in `.gitignore`. Tests: new route without token = 401 | all | T15 | done |
 | T17 | Prettier config + one formatting commit (needs owner OK: new dev dependency) | — | — | done |
-| T18 | Migration `0004`: `reels.rating`, `reels.review_status`, `summaries` table | F3, F4 | — | todo |
+| T18 | Migration `0004`: `reels.rating`, `reels.review_status`, `summaries` table | F3, F4 | — | done |
 | T19 | Move page to `apps/web/public/` static assets (Workers assets); design tokens (orange), 44 px targets, focus ring; compact rows; reel detail screen with the player; remove `page.ts` | F2, F3 | T16 | todo |
 | T20 | Security headers on page and static files (CSP with platform `frame-src`, `script-src 'self'`, nosniff, referrer policy) | all | T19 | todo |
 | T21 | Quota guard module (atomic spend) + `GET /v1/quota` + quota screen; test parallel spends at the limit (US-9) | F5 | T16 | todo |
@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-T18 (migration `0004`) -> T19 (page moves to static files).
+T19 (page moves to static files), then T21 (quota guard) / T25 (adapters) in any order.

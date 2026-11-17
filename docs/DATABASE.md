@@ -70,10 +70,10 @@ D1 has no row-level security, so the Worker is the only gate. One role: the owne
 
 Rules: every new `/v1` route is registered behind `requireOwner` in `index.ts`; all SQL uses `prepare(...).bind(...)`, never string-built values (table/column names come from constants only).
 
-## Changes the PRD needs (planned migration `0004`)
+## Migration `0004_rating_review_summaries` (T18, written 2026-11-18)
 - `reels.rating INTEGER NOT NULL DEFAULT 0 CHECK (rating BETWEEN 0 AND 5)` (F3).
 - `reels.review_status TEXT CHECK (review_status IN ('to_review','reviewed','verified'))`, NULL = not set (F3).
-- `summaries` table (F4): `id`, `reel_id` FK CASCADE, `run_id`, `summary_en`, `summary_bn`, `title_suggestion`, `created_at`; latest row wins.
+- `summaries` table (F4): `id`, `reel_id` FK CASCADE, `run_id` FK `analysis_runs` SET NULL, `summary_en` NOT NULL, `summary_bn`, `title_suggestion`, `created_at`; newest row wins; index `idx_summaries_reel (reel_id, created_at DESC)`.
 - No index for the Untitled filter (`title IS NULL`) at 360 reels; add one only if list reads grow.
 
 ## Migrations

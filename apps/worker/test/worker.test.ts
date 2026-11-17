@@ -317,6 +317,40 @@ describe("trash", () => {
   });
 });
 
+describe("schema 0004 (T18)", () => {
+  const addReel = (id: string) =>
+    env.DB.prepare("INSERT INTO reels (id, url, canonical_url, platform, dedupe_key) VALUES (?, ?, ?, 'youtube', ?)")
+      .bind(id, `https://youtu.be/${id}`, `https://www.youtube.com/watch?v=${id}`, `youtube:${id}`)
+      .run();
+
+  it("US-5: a new reel has rating 0 and no review status", async () => {
+    await addReel("t18-a");
+    const r = await env.DB.prepare("SELECT rating, review_status FROM reels WHERE id = 't18-a'").first();
+    expect(r).toEqual({ rating: 0, review_status: null });
+  });
+
+  it("US-5: rating must be 0-5 and review status one of the 3 values", async () => {
+    await addReel("t18-b");
+    const set = (sql: string) => env.DB.prepare(sql + " WHERE id = 't18-b'").run();
+    await expect(set("UPDATE reels SET rating = 6")).rejects.toThrow(/CHECK/);
+    await expect(set("UPDATE reels SET rating = -1")).rejects.toThrow(/CHECK/);
+    await expect(set("UPDATE reels SET review_status = 'done'")).rejects.toThrow(/CHECK/);
+    await set("UPDATE reels SET rating = 5, review_status = 'verified'");
+    await set("UPDATE reels SET review_status = 'to_review'");
+    await set("UPDATE reels SET review_status = 'reviewed'");
+  });
+
+  it("US-8: summaries are kept per reel and removed with the reel", async () => {
+    await addReel("t18-c");
+    await env.DB.prepare(
+      "INSERT INTO summaries (id, reel_id, summary_en, summary_bn, title_suggestion) VALUES ('s1', 't18-c', 'EN', 'বাংলা', 'Title')",
+    ).run();
+    expect(await env.DB.prepare("SELECT count(*) n FROM summaries WHERE reel_id = 't18-c'").first("n")).toBe(1);
+    await env.DB.prepare("DELETE FROM reels WHERE id = 't18-c'").run();
+    expect(await env.DB.prepare("SELECT count(*) n FROM summaries WHERE reel_id = 't18-c'").first("n")).toBe(0);
+  });
+});
+
 describe("helpers", () => {
   it("searchPlan splits long and short terms", () => {
     expect(searchPlan(" রান্না ঝো x ")).toEqual({ match: '"রান্না"', short: ["ঝো", "x"] });
