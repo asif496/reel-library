@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+data/
+x/
+mp3/
+package-lock.json
+*.md

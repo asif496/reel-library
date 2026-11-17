@@ -12,6 +12,7 @@ Reel Library is a personal, $0/month library for saving, finding, organizing and
 - Run locally: `cd apps/worker && npx wrangler dev` -> http://127.0.0.1:8787 (token in `apps/worker/.dev.vars`)
 - Test (all): `npm test`  (shared 64 + worker 20 today)
 - Types: `npm run typecheck -w @reel/worker && npm run typecheck -w @reel/shared`
+- Format: `npm run format` (write) / `npm run format:check` (must pass before commit)
 - Migrate: `cd apps/worker && npx wrangler d1 migrations apply reel-db --local`, then `--remote` after tests pass
 - Deploy: `cd apps/worker && npx wrangler deploy` (only after tests + types pass; then run the smoke checklist in docs/TESTING.md)
 - Logs: `cd apps/worker && npx wrangler tail`

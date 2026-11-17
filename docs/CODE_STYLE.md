@@ -6,7 +6,7 @@ Rules a formatter cannot enforce. Formatting itself belongs to the tool (see Too
 ## Tooling
 - TypeScript 5 `strict` everywhere (`apps/worker/tsconfig.json`, `packages/shared/tsconfig.json`). No `any`; use `unknown` and narrow it (as `PATCH /v1/reels/:id` does with `body.title`).
 - Type check: `npm run typecheck -w @reel/worker` and `npm run typecheck -w @reel/shared`. Must be clean before a deploy.
-- Formatter: none yet. Today the Worker uses double quotes and `packages/shared` + `scripts/` use single quotes; 45 Worker lines exceed 120 chars. Setup task: Prettier (`printWidth: 120`, double quotes, semicolons), run once over the repo in its own commit.
+- Formatter: Prettier 3.6.2 (pinned dev dependency, added 2026-11-18, T17). Config `.prettierrc.json`: `printWidth` 120, double quotes, semicolons, trailing commas, `endOfLine: auto` (Windows checkouts use CRLF), `embeddedLanguageFormatting: off` so the HTML/JS inside `page.ts` is never rewritten. `.prettierignore` skips Markdown, `data/`, `x/`, `mp3/`, the lockfile. Run `npm run format` before committing; `npm run format:check` must pass.
 - No ESLint for now (one dev dependency fewer); `tsc --strict` is the lint gate. Never silence a type error with `@ts-ignore`; `@ts-expect-error` only with a reason comment.
 
 ## Naming
@@ -71,7 +71,7 @@ if (!r.ok) return EMPTY;
 - Never commit `.env*`, `.dev.vars`, `data/`, `chat.txt`, audio/video (already in `.gitignore`).
 
 ## Setup after approval
-- Prettier config + one formatting commit (needs OK: new dev dependency).
+- Done 2026-11-18: Prettier config + one formatting commit (T17).
 
 ## Open questions
 - None.
