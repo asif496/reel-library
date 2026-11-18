@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { purgeTrash, searchPlan, cleanTags } from "../src/library";
 import { FAIL_LIMIT } from "../src/auth";
+import { fetchMeta, metaCost, pickAllowed } from "../src/meta";
+import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
 import { QUOTAS, periodKey, quotaStatus, resetsAt, spendQuota, type QuotaDef } from "../src/ai/quota";
 
 const TOKEN = env.OWNER_TOKEN;
@@ -452,5 +454,51 @@ describe("quota guard (T21)", () => {
     expect(r.json.db_max_bytes).toBe(500 * 1024 * 1024);
     const status = await quotaStatus(env.DB, at("2026-12-01T10:00:00Z"), [def("test_race", 3)]);
     expect(status.services[0]).toMatchObject({ used: 3, limit: 3 });
+  });
+});
+
+describe("metadata adapters (T25)", () => {
+  const norm = (url: string) => {
+    const n = normalizeUrl(url);
+    if (!n.ok) throw new Error("bad test url " + url);
+    return n as NormalizedUrl;
+  };
+
+  it("US-1: Facebook keeps only the title (never og:image or other fields)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          `<html><head><meta property="og:image" content="https://scontent.xx.fbcdn.net/signed.jpg" />
+           <meta property="og:title" content="Caption &amp; more" /><meta name="author" content="Someone" /></head></html>`,
+        ),
+    );
+    expect(await fetchMeta(norm("https://www.facebook.com/reel/1234567890123"))).toEqual({
+      title: "Caption & more",
+      author: null,
+      thumbnail_url: null,
+    });
+  });
+
+  it("US-1: Instagram and TikTok make no network call", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    for (const url of ["https://www.instagram.com/reel/AAAAA9/", "https://www.tiktok.com/@a/video/7300000000000000001"])
+      expect(await fetchMeta(norm(url))).toEqual({ title: null, author: null, thumbnail_url: null });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("pickAllowed drops fields not on the list and clips long values", () => {
+    const raw = { title: "  a   b  ", author: "x".repeat(500), thumbnail_url: "https://i.ytimg.com/x.jpg" };
+    expect(pickAllowed(raw, ["title"])).toEqual({ title: "a b", author: null, thumbnail_url: null });
+    const all = pickAllowed(raw, ["title", "author", "thumbnail_url"]);
+    expect(all.author!.length).toBe(200);
+    expect(pickAllowed({ title: "" }, ["title"]).title).toBeNull();
+  });
+
+  it("metaCost: 5 for a short link, 1 when the adapter fetches, 0 otherwise", () => {
+    expect(metaCost(norm("https://www.facebook.com/share/r/AbCdEf123/"))).toBe(5);
+    expect(metaCost(norm("https://www.youtube.com/shorts/dQw4w9WgXcQ"))).toBe(1);
+    expect(metaCost(norm("https://www.facebook.com/reel/1234567890123"))).toBe(1);
+    expect(metaCost(norm("https://www.instagram.com/reel/AAAAA9/"))).toBe(0);
+    expect(metaCost(norm("https://www.tiktok.com/@a/video/7300000000000000001"))).toBe(0);
   });
 });

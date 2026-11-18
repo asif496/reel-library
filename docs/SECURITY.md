@@ -41,7 +41,7 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 - SQL: `prepare(...).bind(...)` only. Never build SQL from user values.
 - Third-party and user text goes into the page with `textContent`, never `innerHTML`.
 - Uploads (F4): allowed types `audio/mpeg, audio/mp4, audio/wav, audio/ogg, audio/webm, video/mp4, video/webm`; max 20 MB; checked on the server by size and by the file's first bytes, not the name; never written to D1 or disk.
-- Outgoing fetches: only to platform hosts, oEmbed endpoints and the AI/search APIs in ARCHITECTURE.md; 5 s timeout; honest user agent; read at most to `</head>` or 50K chars.
+- Outgoing fetches: only to platform hosts, oEmbed endpoints and the AI/search APIs in ARCHITECTURE.md; stored platform fields only from the `allowed` list of that platform's adapter in `meta.ts` (Facebook: title only, never the expiring `og:image`); 5 s timeout; honest user agent; read at most to `</head>` or 50K chars.
 
 ## AI-specific rules (F4, F9)
 - Allowlist of what may leave: uploaded file, transcript, title/caption, claims. Notes, tags, ratings, collections never do (prompt builders take a typed input without those fields).

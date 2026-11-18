@@ -39,8 +39,8 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `apps/worker/src/index.ts` | App setup, login/logout, auth middleware wiring, top-level routes, `scheduled()` | SQL, parsing, business rules |
 | `apps/worker/src/auth.ts` | Token check, cookie, CSRF header, failed-login limit | Anything else |
 | `apps/worker/src/library.ts` | Library routes: list, detail, PATCH, trash/restore, search, tags, purge | Network calls to platforms |
-| `apps/worker/src/reels.ts` | Insert/import of reels (D1 batch statements) | HTTP response shaping beyond the route |
-| `apps/worker/src/meta.ts` | Short-link resolving and metadata fetch per platform (to become one adapter interface, F1) | DB access |
+| `apps/worker/src/reels.ts` | Add one reel (`addReel`: normalize, resolve, duplicate check, metadata, insert) and bulk import (D1 batch statements) | HTTP response shaping beyond the route |
+| `apps/worker/src/meta.ts` | Short-link resolving; `ADAPTERS` table, one per platform with its `allowed` fields list (enforced by `pickAllowed`); `metaCost` (subrequests per link) | DB access |
 | `apps/worker/src/ai/` (F4/F5) | `quota.ts` (built T21: `QUOTAS` table, `spendQuota`, `quotaStatus`, `GET /v1/quota`); later provider clients and prompt builders | Notes or tags (prompt builders take an allowlisted input type only) |
 | `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
 | `apps/worker/test/` | Worker tests in the Workers runtime with local D1 | Network calls to real services |
@@ -54,11 +54,11 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wrangler.jsonc`; `page.ts` removed in T19). Screens use hash routes: `#/` library, `#/trash`, `#/reel/<id>` detail.
 
 ## Request flow: save a reel (F1, US-1)
-1. `apps/web` page posts `{url, title}` to `POST /v1/reels` with header `X-Reel: 1` and the HttpOnly cookie.
+1. `apps/web/public/app.js` posts `{url, title}` to `POST /v1/reels` with header `X-Reel: 1` and the HttpOnly cookie.
 2. `index.ts` -> `requireOwner` (`auth.ts`) checks the cookie or Bearer token and the CSRF header.
 3. `normalizeUrl` (`packages/shared/src/url.ts`) returns platform, id and `dedupe_key`; short links go through `resolveShortLink` (`meta.ts`).
-4. One D1 query checks `dedupe_key` (409 if present, with `in_trash`).
-5. `fetchMeta` (`meta.ts`) gets the title where allowed (YouTube oEmbed, Facebook `og:title`, reading at most to `</head>` or 50K chars).
+4. `index.ts` hands the body to `addReel` (`reels.ts`); one D1 query checks `dedupe_key` (409 if present, with `in_trash`).
+5. `fetchMeta` (`meta.ts`) calls the platform's adapter and keeps only its allowed fields (YouTube oEmbed: title, author, thumbnail; Facebook `og:title` only, reading at most to `</head>` or 50K chars; Instagram/TikTok: no call).
 6. `insertReelStatements` (`reels.ts`) writes reel + search row in one `DB.batch` (7 rows written).
 7. Returns 201 JSON; the page refreshes the list.
 
@@ -77,7 +77,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 
 ## Boundaries
 - The page never talks to D1 or any AI/search service; only the Worker does.
-- SQL lives only in `library.ts`, `reels.ts` and the future `ai/` (quota, runs) and collections modules; `packages/shared` has no I/O. Gap: `index.ts` still holds the health query and the add-reel duplicate check (lines 14, 45); move the duplicate check to `reels.ts`.
+- SQL lives only in `library.ts`, `reels.ts` and the future `ai/` (quota, runs) and collections modules; `packages/shared` has no I/O. `index.ts` keeps only the health `SELECT 1` (add-reel moved to `reels.ts` in T25).
 - Every outside AI/search call goes through the quota guard first. No guard, no call.
 - Notes and tags are never passed to a prompt builder (typed input with transcript/caption/title only).
 - Media is never fetched from a platform; only files the user uploads are sent to a transcriber.
@@ -96,6 +96,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
 - 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
+- 2026-11-18: Platform metadata as one adapter table with an allowed-fields list enforced in code (`meta.ts`), and add-reel logic in `reels.ts`, so a platform rule lives in one place (T25).
 - 2026-11-18: Quota guard limits = 95% of each free limit, and each service counts on its own day (Gemini midnight Pacific, others UTC), because Gemini counts per Google project (spikes and AI Studio share it) and resets at Pacific midnight (T21).
 - 2026-11-18: API security headers via Hono's built-in `secureHeaders` (part of `hono`, no new package) (T20).
 

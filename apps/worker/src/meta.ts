@@ -1,5 +1,5 @@
 // Link resolving + per-platform metadata (Phase 0 findings, docs/limits.md).
-// Allowed stored fields: title, author, thumbnail_url only. Never store page HTML or video.
+// Stored fields per platform: the ADAPTERS table below (allowed list). Never store page HTML or video.
 import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
 
 const UA = "ReelLibrary/0.1 (personal bookmark tool)"; // honest UA; FB rejects browser UAs (HTTP 400)
@@ -83,23 +83,61 @@ async function readOgTitle(body: ReadableStream<Uint8Array>, maxChars = 50_000):
   }
 }
 
-export async function fetchMeta(n: NormalizedUrl): Promise<Meta> {
-  try {
-    if (n.platform === "youtube") {
+// ---- One adapter per platform ------------------------------------------------------------------
+
+export type MetaField = keyof Meta;
+
+/** How one platform gives metadata. `allowed` is the only fields we may store from it (docs/SECURITY.md). */
+export interface MetaAdapter {
+  allowed: readonly MetaField[];
+  fetch(n: NormalizedUrl): Promise<Partial<Meta>>;
+}
+
+const MAX_LEN: Record<MetaField, number> = { title: 300, author: 200, thumbnail_url: 2000 };
+
+export const ADAPTERS: Record<string, MetaAdapter> = {
+  youtube: {
+    allowed: ["title", "author", "thumbnail_url"],
+    async fetch(n) {
       const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(n.canonicalUrl)}`);
-      if (!r.ok) return EMPTY;
+      if (!r.ok) return {};
       const j = await r.json<{ title?: string; author_name?: string; thumbnail_url?: string }>();
-      return { title: clip(j.title, 300), author: clip(j.author_name, 200), thumbnail_url: j.thumbnail_url ?? null };
-    }
-    if (n.platform === "facebook" && !n.needsResolve) {
-      // Graph oEmbed gives no title; the page's og:title is the caption. Best effort only.
+      return { title: j.title, author: j.author_name, thumbnail_url: j.thumbnail_url };
+    },
+  },
+  facebook: {
+    // Graph oEmbed gives no title; the page's og:title is the caption. og:image URLs expire, so never stored.
+    allowed: ["title"],
+    async fetch(n) {
       const r = await get(n.canonicalUrl);
-      if (!r.ok || !r.body) return EMPTY;
+      if (!r.ok || !r.body) return {};
       const og = await readOgTitle(r.body);
-      return { title: clip(og && decodeEntities(og), 300), author: null, thumbnail_url: null }; // og:image URLs expire
-    }
+      return { title: og && decodeEntities(og) };
+    },
+  },
+  // Instagram and TikTok oEmbed carry no title, author or thumbnail (docs/limits.md): the owner types a title.
+  instagram: { allowed: [], fetch: async () => ({}) },
+  tiktok: { allowed: [], fetch: async () => ({}) },
+};
+
+/** Keep only the allowed fields, cleaned and clipped; everything else becomes null. */
+export function pickAllowed(raw: Partial<Meta>, allowed: readonly MetaField[]): Meta {
+  const out: Meta = { ...EMPTY };
+  for (const f of allowed) out[f] = clip(raw[f], MAX_LEN[f]);
+  return out;
+}
+
+const fetchesMeta = (n: NormalizedUrl) => !n.needsResolve && (ADAPTERS[n.platform]?.allowed.length ?? 0) > 0;
+
+/** Outgoing requests one link needs: up to 4 redirect hops + 1 for a short link, 1 if its adapter fetches. */
+export const metaCost = (n: NormalizedUrl) => (n.needsResolve ? 5 : fetchesMeta(n) ? 1 : 0);
+
+export async function fetchMeta(n: NormalizedUrl): Promise<Meta> {
+  if (!fetchesMeta(n)) return { ...EMPTY }; // no network call
+  const adapter = ADAPTERS[n.platform];
+  try {
+    return pickAllowed(await adapter.fetch(n), adapter.allowed);
   } catch {
-    // network error / timeout: save the link without metadata
+    return { ...EMPTY }; // network error / timeout: save the link without metadata
   }
-  return EMPTY; // Instagram / TikTok oEmbed carry no title/author/thumbnail: user types a title
 }

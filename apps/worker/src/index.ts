@@ -1,10 +1,8 @@
 import { Hono } from "hono";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
-import { normalizeUrl } from "@reel/shared";
 import { COOKIE, blockedIp, recordFailure, requireOwner, tokenMatches, tooMany } from "./auth";
-import { fetchMeta, resolveShortLink } from "./meta";
-import { IMPORT_MAX_ITEMS, importReels, insertReelStatements, type ImportItem } from "./reels";
+import { IMPORT_MAX_ITEMS, addReel, importReels, type ImportItem } from "./reels";
 import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
 import { quota } from "./ai/quota";
@@ -64,38 +62,10 @@ app.post("/v1/reels", async (c) => {
   const body = await c.req
     .json<{ url?: string; title?: string }>()
     .catch(() => ({}) as { url?: string; title?: string });
-  let n = normalizeUrl(body.url ?? "");
-  if (!n.ok) return c.json({ error: "invalid_url", reason: n.reason }, 400);
-  if (n.needsResolve) n = await resolveShortLink(n);
-
-  const existing = await c.env.DB.prepare("SELECT id, deleted_at FROM reels WHERE dedupe_key = ?")
-    .bind(n.dedupeKey)
-    .first<{ id: string; deleted_at: number | null }>();
-  if (existing) return c.json({ error: "duplicate", id: existing.id, in_trash: existing.deleted_at !== null }, 409);
-
-  const meta = await fetchMeta(n);
-  const userTitle = body.title?.trim().slice(0, 300) || null;
-  const title = userTitle ?? meta.title;
-  const id = crypto.randomUUID();
-  const res = await c.env.DB.batch(
-    insertReelStatements(c.env.DB, { id, url: body.url!.trim(), n, title, meta, source: "manual" }),
-  );
-  if (res[0].meta.changes === 0) return c.json({ error: "duplicate" }, 409); // lost a race with a parallel add
-
-  const rowsWritten = res.reduce((s, r) => s + (r.meta.rows_written ?? 0), 0);
-  return c.json(
-    {
-      id,
-      platform: n.platform,
-      kind: n.kind,
-      platform_id: n.id,
-      canonical_url: n.canonicalUrl,
-      title,
-      author: meta.author,
-      rows_written: rowsWritten,
-    },
-    201,
-  );
+  const r = await addReel(c.env.DB, body);
+  if (r.ok) return c.json(r.reel, 201);
+  if (r.error === "invalid_url") return c.json({ error: r.error, reason: r.reason }, 400);
+  return c.json(r.id ? { error: r.error, id: r.id, in_trash: r.in_trash } : { error: r.error }, 409);
 });
 
 // Bulk import (chat export). Up to IMPORT_MAX_ITEMS links per call; replies with counts only, never links.

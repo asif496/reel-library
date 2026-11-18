@@ -1,6 +1,6 @@
 // Shared reel insert + bulk import (Phase 1). Text and links only.
 import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
-import { fetchMeta, resolveShortLink, type Meta } from "./meta";
+import { fetchMeta, metaCost, resolveShortLink, type Meta } from "./meta";
 
 const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook"];
 
@@ -45,6 +45,59 @@ export function insertReelStatements(db: D1Database, r: NewReel): D1PreparedStat
   ];
 }
 
+// ---- Add one reel (POST /v1/reels) ---------------------------------------------------------------
+
+export type AddResult =
+  | {
+      ok: true;
+      reel: {
+        id: string;
+        platform: string;
+        kind: string;
+        platform_id: string | null;
+        canonical_url: string;
+        title: string | null;
+        author: string | null;
+        rows_written: number;
+      };
+    }
+  | { ok: false; error: "invalid_url"; reason: string }
+  | { ok: false; error: "duplicate"; id?: string; in_trash?: boolean };
+
+/** Normalize, resolve a short link, check duplicates (library + trash), fetch metadata, insert. */
+export async function addReel(db: D1Database, input: { url?: string; title?: string }): Promise<AddResult> {
+  let n = normalizeUrl(input.url ?? "");
+  if (!n.ok) return { ok: false, error: "invalid_url", reason: n.reason };
+  if (n.needsResolve) n = await resolveShortLink(n);
+
+  const existing = await db
+    .prepare("SELECT id, deleted_at FROM reels WHERE dedupe_key = ?")
+    .bind(n.dedupeKey)
+    .first<{ id: string; deleted_at: number | null }>();
+  if (existing) return { ok: false, error: "duplicate", id: existing.id, in_trash: existing.deleted_at !== null };
+
+  const meta = await fetchMeta(n);
+  const title = input.title?.trim().slice(0, 300) || meta.title;
+  const id = crypto.randomUUID();
+  const res = await db.batch(
+    insertReelStatements(db, { id, url: input.url!.trim(), n, title, meta, source: "manual" }),
+  );
+  if (res[0].meta.changes === 0) return { ok: false, error: "duplicate" }; // lost a race with a parallel add
+  return {
+    ok: true,
+    reel: {
+      id,
+      platform: n.platform,
+      kind: n.kind,
+      platform_id: n.id,
+      canonical_url: n.canonicalUrl,
+      title,
+      author: meta.author,
+      rows_written: res.reduce((s, r) => s + (r.meta.rows_written ?? 0), 0),
+    },
+  };
+}
+
 // ---- Bulk import -------------------------------------------------------------------------------
 
 export const IMPORT_MAX_ITEMS = 10;
@@ -67,8 +120,6 @@ export interface ImportReport {
   retry: number[]; // indexes the client should send again (subrequest budget used up)
   rowsWritten: number;
 }
-
-const cost = (n: NormalizedUrl) => (n.needsResolve ? 5 : n.platform === "youtube" || n.platform === "facebook" ? 1 : 0);
 
 async function pool<T>(items: T[], limit: number, fn: (t: T) => Promise<void>) {
   let i = 0;
@@ -100,7 +151,7 @@ export async function importReels(db: D1Database, items: ImportItem[]): Promise<
     const url = typeof it?.url === "string" ? it.url.trim() : "";
     const n = normalizeUrl(url);
     if (!n.ok) return void rep.invalid++;
-    const c = cost(n);
+    const c = metaCost(n);
     if (c > budget) return void rep.retry.push(idx);
     budget -= c;
     const ts = Number(it.createdAt);

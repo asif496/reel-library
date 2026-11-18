@@ -39,7 +39,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T22 | "Untitled" filter + demo titles (US-4b) | F2 | T19 | todo |
 | T23 | Star rating + review status: edit, show, filter | F3 | T18, T19 | todo |
 | T24 | Collections: API (create, rename, delete, add/remove reel, list) + screens (US-6) | F3 | T19 | todo |
-| T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | todo |
+| T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | done |
 | T26 | `/styleguide` page (owner only) with every token and component | — | T19 | todo |
 | T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | todo |
 | T28 | **Gate 2**: owner uses it daily for one week; fix what hurts | — | T21-T24, T27 | todo |
@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-T25 (adapters), then T22-T24 on the new page.
+T22 (Untitled filter + demo titles), then T23 (stars + review status), T24 (collections).
