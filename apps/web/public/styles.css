@@ -460,3 +460,24 @@ a.reel:active {
 .seg .row {
   margin: 0;
 }
+
+/* ---- Summary parts and typed boxes (T51) ------------------------------------------------------- */
+.parts {
+  margin: 0;
+}
+.points {
+  margin: 0;
+  padding-left: 24px;
+}
+.points li + li {
+  margin-top: 4px;
+}
+.add {
+  flex-wrap: wrap;
+}
+.add-boxes {
+  flex: 1 1 100%;
+}
+.add-boxes .help {
+  margin: 0;
+}

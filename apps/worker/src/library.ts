@@ -90,7 +90,9 @@ type Detail = Reel & { notes: string; collections: { id: string; name: string }[
 
 async function detail(db: D1Database, id: string): Promise<Detail | null> {
   const [reel, notes, cols] = await db.batch([
-    db.prepare(`SELECT ${LIST_COLS}, r.deleted_at, ${TAGS_SUB} FROM reels r WHERE r.id = ?`).bind(id),
+    db
+      .prepare(`SELECT ${LIST_COLS}, r.deleted_at, r.caption, r.screen_text, ${TAGS_SUB} FROM reels r WHERE r.id = ?`)
+      .bind(id),
     db.prepare("SELECT body FROM notes WHERE reel_id = ? ORDER BY created_at LIMIT 1").bind(id),
     db
       .prepare(

@@ -1,5 +1,5 @@
 # Plan: Reel Library
-Status: approved | Last updated: 2026-11-18
+Status: approved | Last updated: 2026-11-19 (T51)
 
 Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`, history only). Rules: keep IDs forever; status is `todo`, `doing`, `done` or `cut`; a task is done only when docs/TESTING.md "Definition of done" is met. Run with `/softwaredevelopment build next` (first `todo` whose dependencies are `done`).
 
@@ -64,6 +64,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T47 | Smart collections, semantic search | F12 | T24 | todo |
 | T48 | Upgrade to Node 22 LTS, then wrangler/vitest (clears dev-tool `npm audit` warnings; needs owner install) | — | — | todo |
 | T49 | iPhone Shortcut capture | F13 | — | cut |
+| T51 | Summary in 3 parts (summary, explanation, key points), Bangla on request; 3 typed boxes for Facebook/Instagram/TikTok (Add form + reel page); YouTube automatic from the link (Gemini reads it, first 5 min), migration 0006 (owner request 19 Nov 2026, US-8b) | F4 | T33 | done (live `482e5c50`; phone check pending) |
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next

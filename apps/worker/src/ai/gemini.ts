@@ -11,7 +11,11 @@ const TIMEOUT_MS = 120_000; // a 10-minute clip can take Gemini a while
 const UPLOAD_TIMEOUT_MS = 300_000;
 
 export type GeminiFile = { name: string; uri: string; mimeType: string; state?: string };
-export type GeminiPart = { text: string } | { file_data: { mime_type: string; file_uri: string } };
+export type GeminiPart =
+  | { text: string }
+  | { file_data: { mime_type: string; file_uri: string } }
+  // A public YouTube link: Gemini reads the video itself (T51); `video_metadata` limits the part it reads.
+  | { file_data: { file_uri: string }; video_metadata?: { start_offset?: string; end_offset?: string } };
 
 const headers = (key: string, extra: Record<string, string> = {}) => ({ "x-goog-api-key": key, ...extra });
 const signal = () => AbortSignal.timeout(TIMEOUT_MS);

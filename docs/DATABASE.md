@@ -1,5 +1,5 @@
 # Database: Reel Library
-Status: approved | Last updated: 2026-11-18
+Status: approved | Last updated: 2026-11-19 (T51)
 
 Cloudflare D1 `reel-db` (SQLite), binding `DB`. Schema source of truth: `apps/worker/migrations/`. Text and links only: no video, audio or images are ever stored (thumbnail URLs only).
 
@@ -81,6 +81,12 @@ Rules: every new `/v1` route is registered behind `requireOwner` in `index.ts`; 
 - `analysis_runs.kind` CHECK now allows `summarize` (English summary + title suggestion) and `translate` (Bangla translation of that summary).
 - SQLite cannot change a CHECK in place, so the table is rebuilt (new table -> copy -> drop -> rename, index recreated) under `PRAGMA defer_foreign_keys`. Dropping the old table fires ON DELETE SET NULL on `source_segments`, `claims`, `verdicts` and `summaries`, so their `run_id` links are saved in a helper table first and put back after (checked locally with a test run, segment and summary).
 - Pasted text (US-8) is saved as `source_segments` with `source = 'manual'`, `run_id` and `confidence` NULL.
+
+## Migration `0006_summary_parts_inputs` (T51, written 2026-11-19)
+- `summaries` gets `explain_en`, `points_en` (JSON array of strings, at most 6), `explain_bn`, `points_bn`. The English parts come from one request (`summary-v2`); the Bangla columns stay NULL until the owner taps "Show in Bangla" (`translate-v2`, written on the same row). Old `summary-v1` rows keep `summary_bn` and have NULL new columns; the API reads them as complete.
+- `reels` gets `caption` and `screen_text`: typed by the owner (never fetched from a platform), at most 5,000 characters each, sent to the AI with the transcript, and added to the reel's `search_fts.transcript` text (`refreshSearchText`). The YouTube route fills `screen_text` from Gemini only when it is empty.
+- `source_segments.source` gets the value `youtube` (Gemini read the public link). No CHECK on this column, so no rebuild.
+- All ADD COLUMN without defaults: no existing row is rewritten.
 
 ## Migrations
 - Every schema change is a new file `apps/worker/migrations/NNNN_short_name.sql` (4-digit sequence, the format wrangler uses). Never edit a migration that is applied, and never change the schema in the dashboard.

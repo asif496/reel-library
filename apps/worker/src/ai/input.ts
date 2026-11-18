@@ -108,6 +108,35 @@ export function parseTranscript(raw: string): Transcript {
   return out;
 }
 
+// ---- YouTube (T51): Gemini reads a public YouTube link itself; the app downloads nothing -----------------
+
+export const YOUTUBE_PROMPT_VERSION = "youtube-v1";
+export const YOUTUBE_RETRY_VERSION = "youtube-v1-retry";
+/** Only the start of a video is read, to protect the free limit (~88 tokens per second, T51 probe). */
+export const YOUTUBE_MAX_SECONDS = 300;
+
+/** The transcription prompt for a video, plus one last line with the text shown on screen. */
+export function youtubePrompt(input: ExplainInput, retry = false): string {
+  return (
+    transcribePrompt(input, retry).replace("speech in this audio", "speech in this video") +
+    "\nAfter the speech lines (or [no speech]), if words are shown on screen, add one last line: " +
+    "SCREEN: <the main words shown on screen, parts separated by ' / '>"
+  );
+}
+
+/** Take the SCREEN: line out of a video answer. `screen` has one part per line, or null. */
+export function splitScreen(raw: string): { rest: string; screen: string | null } {
+  const m = /^\s*\**SCREEN\**\s*:\s*\**\s*(.*)$/im.exec(raw);
+  if (!m) return { rest: raw, screen: null };
+  const screen = m[1]
+    .split(/\s+\/\s+/)
+    .map((x) => cleanModelText(x))
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, MAX_BOX_CHARS);
+  return { rest: raw.replace(m[0], ""), screen: screen || null };
+}
+
 // Common English words; romanized Bangla ("ami tomake bolchi") has almost none of them.
 const ENGLISH_WORDS = new Set(
   "the and is are was were you your this that with for have has it its of in on we they what how but not can will my me be do at from about if all there here our their would should could been an".split(
@@ -133,45 +162,74 @@ export function needsRetry(t: Transcript): boolean {
   return bengaliShare(t.segments.map((s) => s.text).join(" ")) < BENGALI_MIN_SHARE;
 }
 
-// ---- Summary (T32): English summary + title suggestion, then a Bangla translation of that summary -------
+// ---- Summary (T32, parts T51): summary + explanation + key points + title suggestion in 1 request; the
+// Bangla translation of those parts is a second request, made only when the owner asks for it ------------
 
-export const SUMMARY_PROMPT_VERSION = "summary-v1";
-export const TRANSLATE_PROMPT_VERSION = "translate-v1";
+export const SUMMARY_PROMPT_VERSION = "summary-v2";
+export const TRANSLATE_PROMPT_VERSION = "translate-v2";
 /** Longest transcript sent for a summary (about 10 min of speech is ~8K characters). */
 export const MAX_TRANSCRIPT_CHARS = 20_000;
+/** Longest caption / text on screen the owner may type (each). */
+export const MAX_BOX_CHARS = 5_000;
+export const MAX_POINTS = 6;
 const MAX_SUMMARY_CHARS = 1_500;
+const MAX_POINT_CHARS = 300;
 const MAX_TITLE_CHARS = 100;
 
-/** Summary prompt. Takes the allowlisted input plus the transcript text only (PRD §9: nothing that is not in
- *  the transcript, no verdict on whether claims are true, no links). */
-export function summaryPrompt(input: ExplainInput, transcript: string): string {
+/** What the reel says, from three places: the caption and the text on screen (typed by the owner) and the
+ *  transcript (spoken words: uploaded audio or typed). Any of them may be empty, but not all. */
+export type ReelText = { caption: string | null; screen: string | null; transcript: string | null };
+
+export type SummaryParts = { summary: string; explanation: string | null; points: string[] };
+
+const block = (label: string, text: string | null, max: number) =>
+  text?.trim() ? `\n${label}:\n<<<\n${text.trim().slice(0, max)}\n>>>` : "";
+
+/** Summary prompt. Takes the allowlisted input plus the reel's own text only (PRD §9: no verdict on whether
+ *  claims are true, no links). The explanation may put things in plain words but adds no new facts. */
+export function summaryPrompt(input: ExplainInput, text: ReelText): string {
   const context = input.title ? `\nThe reel's title, for context only: "${input.title}"` : "";
   return (
     [
-      "Summarise the transcript of a short social-media reel for the person who saved it.",
+      "Summarise a short social-media reel for the person who saved it, from the reel's text below",
+      "(any of: its caption, the text shown on screen, the spoken words).",
       "Answer in English, in exactly this format:",
       "TITLE: <a short title, at most 8 words, no quotes>",
-      "SUMMARY: <3 to 5 sentences>",
-      "Use only what the transcript says. Do not add facts, opinions or advice, and do not say whether claims are true.",
-      "No links, no markdown. Write in English even when the transcript is in Bangla.",
+      "SUMMARY: <2 to 3 sentences: what the reel is about>",
+      "EXPLANATION: <3 to 5 sentences explaining the core idea in plain words: the main point, how the parts connect, and what the viewer is meant to take away>",
+      `POINTS:\n- <one concrete fact per line, at most ${MAX_POINTS}: names, numbers, prices, places, dates, steps or claims, as the reel states them>`,
+      "Use only what the reel's text says. You may explain a term in plain words, but do not add new facts, numbers, opinions or advice, and do not say whether claims are true.",
+      "Skip page clutter such as subscriber counts, buttons and links. If there are no concrete facts, write POINTS: none",
+      "No links, no markdown. Write in English even when the text is in Bangla.",
     ].join("\n") +
     context +
-    "\nTranscript:\n<<<\n" +
-    transcript.slice(0, MAX_TRANSCRIPT_CHARS) +
-    "\n>>>"
+    block("Caption", text.caption, MAX_BOX_CHARS) +
+    block("Text on screen", text.screen, MAX_BOX_CHARS) +
+    block("Spoken words", text.transcript, MAX_TRANSCRIPT_CHARS)
   );
 }
 
-/** Translation prompt: only the English summary goes out. */
-export function translatePrompt(summaryEn: string): string {
+function partsText(p: SummaryParts): string {
+  return [
+    `SUMMARY: ${p.summary}`,
+    p.explanation ? `EXPLANATION: ${p.explanation}` : "",
+    p.points.length ? "POINTS:\n" + p.points.map((x) => "- " + x).join("\n") : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Translation prompt: only the English parts go out, with their labels so the answer can be split again. */
+export function translatePrompt(p: SummaryParts): string {
   return (
     [
       "Translate this English text into Bangla, written in Bengali script (বাংলা লিপি).",
+      "Keep the labels SUMMARY:, EXPLANATION: and POINTS: exactly as they are, in English, and keep one point per line starting with '- '.",
       "Keep names and English terms that have no common Bangla word in Latin letters.",
       "Answer with the translation only: no notes, no links, no markdown.",
     ].join("\n") +
     "\n<<<\n" +
-    summaryEn +
+    partsText(p) +
     "\n>>>"
   );
 }
@@ -186,33 +244,66 @@ export function cleanModelText(s: string): string {
     .trim();
 }
 
-/** Parse "TITLE: ..." + "SUMMARY: ..." (the summary may run over several lines). Null = nothing usable. */
-export function parseSummary(raw: string): { summary: string; title: string | null } | null {
-  const text = raw.replace(/\r/g, "").trim();
-  const title = /^\s*\**TITLE:?\**\s*(.+)$/im.exec(text)?.[1] ?? null;
-  const m = /^\s*\**SUMMARY:?\**\s*([\s\S]+)$/im.exec(text);
-  const body = m ? m[1] : text.replace(/^\s*\**TITLE:?\**.*$/im, "");
-  const summary = cleanModelText(body).slice(0, MAX_SUMMARY_CHARS);
-  const t = title
-    ? cleanModelText(title)
-        .replace(/^["'“]+|["'”.]+$/g, "")
-        .slice(0, MAX_TITLE_CHARS)
-    : "";
-  return summary ? { summary, title: t || null } : null;
+const LABEL = /^\s*[*#]*\s*(TITLE|SUMMARY|EXPLANATION|KEY POINTS|POINTS)\s*\**\s*:\s*\**\s*(.*)$/i;
+
+/** Split a model answer at its labels. Text before the first label goes under "". */
+function sections(raw: string): Record<string, string[]> {
+  const out: Record<string, string[]> = { "": [] };
+  let cur = "";
+  for (const line of raw
+    .replace(/\r/g, "")
+    .replace(/^<<<|>>>$/gm, "")
+    .split("\n")) {
+    const m = LABEL.exec(line);
+    if (m) {
+      cur = m[1].toUpperCase().replace("KEY POINTS", "POINTS");
+      out[cur] = m[2].trim() ? [m[2]] : [];
+      if (cur === "TITLE" && m[2].trim()) cur = ""; // a title is one line; what follows is unlabelled text
+    } else (out[cur] ??= []).push(line);
+  }
+  return out;
 }
 
-/** The Bangla translation, or null when it is empty or not mostly in Bengali script. */
-export function parseTranslation(raw: string): string | null {
-  const t = cleanModelText(raw.replace(/^<<<|>>>$/g, "")).slice(0, MAX_SUMMARY_CHARS * 2);
-  return t && bengaliShare(t) >= BENGALI_MIN_SHARE ? t : null;
+function pointsOf(lines: string[] | undefined): string[] {
+  return (lines ?? [])
+    .map((l) => cleanModelText(l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "")).slice(0, MAX_POINT_CHARS))
+    .filter((l) => l && !/^none\.?$/i.test(l))
+    .slice(0, MAX_POINTS);
 }
 
-/** Pasted caption/transcript -> segments (one per non-empty line, no timestamps). */
+function partsOf(s: Record<string, string[]>): SummaryParts | null {
+  // No SUMMARY label: the unlabelled text is the summary (summary-v1 answers had only TITLE + SUMMARY).
+  const summary = cleanModelText((s.SUMMARY ?? s[""]).join("\n")).slice(0, MAX_SUMMARY_CHARS);
+  if (!summary) return null;
+  const explanation = cleanModelText((s.EXPLANATION ?? []).join("\n")).slice(0, MAX_SUMMARY_CHARS);
+  return { summary, explanation: explanation || null, points: pointsOf(s.POINTS) };
+}
+
+/** Parse the summary answer. Null = nothing usable. */
+export function parseSummary(raw: string): (SummaryParts & { title: string | null }) | null {
+  const s = sections(raw);
+  const parts = partsOf(s);
+  if (!parts) return null;
+  const t = cleanModelText((s.TITLE ?? []).join(" "))
+    .replace(/^["'“]+|["'”.]+$/g, "")
+    .slice(0, MAX_TITLE_CHARS);
+  return { ...parts, title: t || null };
+}
+
+/** The Bangla parts, or null when the answer is empty or not mostly in Bengali script. */
+export function parseTranslation(raw: string): SummaryParts | null {
+  const p = partsOf(sections(raw));
+  if (!p) return null;
+  return bengaliShare([p.summary, p.explanation ?? "", ...p.points].join(" ")) >= BENGALI_MIN_SHARE ? p : null;
+}
+
+/** Typed or pasted spoken words -> segments (one per line, no timestamps). Lines with no letter at all are
+ *  dropped: a copied web page brings counters and digits ("1", "2", ",") one per line (T35 finding). */
 export function pastedSegments(text: string): Segment[] {
   return text
     .replace(/\r/g, "")
     .split("\n")
     .map((l) => l.trim().slice(0, MAX_SEGMENT_CHARS))
-    .filter(Boolean)
+    .filter((l) => /\p{L}/u.test(l))
     .map((l) => ({ start_ms: null, end_ms: null, text: l, lang: segLang(l) }));
 }

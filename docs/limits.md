@@ -128,3 +128,10 @@ Gemini `gemini-3.5-flash-lite`, prompt `transcribe-v3` (5 clips in `mp3/`; full 
 - Quality: phonetic misspellings throughout, a broken character in clip 3, clip 2 cut short. Same as Day 3: usable only as a flagged last resort.
 - **CPU grows with size: about 55-60 ms per MB** (base64 + JSON). 76 ms is far over the 10 ms Free figure but the request finished (`outcome: ok`); Free allows short bursts, not a steady load. Kept the 2 MB cap because the backup runs only when Gemini fails (0 of 10 Gemini runs so far); if error 1102 shows up in `wrangler tail`, lower `WORKERS_AI_MAX_BYTES` to 0.5 MB.
 - Neurons: 453 counted for the 4 clips by the guard's over-estimate (limit 9,500/day).
+
+## Gemini reads a YouTube link (19 Nov 2026, T51 probe, `gemini-3.5-flash-lite`, free tier, called once from a local script)
+- Test video: "Me at the zoo" (public, 19 s; not from the owner's chat). Only the link was sent (`file_data.file_uri`); nothing was downloaded.
+- Whole video: HTTP 200 in 2.6 s, 1,676 video tokens (about **88 tokens per second of video**), transcript correct with timestamps.
+- `video_metadata.end_offset: "10s"`: HTTP 200, only the first 10 s were read (881 video tokens). `mediaResolution: LOW` made no difference for this model.
+- So a 5-minute cap (what the app uses) is about 26K tokens per video, well under the free 250K tokens per minute. Each YouTube Explain uses 2 requests of the 500 per day (read + summary), 3 if the Bengali-script retry runs.
+- Live (deploy `482e5c50`): an Instagram test reel with caption, spoken words and screen text: summary in 2.7 s (201 tokens out), all 4 facts kept; Bangla translation 2.0 s. One Gemini **503 UNAVAILABLE** on the first translation (Google busy), fine on retry.

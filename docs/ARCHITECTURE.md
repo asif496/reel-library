@@ -1,5 +1,5 @@
 # Architecture: Reel Library
-Status: approved | Last updated: 2026-11-18
+Status: approved | Last updated: 2026-11-19 (T51)
 
 One Cloudflare Worker serves the web page, the API and the daily job, with one D1 database. AI and search are outside free services called only from the Worker. Built for one user and $0 (docs/PRD.md, docs/limits.md).
 
@@ -44,7 +44,8 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `apps/worker/src/meta.ts` | Short-link resolving; `ADAPTERS` table, one per platform with its `allowed` fields list (enforced by `pickAllowed`); `metaCost` (subrequests per link) | DB access |
 | `apps/worker/src/explain.ts` | Explain upload (T31): `POST /v1/reels/:id/explain` (upload -> transcript; `?engine=backup` forces Workers AI on a file up to 2 MB, for T34 measuring) | Provider calls outside `guardedCall` |
 | `apps/worker/src/transcript.ts` | `GET /v1/reels/:id/transcript`, `PATCH /v1/reels/:id/transcript/:seq` (correct one line, T33), `saveTranscript` (the only code that replaces a whole transcript + its search row) | Provider calls |
-| `apps/worker/src/summary.ts` | Summary routes (T32): `POST /v1/reels/:id/summary` (saved transcript, or JSON `{ text }` pasted -> saved as transcript first), `GET /v1/reels/:id/summary` (newest row) | Provider calls outside `guardedCall` |
+| `apps/worker/src/summary.ts` | Summary routes (T32, parts T51): `POST /v1/reels/:id/summary` (what is saved, or JSON `{ caption?, screen?, spoken? }` saved first; `text` = old name of `spoken`) -> summary + explanation + key points + title (1 request), `POST /v1/reels/:id/summary/bangla` (translate once, saved), `GET /v1/reels/:id/summary` (newest row); `summariseReel` shared with YouTube | Provider calls outside `guardedCall` |
+| `apps/worker/src/youtube.ts` | `POST /v1/reels/:id/youtube` (T51): Gemini reads the public video from its link (first 300 s) -> transcript + words on screen, then `summariseReel` | Provider calls outside `guardedCall` |
 | `apps/worker/src/ai/` (F4/F5) | `quota.ts` (T21: `QUOTAS`, `spendQuota`, `quotaStatus`, `GET /v1/quota`); `runs.ts` (T30: `guardedCall` = quota first, then `analysis_runs` log; the only way to call a provider); `input.ts` (`ExplainInput` allowlist + prompt builders and parsers for transcript, summary, translation); `gemini.ts` (upload/generate/delete); `workers-ai.ts` (backup transcriber, 2 MB cap); `media.ts` (upload type/size/first-bytes checks) | Notes or tags (prompt builders take an allowlisted input type only) |
 | `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
 | `apps/worker/test/` | Worker tests in the Workers runtime with local D1 | Network calls to real services |
@@ -111,6 +112,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: API security headers via Hono's built-in `secureHeaders` (part of `hono`, no new package) (T20).
 - 2026-11-18: Summary (T32) is its own route, not chained to the upload, and uses Gemini only; the Groq backup in the stack table waits for a Groq key (T50), because the owner has none yet. English summary and title come from one call, the Bangla translation from a second call that sees only the English summary. `analysis_runs` rebuilt in migration 0005 to allow the new kinds.
 - 2026-11-18: Transcript routes moved to `transcript.ts` with the new line-edit route, and the Explain section is its own page module `explain.js`, because `explain.ts` and `app.js` were already past the size limit (T33). Uploads from the page use XMLHttpRequest, because fetch cannot report upload progress.
+- 2026-11-19: Summary in three parts (summary, explanation, key points; `summary-v2`) from one request, Bangla only on request (`translate-v2`, saved on the same row), because the owner wants the facts kept and reads English first; this also halves Gemini use per reel. Caption and text on screen are typed by the owner and saved on `reels` (migration 0006) and searched with the transcript. YouTube: Gemini reads the public link itself (`youtube.ts`, first 300 s, ~88 tokens/s), started by the page after a one-by-one save, never by imports; owner approved the PRD exception (T51). A yt-dlp download path was rejected: it breaks the no-download rule and cannot run on Workers.
 - 2026-11-18: Transcription prompt `transcribe-v3` asks harder for the `LANG:` line; when it is still missing, the language is guessed from the text (Bengali script -> bn; at least 25% common English words -> en; else unknown, so the Bengali-script retry still runs), because Gemini left the line out in every T31 run (T34).
 
 ## Open questions

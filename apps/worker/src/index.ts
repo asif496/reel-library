@@ -9,6 +9,7 @@ import { quota } from "./ai/quota";
 import { collections } from "./collections";
 import { explain } from "./explain";
 import { summary } from "./summary";
+import { youtube } from "./youtube";
 import { transcript } from "./transcript";
 const app = new Hono<Env>();
 
@@ -86,6 +87,7 @@ app.route("/v1", collections); // collections CRUD + add/remove reels (US-6)
 app.route("/v1", explain); // upload -> transcript (US-8)
 app.route("/v1", transcript); // read a transcript, correct one line (US-8, T33)
 app.route("/v1", summary); // transcript or pasted text -> English + Bangla summary, title suggestion (US-8, US-4b)
+app.route("/v1", youtube); // public YouTube link -> Gemini reads it -> transcript + summary (T51)
 app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth: the /v1/* middleware above)
 
 export default {

@@ -44,17 +44,26 @@ transcript.patch("/reels/:id/transcript/:seq", async (c) => {
          RETURNING seq, start_ms, end_ms, text, lang, source, confidence, edited`,
       )
       .bind(text, segLang(text), id, seq),
-    db
-      .prepare(
-        `UPDATE search_fts SET transcript =
-           (SELECT group_concat(text, ' ') FROM (SELECT text FROM source_segments WHERE reel_id = ? ORDER BY seq))
-         WHERE reel_id = ?`,
-      )
-      .bind(id, id),
+    refreshSearchText(db, id),
   ]);
   const row = upd.results[0];
   return row ? c.json(row) : c.json({ error: "not_found" }, 404);
 });
+
+/** Rebuild the searchable text of a reel: caption, text on screen (typed by the owner, T51) and the
+ *  transcript lines in order. Updates the search row only if it exists (saveTranscript adds a missing one). */
+export function refreshSearchText(db: D1Database, id: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE search_fts SET transcript = (
+         SELECT trim(coalesce(r.caption, '') || ' ' || coalesce(r.screen_text, '') || ' ' ||
+           coalesce((SELECT group_concat(text, ' ') FROM
+             (SELECT text FROM source_segments WHERE reel_id = r.id ORDER BY seq)), ''))
+         FROM reels r WHERE r.id = ?)
+       WHERE reel_id = ?`,
+    )
+    .bind(id, id);
+}
 
 /** Replace a reel's transcript (upload and paste path), update its search row and set status 'transcribed'.
  *  One batch, so a failure leaves the old transcript in place. */
@@ -79,7 +88,7 @@ export async function saveTranscript(
          FROM json_each(?)`,
       )
       .bind(id, runId, source, confidence, JSON.stringify(rows)),
-    db.prepare("UPDATE search_fts SET transcript = ? WHERE reel_id = ?").bind(allText, id),
+    refreshSearchText(db, id),
     db
       .prepare(
         "INSERT INTO search_fts (reel_id, title, notes, tags, transcript) SELECT ?, ?, '', '', ? WHERE changes() = 0",

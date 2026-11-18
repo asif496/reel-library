@@ -1,5 +1,5 @@
 # PRD: Reel Library
-Status: approved | Owner: project owner (single user) | Last updated: 2026-11-18
+Status: approved | Owner: project owner (single user) | Last updated: 2026-11-19 (T51)
 Type: web + ai | Size: standard
 
 Source: "Reel Management System: Zero-Cost Personal Plan" PDF (7 Nov 2026, in `x/`), updated with what Phase 0 and Phase 1 proved (`docs/limits.md`, `docs/gate1.md`, `docs/PROGRESS.md`).
@@ -20,7 +20,7 @@ Goals (v1, measurable):
 
 Non-goals (v1):
 - No video or audio stored, ever. Links, metadata, text and AI results only.
-- No downloading or fetching audio/video from a platform. Only files I upload myself are transcribed.
+- No downloading or fetching audio/video from a platform. Only files I upload myself are transcribed. One exception (owner decision, 19 Nov 2026, T51): for a **public YouTube** reel the app sends only its link to Gemini, and Google reads the video itself (first 5 minutes); the app still downloads and stores nothing.
 - No multiple users, teams, SSO, billing or payments.
 - No fact-check verdicts in v1 (that is v2, F9).
 - No deepfake / "is this AI" verdicts and no verdicts on people (ever).
@@ -32,7 +32,7 @@ Non-goals (v1):
 | F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built (share sheet checked on the phone 18 Nov 2026) |
 | F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except transcript search (F4) |
 | F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built |
-| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33); Gate 3 pending |
+| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, or type the reel's text in 3 boxes (caption, what they say, text on screen) -> Bangla transcript with timestamps -> summary (2-3 sentences), explanation of the core idea and up to 6 key points in English, Bangla on request; transcript editable. YouTube: automatic from the link when saved one by one (T51) | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33), summary parts + boxes + YouTube (T51); Gate 3 pending |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
 | F6 | Export JSON + CSV and a local backup script | P1 | not started |
 | F7 | Bulk actions (tag, add to collection, delete many) | P1 | not started |
@@ -89,6 +89,12 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] Given a transcript, the app writes a summary of 3-5 sentences in English first, then translates that summary to Bangla; I see both (English on top). I can edit the transcript. (API T32, screen and line editing T33.)
 - [x] Instead of a file, I can paste a caption or transcript and get the same summary. (API T32, screen T33: the pasted text is saved as the transcript.)
 
+**US-8b (F4, T51, owner request 19 Nov 2026):** As the owner, I want a summary that keeps the facts, and to give the reel's text by hand for platforms the app cannot read, so that I understand a reel without watching it again.
+- [ ] The summary has three parts: Summary (2-3 sentences), Explanation (the core idea in plain words, no new facts), Key points (up to 6 concrete facts: names, numbers, prices, places, dates, steps, claims, as the reel states them, not checked). (API and screen T51.)
+- [ ] Bangla is hidden; "Show in Bangla" translates all three parts once and keeps them; "Hide Bangla" hides them. (API and screen T51.)
+- [ ] For a Facebook, Instagram or TikTok link, the Add form shows 3 optional boxes (Caption, What they say, Text on screen); if any is filled, the summary is made right after saving and the reel opens. The same boxes are on the reel page ("Change the reel's text"). Lines with no letters (counters, digits) are dropped from "What they say". (API and screen T51.)
+- [ ] When I save a public YouTube link one at a time (Add form or share sheet), Gemini reads the first 5 minutes from the link and the summary appears by itself; older YouTube reels have an "Explain from YouTube" button; chat imports never run it. A private or removed video says so in plain words. (API and screen T51.)
+
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
 - [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.
 - [x] Two calls at the same moment can never push a counter past its limit.
@@ -117,7 +123,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - Data budgets: D1 500 MB per database, 100,000 rows written/day; 7 rows per saved reel today.
 
 ## 9. AI rules (F4 now, F9 later)
-- Never send notes or tags to any AI or search service. Only the uploaded file, the transcript, captions/titles and claims may leave.
+- Never send notes or tags to any AI or search service. Only the uploaded file, the transcript, captions/titles, the text on screen the owner typed, a public YouTube link (T51) and claims may leave.
 - Never write a link the model did not get from a retrieved source; never claim a reel is real or fake.
 - Allowed error: Gemini transcripts were correct on 5 of 5 test clips; Workers AI turbo was usable on 0 of 5, so its output is always flagged low confidence. A summary must not state anything that is not in the transcript.
 - Every call goes through the quota guard (F5) and is logged in `analysis_runs` with model and prompt version.

@@ -161,10 +161,29 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - **T34 eval** built and run: `npm run eval:transcribe -- live|local <reelId> [--backup]`; prompt `transcribe-v3` (LANG line now 5/5), language guess when LANG is missing (common English words), `?engine=backup` to force Workers AI. Results in `docs/limits.md`: Gemini 5/5 correct, 2/5 needed the Bengali retry; backup misspells and cut one clip short, **76 ms CPU for 1.3 MB** (cap kept at 2 MB, watch for error 1102). 5 new worker tests; `npm test` 134 pass (64 + 70).
 - **Deploy `8b6d3a30`** (owner OK): no migration. Rollout took about 13 minutes before 10/10 requests reached the new code (plain "404 Not Found" from old copies meanwhile; `deployments status` said 100% throughout). Quota today: Gemini 14/475, Workers AI 453/9,500 neurons. Test reel back in Trash (its transcript is now the last backup clip).
 
-## Start here next session (Day 6)
-0. **T35 Gate 3 in progress** (started 18 Nov 2026): the owner runs Explain on 10 real reels and scores each (transcript, summary, Bangla, title: good / small mistakes / wrong). When done, list the reels summarised since 18 Nov with a read-only D1 query (`summaries` joined to `analysis_runs` for engine, retries and low confidence), add the owner's scores, and record both in `docs/limits.md`. Pass bar (owner agreed 18 Nov 2026): at least 9 of 10 reels with no "wrong" transcript or summary = v1 done.
-1. **T28 Gate 2**: one week of daily use; fix what hurts.
-2. **T35 Gate 3**: Explain on 10 real reels; the owner judges transcript + summary quality. T50 (Groq backup) when the owner has a Groq key.
+## Day 6: 19 Nov 2026 (T35 started, T51 built and live)
+
+### Done
+- **T35 Gate 3 started.** First try was not a real run: the owner copied a whole YouTube live-stream page into "Paste text" (199 lines, mostly the subscriber counter's spinning digits). The summary itself was fine for that input. Tally still **0 of 10**.
+- **Owner asked for** an automatic summary from a link, and summaries that keep the facts. A pasted yt-dlp plan was turned down: it downloads audio (against the PRD and AGENTS rule 3), Instagram "burner cookies" break Instagram's terms, and it cannot run on Workers. The owner agreed instead to: YouTube automatic (Gemini reads the public link itself; PRD exception recorded), manual boxes for Facebook/Instagram/TikTok, a 3-part summary, and Bangla on request.
+- **T51 built** (new plan ID; T36 was already Export):
+  - Migration `0006_summary_parts_inputs`: `summaries.explain_en/points_en/explain_bn/points_bn`, `reels.caption/screen_text` (add-column only).
+  - `summary.ts`: `summary-v2` (summary 2-3 sentences + explanation + up to 6 key points + title in 1 request); JSON `{ caption?, screen?, spoken? }` saved first; `POST /summary/bangla` (`translate-v2`, once, saved on the row); `summariseReel` shared.
+  - `youtube.ts`: `POST /v1/reels/:id/youtube`, a watch link built from the stored 11-char id, `video_metadata.end_offset 300s`, `youtube-v1` prompt with a SCREEN line (fills `screen_text` only if empty), Bengali retry, then the summary. Never run for imports.
+  - `transcript.ts`: `refreshSearchText` (caption + screen text + transcript are all searchable). Typed spoken words drop lines with no letters.
+  - Page: 3 boxes on the Add form (only for FB/IG/TT links, summary made after save), "Change the reel's text" + "Explain from YouTube" + "Show in Bangla" on the reel page; the share sheet starts the YouTube summary after saving; cache `reel-shell-v3`.
+  - Tests: T32 tests updated to the owner's new rule (Bangla on request), 9 new; `npm test` **141 pass (64 + 77)**; types and format clean. Tests found a real bug (the line after `TITLE:` was read as title), fixed.
+- **YouTube probe** (`docs/limits.md`): Gemini read a public 19 s video from its link in 2.6 s, correct transcript; about 88 tokens per second of video; the end offset works.
+- **Live** (owner OK): migration 0006 applied remote at 19:18 UTC 18 Nov (Time Travel point); deployed `482e5c50`; rollout reached 10/10 within 1 minute. Live check on a test Instagram reel (now in Trash): summary 201 in 2.7 s with 4 correct key points (price, 3 steps); the first "Show in Bangla" got **Gemini 503 UNAVAILABLE** (Google busy, not our code), the retry gave all 3 parts in Bangla in 2.0 s, and a second tap used the saved copy.
+
+### Findings
+- Gemini can answer 503 when busy. Today the page shows "The AI service did not answer. Try again in a few minutes." Possible later fix: one automatic retry after a short wait for 503 (costs 1 more request).
+
+## Start here next session (Day 7)
+0. Ask the owner how T51 felt on the phone: 1 YouTube link (automatic summary), 1 Instagram reel with the 3 boxes, "Show in Bangla". Fix what they report; then mark US-8b ticks in the PRD.
+1. **T35 Gate 3 in progress** (started 18 Nov 2026): the owner runs Explain on 10 real reels and scores each (transcript, summary, Bangla, title: good / small mistakes / wrong). When done, list the reels summarised since 18 Nov with a read-only D1 query (`summaries` joined to `analysis_runs` for engine, retries and low confidence), add the owner's scores, and record both in `docs/limits.md`. Pass bar (owner agreed 18 Nov 2026): at least 9 of 10 reels with no "wrong" transcript or summary = v1 done.
+2. **T28 Gate 2**: one week of daily use; fix what hurts.
+3. T50 (Groq backup) when the owner has a Groq key. Maybe: one automatic retry on Gemini 503.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 

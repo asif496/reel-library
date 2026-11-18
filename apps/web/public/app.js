@@ -2,7 +2,7 @@
 // Plain ES module, no framework. Third-party and user text goes in via textContent, never innerHTML.
 // Screens use hash routes: #/ library, #/trash, #/reel/<id> detail (static files need no server routing).
 
-import { explainSection } from "./explain.js";
+import { errorText, explainSection, textBoxes } from "./explain.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -661,6 +661,40 @@ $("login").onsubmit = async (e) => {
   });
 };
 
+// Facebook, Instagram and TikTok links get three boxes (caption, what they say, text on screen) on the Add
+// form; when any is filled, the summary is made right after saving (T51). The app never fetches these itself.
+const TYPED_PLATFORMS = /(^|\.)(facebook\.com|fb\.watch|fb\.com|instagram\.com|instagr\.am|tiktok\.com)$/i;
+let addBoxes = textBoxes(el);
+$("addBoxes").append(addBoxes.node);
+function needsBoxes(link) {
+  try {
+    return TYPED_PLATFORMS.test(new URL(link.trim()).hostname);
+  } catch {
+    return false;
+  }
+}
+$("url").oninput = () => ($("addBoxes").hidden = !needsBoxes($("url").value));
+
+/** Right after saving: make the summary (from the boxes, or for YouTube by reading the video), then open
+ *  the reel. `path` = "summary" (body = the boxes) or "youtube" (no body). */
+async function summariseNew(id, path, fields, savedText) {
+  say(
+    savedText + (path === "youtube" ? " Reading the video… (up to a minute)" : " Writing summary… (about 15 seconds)"),
+    "success",
+  );
+  const res = await api("/v1/reels/" + encodeURIComponent(id) + "/" + path, {
+    method: "POST",
+    body: fields ? JSON.stringify(fields) : "",
+  });
+  const j = await res.json().catch(() => null);
+  keepMsg = true;
+  if (res.status === 201 && j && j.summary_en) say(savedText + " Summary ready.", "success");
+  else if (res.status === 201) say(savedText + " No speech or text found in the video.", "error");
+  else if (res.status === 401) return usable(res);
+  else say(savedText + " " + errorText(res.status, j), "error");
+  location.hash = "#/reel/" + encodeURIComponent(id);
+}
+
 $("add").onsubmit = (e) => {
   e.preventDefault();
   busy($("addBtn"), "Saving…", async () => {
@@ -671,9 +705,15 @@ $("add").onsubmit = (e) => {
     if (res.status === 401) return usable(res);
     const j = await res.json().catch(() => ({}));
     if (res.status === 201) {
-      say("Saved (" + platformName(j.platform) + ").", "success");
+      const savedText = "Saved (" + platformName(j.platform) + ").";
+      const fields = !$("addBoxes").hidden && !addBoxes.isEmpty() ? addBoxes.read() : null;
+      say(savedText, "success");
       $("url").value = "";
       $("title").value = "";
+      addBoxes.node.replaceWith((addBoxes = textBoxes(el)).node);
+      $("addBoxes").hidden = true;
+      if (fields) return summariseNew(j.id, "summary", fields, savedText);
+      if (j.platform === "youtube") return summariseNew(j.id, "youtube", null, savedText);
       if (location.hash === "#/" || location.hash === "") loadList("library");
       else {
         keepMsg = true;

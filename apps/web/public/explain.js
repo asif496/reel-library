@@ -1,9 +1,11 @@
-// Explain section on the reel detail screen (F4, US-8, US-4b; T33): upload audio or paste text -> transcript
-// -> English + Bangla summary and a title suggestion. Lines of the transcript can be corrected one by one.
+// Explain section on the reel detail screen (F4, US-8, US-4b; T33, parts T51): the reel's text (caption, text on
+// screen, spoken words typed or from uploaded audio) -> summary, explanation, key points and a title suggestion.
+// Bangla only when the owner taps "Show in Bangla". Lines of the transcript can be corrected one by one.
 // Text from the server (transcripts, summaries) goes in via textContent only, never innerHTML.
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // same cap as the server (PRD F4)
-const MAX_PASTE_CHARS = 20000;
+const MAX_SPOKEN_CHARS = 20000;
+const MAX_BOX_CHARS = 5000;
 // Phones label some files with types the server does not list; map them (the server still checks the bytes).
 const TYPE_FIX = {
   "audio/x-m4a": "audio/mp4",
@@ -33,17 +35,68 @@ const clock = (ms) => {
 const localTime = (unix) => new Date(unix * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /** A plain-words message for an Explain error answer (DESIGN_SYSTEM "Voice"). */
-function errorText(status, j) {
+export function errorText(status, j) {
   const e = (j && j.error) || "";
   if (e === "quota")
     return `Daily ${j.label || "AI"} limit reached. It resets at ${localTime(j.resets_at)} (your time).`;
-  if (status === 413) return e === "too_long" ? "Text too long (max 20,000 characters)." : "File too big, max 20 MB.";
+  if (status === 413) return e === "too_long" ? "Text too long. Shorten one of the boxes." : "File too big, max 20 MB.";
   if (status === 415) return "This file is not audio or video. Try an MP3, M4A or MP4 file.";
-  if (e === "no_transcript") return "There is no transcript yet. Upload audio or paste text first.";
+  if (e === "no_transcript") return "Nothing to summarise yet. Fill at least one box or upload audio first.";
+  if (e === "bad_text") return "“What they say” needs some words, not only numbers or signs.";
+  if (e === "youtube_failed")
+    return "Could not read this YouTube video (private, removed or age-limited). Use “Upload audio” or the boxes instead.";
   if (status === 404) return "This reel is not in the library any more.";
   if (status === 502) return "The AI service did not answer. Try again in a few minutes.";
   if (status === 503) return "Explain is not set up on the server yet.";
   return "Something went wrong. Try again in a moment.";
+}
+
+/**
+ * The three boxes the owner fills for a Facebook, Instagram or TikTok reel (T51). Used on the reel page and
+ * on the Add form. `values` prefills them. Returns { node, read() } where read() gives the request body:
+ * caption and screen always (empty = clear), spoken only when typed (it replaces the transcript).
+ */
+export function textBoxes(el, values = {}) {
+  const box = (label, help, max, rows, value = "") => {
+    const area = el("textarea", { maxLength: max, rows, value });
+    const node = el(
+      "label",
+      { className: "field" },
+      el("span", { className: "label", textContent: label }),
+      area,
+      el("span", { className: "help", textContent: help }),
+    );
+    return { area, node };
+  };
+  const caption = box(
+    "Caption",
+    "The text the creator wrote under the reel. Copy it, or type the main lines.",
+    MAX_BOX_CHARS,
+    4,
+    values.caption || "",
+  );
+  const spoken = box(
+    "What they say",
+    "The spoken words, or the main things said. Or leave empty and use “Upload audio”.",
+    MAX_SPOKEN_CHARS,
+    4,
+  );
+  const screen = box(
+    "Text on screen",
+    "Words shown on the video: steps, prices, names. Pause the reel to read them.",
+    MAX_BOX_CHARS,
+    3,
+    values.screen || "",
+  );
+  return {
+    node: el("div", { className: "stack boxes" }, caption.node, spoken.node, screen.node),
+    read() {
+      const body = { caption: caption.area.value.trim(), screen: screen.area.value.trim() };
+      if (spoken.area.value.trim()) body.spoken = spoken.area.value;
+      return body;
+    },
+    isEmpty: () => !caption.area.value.trim() && !spoken.area.value.trim() && !screen.area.value.trim(),
+  };
 }
 
 /** POST a file with upload progress (fetch cannot report upload progress). Resolves { status, json }. */
@@ -78,7 +131,7 @@ export function explainSection(r, ui) {
   status.setAttribute("aria-live", "polite");
   const body = el("div", { className: "stack" });
   box.append(status, body);
-  let state = { segments: [], low: false, summary: null };
+  let state = { segments: [], low: false, summary: null, bangla: false };
 
   const fail = (res, j) => {
     status.textContent = "";
@@ -90,29 +143,31 @@ export function explainSection(r, ui) {
     const [t, s] = await Promise.all([api(base + "/transcript"), api(base + "/summary")]);
     if (!usable(t)) return;
     const tj = await t.json();
-    state = { segments: tj.segments || [], low: !!tj.low_confidence, summary: s.ok ? await s.json() : null };
+    state = {
+      segments: tj.segments || [],
+      low: !!tj.low_confidence,
+      summary: s.ok ? await s.json() : null,
+      bangla: false,
+    };
     status.textContent = "";
     render();
   }
 
-  async function summarise(text) {
-    status.textContent = "Writing summary… (about 20 seconds)";
+  /** Make a summary. `fields` = the boxes' values (saved first), or undefined to use what is saved. */
+  async function summarise(fields) {
+    status.textContent = "Writing summary… (about 15 seconds)";
     const res = await api(base + "/summary", {
       method: "POST",
-      body: text === undefined ? "" : JSON.stringify({ text }),
+      body: fields === undefined ? "" : JSON.stringify(fields),
     });
     const j = await res.json().catch(() => null);
     if (res.status !== 201) {
       fail(res, j);
-      if (j && j.transcript_saved) await load(); // pasted text was kept even though the summary failed
+      if (j && j.transcript_saved) await load(); // what was typed is kept even though the summary failed
       return;
     }
-    say(
-      j.translation === "done"
-        ? "Summary ready."
-        : "Summary ready in English. The Bangla translation failed; try again later.",
-      j.translation === "done" ? "success" : "error",
-    );
+    if (fields) Object.assign(r, { caption: fields.caption || null, screen_text: fields.screen || null });
+    say("Summary ready.", "success");
     await load();
   }
 
@@ -136,61 +191,105 @@ export function explainSection(r, ui) {
     }
   }
 
+  /** YouTube reels: Gemini reads the public video from its link (first 5 minutes), then the summary is made. */
+  async function fromYouTube() {
+    status.textContent = "Reading the video… (up to a minute)";
+    const res = await api(base + "/youtube", { method: "POST" });
+    const j = await res.json().catch(() => null);
+    if (res.status !== 201) return fail(res, j);
+    status.textContent = "";
+    say(j.summary_en ? "Summary ready." : "No speech or text found in the video.", j.summary_en ? "success" : "error");
+    await load();
+  }
+
   function inputs() {
-    const pick = el("input", { type: "file", accept: "audio/*,video/*", hidden: true });
-    const up = el("button", {
-      className: state.segments.length ? "plain" : "primary",
-      type: "button",
-      textContent: "Upload audio",
-    });
-    const pasteBtn = el("button", { className: "plain", type: "button", textContent: "Paste text" });
-    up.onclick = () => pick.click();
-    pick.onchange = () => pick.files[0] && upload(pick.files[0], up);
-    const area = el("textarea", { maxLength: MAX_PASTE_CHARS, rows: 5 });
-    const go = el("button", { className: "primary", type: "button", textContent: "Summarise text" });
-    const pasteForm = el(
+    const hasText = !!(state.summary || state.segments.length || r.caption || r.screen_text);
+    const boxes = textBoxes(el, { caption: r.caption, screen: r.screen_text });
+    const go = el("button", { className: "primary", type: "button", textContent: "Summarise" });
+    go.onclick = () => {
+      if (boxes.isEmpty() && !state.segments.length) return say("Fill at least one box first.", "error");
+      ui.busy(go, "Working…", () => summarise(boxes.read()));
+    };
+    const form = el(
       "div",
-      { className: "stack", hidden: true },
-      el(
-        "label",
-        { className: "field" },
-        el("span", { className: "label", textContent: "Caption or transcript" }),
-        area,
-        el("span", {
-          className: "help",
-          textContent: "This replaces the current transcript. Notes and tags are never sent.",
-        }),
-      ),
+      { className: "stack", hidden: hasText },
+      boxes.node,
+      el("p", { className: "help", textContent: "Notes and tags are never sent." }),
       el("div", { className: "row" }, go),
     );
-    pasteBtn.onclick = () => {
-      pasteForm.hidden = !pasteForm.hidden;
-      if (!pasteForm.hidden) area.focus();
+    const pick = el("input", { type: "file", accept: "audio/*,video/*", hidden: true });
+    const up = el("button", { className: "plain", type: "button", textContent: "Upload audio" });
+    up.onclick = () => pick.click();
+    pick.onchange = () => pick.files[0] && upload(pick.files[0], up);
+    const toggle = el("button", { className: "plain", type: "button", textContent: "Change the reel's text" });
+    toggle.onclick = () => {
+      form.hidden = !form.hidden;
+      toggle.hidden = !form.hidden;
     };
-    go.onclick = () => {
-      if (!area.value.trim()) return say("Paste some text first.", "error");
-      ui.busy(go, "Working…", () => summarise(area.value));
-    };
+    toggle.hidden = !hasText;
+    const yt = el("button", {
+      className: hasText ? "plain" : "primary",
+      type: "button",
+      textContent: "Explain from YouTube",
+    });
+    yt.onclick = () => ui.busy(yt, "Reading…", fromYouTube);
     return [
       el("p", {
         className: "help",
-        textContent: "Upload the reel's audio or a screen recording (max 20 MB), or paste its caption.",
+        textContent: "Fill the boxes below, or upload the reel's audio or a screen recording (max 20 MB).",
       }),
-      el("div", { className: "row" }, up, pasteBtn, pick),
-      pasteForm,
+      el("div", { className: "row" }, ...(r.platform === "youtube" ? [yt] : []), up, toggle, pick),
+      form,
     ];
+  }
+
+  /** One language's parts: summary, explanation, key points. */
+  function parts(s, lang) {
+    const bn = lang === "bn";
+    const summaryText = bn ? s.summary_bn : s.summary_en;
+    const explainText = bn ? s.explain_bn : s.explain_en;
+    const points = (bn ? s.points_bn : s.points_en) || [];
+    const p = (text) => el("p", { className: "summary", lang, textContent: text });
+    return el(
+      "div",
+      { className: "stack parts", lang },
+      el("h3", { textContent: bn ? "সারাংশ" : "Summary" }),
+      p(summaryText),
+      ...(explainText ? [el("h3", { textContent: bn ? "ব্যাখ্যা" : "Explanation" }), p(explainText)] : []),
+      ...(points.length
+        ? [
+            el("h3", { textContent: bn ? "মূল তথ্য" : "Key points" }),
+            el("ul", { className: "points" }, ...points.map((x) => el("li", { lang, textContent: x }))),
+          ]
+        : []),
+    );
   }
 
   function summaryBlock() {
     const s = state.summary;
     if (!s) return [];
-    const out = [
-      el("h3", { textContent: "Summary" }),
-      el("p", { className: "summary", textContent: s.summary_en }),
-      s.summary_bn
-        ? el("p", { className: "summary", lang: "bn", textContent: s.summary_bn })
-        : el("p", { className: "meta", textContent: "No Bangla translation yet. Tap “Summarise again” to retry." }),
-    ];
+    const out = [parts(s, "en")];
+    const bnBtn = el("button", {
+      className: "plain",
+      type: "button",
+      textContent: state.bangla ? "Hide Bangla" : "Show in Bangla",
+    });
+    bnBtn.onclick = () => {
+      if (state.bangla || s.has_bangla) {
+        state.bangla = !state.bangla;
+        return render();
+      }
+      ui.busy(bnBtn, "Translating…", async () => {
+        const res = await api(base + "/summary/bangla", { method: "POST" });
+        const j = await res.json().catch(() => null);
+        if (!res.ok) return fail(res, j);
+        state.summary = j;
+        state.bangla = true;
+        render();
+      });
+    };
+    out.push(el("div", { className: "row" }, bnBtn));
+    if (state.bangla && s.has_bangla) out.push(parts(s, "bn"));
     const t = s.title_suggestion;
     if (t && t !== r.title) {
       const use = el("button", { className: "plain", type: "button", textContent: "Use this title" });
@@ -270,18 +369,20 @@ export function explainSection(r, ui) {
 
   function render() {
     const parts = [...summaryBlock()];
-    if (state.segments.length) {
+    const hasText = state.segments.length || r.caption || r.screen_text;
+    if (hasText) {
       const again = el("button", { className: "plain", type: "button", textContent: "Summarise again" });
       again.onclick = () => ui.busy(again, "Working…", () => summarise());
+      parts.push(el("div", { className: "row" }, again));
+    }
+    if (state.segments.length)
       parts.push(
         el("h3", { textContent: "Transcript" }),
         ...(state.low
           ? [el("div", { className: "banner", textContent: "Backup engine used. This transcript may have mistakes." })]
           : []),
         el("ol", { className: "segs" }, ...state.segments.map(lineEl)),
-        el("div", { className: "row" }, again),
       );
-    }
     parts.push(...inputs());
     body.replaceChildren(...parts);
   }

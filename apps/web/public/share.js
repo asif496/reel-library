@@ -61,6 +61,7 @@ async function save() {
       $("open").href = "/#/reel/" + encodeURIComponent(id);
       $("open").hidden = false;
     }
+    if (res.status === 201 && j.platform === "youtube" && id) return explainYouTube(id);
     if (res.status === 201) return say("Saved.", "success");
     return say(
       j.in_trash ? "Already saved, but it is in the Trash. Open Trash in the library to restore it." : "Already saved.",
@@ -72,6 +73,18 @@ async function save() {
     return say("That link does not look like a reel. Check it and try again.", "error");
   }
   say("Could not save right now. The link is kept; share again or open the library later.", "error");
+}
+
+/** YouTube (T51): Gemini reads the public video from its link, then the summary is made. Never blocks the save. */
+async function explainYouTube(id) {
+  say("Saved. Reading the video for a summary… (up to a minute)", "success");
+  const res = await api("/v1/reels/" + encodeURIComponent(id) + "/youtube", {});
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 201 && j.summary_en) return say("Saved. Summary ready: tap Open to read it.", "success");
+  if (res.status === 201) return say("Saved. No speech or text found in the video.", "success");
+  if (j.error === "quota")
+    return say("Saved. Daily AI limit reached; open the reel later and tap Explain from YouTube.", "error");
+  say("Saved. The summary could not be made now; open the reel and tap Explain from YouTube.", "error");
 }
 
 $("login").onsubmit = async (e) => {
