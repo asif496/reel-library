@@ -43,7 +43,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T26 | `/styleguide` page with every token and component (public, data-free; see DESIGN_SYSTEM) | — | T19 | done |
 | T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | done |
 | T28 | **Gate 2**: owner uses it daily for one week; fix what hurts | — | T21-T24, T27 | todo |
-| T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | todo |
+| T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | done |
 | T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | todo |
 | T31 | `POST /v1/reels/:id/explain`: upload checks (type, first bytes, 20 MB), transcript -> `source_segments` + search row; Bengali-script check, one retry, low-confidence flag; Gemini file deleted | F4 | T18, T30 | todo |
 | T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | todo |
@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29 (upload spike) can run in parallel.
+Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29 done (20 MB cap confirmed); T30 (provider layer) can start in parallel with Gate 2.

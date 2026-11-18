@@ -123,4 +123,4 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - Every call goes through the quota guard (F5) and is logged in `analysis_runs` with model and prompt version.
 
 ## 10. Open questions
-- [ ] Is 20 MB (about 10 min of audio) the right upload cap for F4? Default chosen 18 Nov 2026; a bigger file gets "File too big, max 20 MB".
+- [x] Is 20 MB (about 10 min of audio) the right upload cap for F4? Default chosen 18 Nov 2026; confirmed possible by the T29 spike (19.3 MB streamed in 4 ms CPU). A bigger file gets "File too big, max 20 MB".

@@ -1,0 +1,8 @@
+// Throwaway spike Worker for T29 (upload streaming to the Gemini Files API). Separate from the app Worker.
+// Secrets: GEMINI_API_KEY, SPIKE_TOKEN (local: .dev.vars in this folder, git-ignored).
+{
+  "name": "reel-upload-spike",
+  "main": "index.js",
+  "compatibility_date": "2026-05-01",
+  "observability": { "enabled": true },
+}

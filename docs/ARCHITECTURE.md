@@ -97,6 +97,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
 - 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
+- 2026-11-18: Explain uploads stream to the Gemini Files API through a `FixedLengthStream` after a first-chunk type check, because the T29 spike measured 2-4 ms CPU for 19.3 MB; no 4 MB inline fallback needed.
 - 2026-11-18: Android share target uses GET `/share?url=&text=&title=` to a static page that posts to `POST /v1/reels`, because it needs no Worker change; the page removes the query from the address bar at once. The service worker caches page files network-first and never caches `/v1/*` (T27).
 - 2026-11-18: `/styleguide` is a public static page (no data), because static files cannot sit behind `requireOwner` without running the Worker first for every asset (T26).
 - 2026-11-18: Deleting a collection is a hard delete (links cascade, reels stay); no Trash for collections because they hold only a name (T24).
@@ -105,5 +106,5 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: API security headers via Hono's built-in `secureHeaders` (part of `hono`, no new package) (T20).
 
 ## Open questions
-- [ ] Spike before F4: can the Worker stream a 20 MB upload to the Gemini Files API under the 10 ms CPU limit? If not, fall back to a 4 MB cap with inline audio.
+- [x] Spike before F4 (T29, 18 Nov 2026): yes, a 19.3 MB upload streams to the Gemini Files API in 2-4 ms CPU (`docs/limits.md`). The 20 MB cap stays.
 - [ ] Groq Whisper (480 min/day) was never tested on Bangla; test it before using it as a second fallback.

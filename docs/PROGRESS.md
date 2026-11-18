@@ -142,10 +142,12 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T22-T27 deployed** together (version `5f2ddb4c`). Live checks (read only): all page files 200 incl. `/share`, `/sw.js`, manifest with `share_target`, icons, `/styleguide`; CSP on `/share`; health OK; reels/collections/add-to-collection 401 without token; untitled filter finds **82** (matches the 18 Nov count); list returns rating/review_status; detail returns collections; re-add 409; Bangla search and quota 200. No live data changed.
 
+- **T29 upload spike done** (owner OK to deploy a throwaway Worker): `spikes/upload-worker/` streams the upload to the Gemini Files API through a `FixedLengthStream` after a first-chunk type check. Measured live with `wrangler tail`: **19.3 MB in 4 ms CPU** (2 ms without the check), 1.3 MB + one transcription call 3 ms. Files deleted from Google after each run; non-audio refused before any call. Test Worker `reel-upload-spike` and its secrets deleted afterwards (URL now 404); local key copy and the 19 MB test file removed. **20 MB cap stays.** Gemini used 1 request (local) + 1 (live) of 500 today.
+
 ## Start here next session (Day 6)
 1. Owner installs the app on the Android phone and shares one reel (US-2 phone check; tick US-2 in PRD when it works). Also confirm the TikTok reel plays and the phone layout feels right.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.
-3. T29 spike (stream a 20 MB upload to Gemini Files API) can run in parallel; it uses the Gemini key and one test clip from `mp3/`.
+3. T30 provider layer (Gemini + Workers AI fallback behind the quota guard) can start in parallel with Gate 2.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 

@@ -65,6 +65,16 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 - User agent: a full browser UA gets **HTTP 400**; an honest app UA (`ReelLibrary/0.1 (personal bookmark tool)`) or `curl/8.0` gets 200 with og: tags. Do not impersonate Facebook's crawler.
 - **Works from the deployed Cloudflare Worker too** (10 Nov 2026): `/reel/`, `share/r` and `share/v` links all saved with the caption as title. Still best effort: if Facebook starts blocking, the manual title is the fallback.
 
+## Upload streaming spike, measured live (18 Nov 2026, T29, `spikes/upload-worker/`, `spikes/upload-client.mjs`)
+- Question: can a Free-plan Worker take a ~20 MB upload and stream it to the Gemini Files API (resumable upload: `start`, then one `upload, finalize`) under the 10 ms CPU limit?
+- **Yes.** The body is piped through a `FixedLengthStream` (gives Google a Content-Length; bytes never enter JS except the first chunk for the file-type check). CPU from `wrangler tail`, deployed throwaway Worker `reel-upload-spike` (deleted after):
+  - 19.3 MB MP3, first-bytes check + stream: **4 ms CPU**, 6.9 s wall.
+  - 19.3 MB MP3, plain pipe: **2 ms CPU**, 6.5 s wall.
+  - 1.3 MB MP3, check + stream + one `generateContent` (Flash Lite) + file delete: **3 ms CPU**, 7.1 s wall.
+- Uploaded files are `ACTIVE` at once for audio (no processing wait); `DELETE /v1beta/files/<name>` returns 200. A non-media file is refused (415) before any call to Google.
+- From the PC (Bangladesh), sending 19.3 MB to the Worker took about 8 s end to end.
+- Side finding: on the same clip, one deployed run returned an English sound description before the Bangla text ("Espresso machine steaming…"). The prompt must ask for Bengali script and the Bengali-script check (T31) is needed.
+
 ## Worker CPU and D1 writes, measured live (10 Nov 2026, `wrangler tail`, add-reel endpoint)
 - CPU per request: health 2 ms; auth failures 0 ms; list 1 ms; add YouTube 2 ms; add Instagram 1 ms; **add Facebook (fetch + parse page) 2 ms**; duplicate 0 ms. Max seen **2 ms of the 10 ms limit**. Wall time 0.2 to 1.2 s (waiting on YouTube/Facebook doesn't count as CPU).
 - **D1 rows written per add-reel: 7** (reel row + its indexes + FTS trigram row). 100,000/day allows about 14,000 adds/day.
