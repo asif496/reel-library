@@ -40,6 +40,7 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `apps/worker/src/auth.ts` | Token check, cookie, CSRF header, failed-login limit | Anything else |
 | `apps/worker/src/library.ts` | Library routes: list, detail, PATCH, trash/restore, search, tags, purge | Network calls to platforms |
 | `apps/worker/src/reels.ts` | Add one reel (`addReel`: normalize, resolve, duplicate check, metadata, insert) and bulk import (D1 batch statements) | HTTP response shaping beyond the route |
+| `apps/worker/src/collections.ts` | Collection routes (T24): list, create, open, rename, delete, add/remove a reel | Reel edits (those stay in `library.ts`) |
 | `apps/worker/src/meta.ts` | Short-link resolving; `ADAPTERS` table, one per platform with its `allowed` fields list (enforced by `pickAllowed`); `metaCost` (subrequests per link) | DB access |
 | `apps/worker/src/ai/` (F4/F5) | `quota.ts` (built T21: `QUOTAS` table, `spendQuota`, `quotaStatus`, `GET /v1/quota`); later provider clients and prompt builders | Notes or tags (prompt builders take an allowlisted input type only) |
 | `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
@@ -96,6 +97,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
 - 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
+- 2026-11-18: Deleting a collection is a hard delete (links cascade, reels stay); no Trash for collections because they hold only a name (T24).
 - 2026-11-18: Platform metadata as one adapter table with an allowed-fields list enforced in code (`meta.ts`), and add-reel logic in `reels.ts`, so a platform rule lives in one place (T25).
 - 2026-11-18: Quota guard limits = 95% of each free limit, and each service counts on its own day (Gemini midnight Pacific, others UTC), because Gemini counts per Google project (spikes and AI Studio share it) and resets at Pacific midnight (T21).
 - 2026-11-18: API security headers via Hono's built-in `secureHeaders` (part of `hono`, no new package) (T20).

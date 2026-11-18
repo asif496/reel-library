@@ -379,3 +379,21 @@ a.reel:active {
 .organize {
   margin: 16px 0;
 }
+
+/* ---- Collection chips on the reel detail screen (US-6) ----------------------------------------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 0;
+}
+.chip a {
+  color: var(--text);
+}
+.chip-x {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--text-muted);
+}

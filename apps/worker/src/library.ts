@@ -6,21 +6,21 @@ import type { Env } from "./env";
 export const library = new Hono<Env>();
 
 export const TRASH_DAYS = 30;
-const LIST_COLS =
+export const LIST_COLS =
   "r.id, r.url, r.canonical_url, r.platform, r.platform_id, r.title, r.author, r.thumbnail_url, r.status, r.source, r.rating, r.review_status, r.created_at, r.updated_at";
-const TAGS_SUB =
+export const TAGS_SUB =
   "(SELECT group_concat(t.name, '\u001f') FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reel_id = r.id) AS tags";
 const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook", "other"];
 export const REVIEW_STATUSES = ["to_review", "reviewed", "verified"] as const;
 
-type Row = Record<string, unknown> & { tags?: string | null };
+export type Row = Record<string, unknown> & { tags?: string | null };
 type Reel = Record<string, unknown> & {
   title?: string | null;
   author?: string | null;
   deleted_at?: number | null;
   tags: string[];
 };
-const withTags = (r: Row): Reel => ({
+export const withTags = (r: Row): Reel => ({
   ...r,
   tags: r.tags
     ? String(r.tags)
@@ -86,14 +86,26 @@ library.get("/reels", async (c) => {
 
 // ---- Detail -------------------------------------------------------------------------------------
 
-async function detail(db: D1Database, id: string): Promise<(Reel & { notes: string }) | null> {
-  const [reel, notes] = await db.batch([
+type Detail = Reel & { notes: string; collections: { id: string; name: string }[] };
+
+async function detail(db: D1Database, id: string): Promise<Detail | null> {
+  const [reel, notes, cols] = await db.batch([
     db.prepare(`SELECT ${LIST_COLS}, r.deleted_at, ${TAGS_SUB} FROM reels r WHERE r.id = ?`).bind(id),
     db.prepare("SELECT body FROM notes WHERE reel_id = ? ORDER BY created_at LIMIT 1").bind(id),
+    db
+      .prepare(
+        `SELECT col.id, col.name FROM collection_reels cr JOIN collections col ON col.id = cr.collection_id
+         WHERE cr.reel_id = ? ORDER BY col.name COLLATE NOCASE`,
+      )
+      .bind(id),
   ]);
   const r = reel.results[0] as Row | undefined;
   if (!r) return null;
-  return { ...withTags(r), notes: (notes.results[0] as { body?: string } | undefined)?.body ?? "" };
+  return {
+    ...withTags(r),
+    notes: (notes.results[0] as { body?: string } | undefined)?.body ?? "",
+    collections: cols.results as { id: string; name: string }[],
+  };
 }
 
 library.get("/reels/:id", async (c) => {

@@ -604,3 +604,85 @@ describe("rating + review status (T23)", () => {
     expect(await ids("min_rating=9")).toEqual(["t23-c", "t23-d", "t23-e"]); // out-of-range filter ignored
   });
 });
+
+describe("collections (T24)", () => {
+  const W = { "x-reel": "1" };
+  const make = async (name: string) => (await call("POST", "/v1/collections", { name }, W)).json.id as string;
+
+  it("US-6: every collection route needs the token", async () => {
+    const none = { authorization: "" };
+    for (const [m, p] of [
+      ["GET", "/v1/collections"],
+      ["POST", "/v1/collections"],
+      ["GET", "/v1/collections/x"],
+      ["PATCH", "/v1/collections/x"],
+      ["DELETE", "/v1/collections/x"],
+      ["PUT", "/v1/collections/x/reels/y"],
+      ["DELETE", "/v1/collections/x/reels/y"],
+    ])
+      expect((await call(m, p, m === "GET" ? undefined : {}, none)).status, `${m} ${p}`).toBe(401);
+  });
+
+  it("US-6: create, rename and delete a collection; names are checked", async () => {
+    const r = await call("POST", "/v1/collections", { name: "  Cooking   ideas " }, W);
+    expect(r.status).toBe(201);
+    expect(r.json.name).toBe("Cooking ideas");
+    expect((await call("POST", "/v1/collections", { name: "cooking IDEAS" }, W)).status).toBe(409);
+    expect((await call("POST", "/v1/collections", { name: "" }, W)).status).toBe(400);
+    expect((await call("POST", "/v1/collections", { name: "x".repeat(61) }, W)).status).toBe(400);
+    expect((await call("PATCH", `/v1/collections/${r.json.id}`, { name: "Recipes" }, W)).status).toBe(200);
+    const list = await call("GET", "/v1/collections");
+    expect(list.json.collections.find((c: { id: string }) => c.id === r.json.id)).toMatchObject({
+      name: "Recipes",
+      count: 0,
+    });
+    expect((await call("PATCH", "/v1/collections/nope", { name: "Zzz" }, W)).status).toBe(404);
+    expect((await call("DELETE", `/v1/collections/${r.json.id}`, undefined, W)).status).toBe(200);
+    expect((await call("GET", `/v1/collections/${r.json.id}`)).status).toBe(404);
+  });
+
+  it("US-6: one reel in many collections; add, remove, open; Trash is left out", async () => {
+    await seedReel("t24-a");
+    await seedReel("t24-b");
+    const c1 = await make("T24 one");
+    const c2 = await make("T24 two");
+    expect((await call("PUT", `/v1/collections/${c1}/reels/t24-a`, undefined, W)).json).toEqual({
+      ok: true,
+      added: true,
+    });
+    expect((await call("PUT", `/v1/collections/${c1}/reels/t24-a`, undefined, W)).json).toEqual({
+      ok: true,
+      added: false,
+    });
+    await call("PUT", `/v1/collections/${c2}/reels/t24-a`, undefined, W);
+    await call("PUT", `/v1/collections/${c1}/reels/t24-b`, undefined, W);
+    expect((await call("PUT", `/v1/collections/${c1}/reels/missing`, undefined, W)).status).toBe(404);
+    expect((await call("PUT", `/v1/collections/nope/reels/t24-a`, undefined, W)).status).toBe(404);
+
+    const detail = await call("GET", "/v1/reels/t24-a");
+    expect(detail.json.collections.map((c: { name: string }) => c.name)).toEqual(["T24 one", "T24 two"]);
+    const open = await call("GET", `/v1/collections/${c1}`);
+    expect(open.json.reels.map((r: { id: string }) => r.id).sort()).toEqual(["t24-a", "t24-b"]);
+
+    await call("DELETE", "/v1/reels/t24-b", undefined, W); // to Trash
+    expect((await call("GET", `/v1/collections/${c1}`)).json.reels.map((r: { id: string }) => r.id)).toEqual(["t24-a"]);
+    expect((await call("PUT", `/v1/collections/${c2}/reels/t24-b`, undefined, W)).status).toBe(404);
+
+    expect((await call("DELETE", `/v1/collections/${c1}/reels/t24-a`, undefined, W)).status).toBe(200);
+    expect((await call("DELETE", `/v1/collections/${c1}/reels/t24-a`, undefined, W)).status).toBe(404);
+    expect((await call("GET", "/v1/reels/t24-a")).json.collections.map((c: { name: string }) => c.name)).toEqual([
+      "T24 two",
+    ]);
+  });
+
+  it("US-6: deleting a collection never deletes its reels", async () => {
+    await seedReel("t24-c");
+    const c3 = await make("T24 three");
+    await call("PUT", `/v1/collections/${c3}/reels/t24-c`, undefined, W);
+    expect((await call("DELETE", `/v1/collections/${c3}`, undefined, W)).status).toBe(200);
+    const r = await call("GET", "/v1/reels/t24-c");
+    expect(r.status).toBe(200);
+    expect(r.json.deleted_at).toBeNull();
+    expect(r.json.collections).toEqual([]);
+  });
+});

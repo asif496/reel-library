@@ -31,7 +31,7 @@ Non-goals (v1):
 |---|---|---|---|
 | F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built except share sheet |
 | F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except transcript search (F4) |
-| F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built except collections |
+| F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built |
 | F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | not started |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
 | F6 | Export JSON + CSV and a local backup script | P1 | not started |
@@ -76,8 +76,8 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] I can give a reel 0-5 stars and a review status (to review / reviewed / verified), and filter the list by both.
 
 **US-6 (F3):** As the owner, I want collections so that one reel can sit in several groups.
-- [ ] I can create, rename and delete a collection; deleting a collection never deletes its reels.
-- [ ] I can add a reel to many collections, remove it, and open a collection to see its reels.
+- [x] I can create, rename and delete a collection; deleting a collection never deletes its reels.
+- [x] I can add a reel to many collections, remove it, and open a collection to see its reels.
 
 **US-7 (F3):** As the owner, I want deleted reels to stay in Trash for 30 days so that I can undo mistakes.
 - [x] Delete moves a reel to Trash; Restore brings it back with tags and notes.

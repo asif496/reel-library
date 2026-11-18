@@ -42,6 +42,7 @@ function usable(res) {
     $("listView").hidden = true;
     $("detailView").hidden = true;
     $("quotaView").hidden = true;
+    $("collectionsView").hidden = true;
     return false;
   }
   if (res.status === 429) {
@@ -298,6 +299,7 @@ function renderDetail(r) {
     r.notes
       ? el("p", { className: "notes", textContent: r.notes })
       : el("p", { className: "notes meta", textContent: "No private notes." }),
+    ...(r.deleted_at ? [] : [reelCollections(r)]),
   );
 
   const bar = el("div", { className: "row" });
@@ -419,21 +421,224 @@ async function showQuota() {
   );
 }
 
+// ---- Collections (US-6) -------------------------------------------------------------------------
+
+const colPath = (id, reelId) =>
+  "/v1/collections/" + encodeURIComponent(id) + (reelId ? "/reels/" + encodeURIComponent(reelId) : "");
+const COLLECTION_ERRORS = {
+  invalid_name: "Give the collection a name of 1 to 60 characters.",
+  duplicate_name: "A collection with that name already exists.",
+};
+const plural = (n, one) => n + " " + one + (n === 1 ? "" : "s");
+const emptyLi = (text) => el("li", { className: "empty", textContent: text });
+
+/** Send a name to the API; shows the friendly error, returns the JSON on success. */
+async function sendName(path, method, name) {
+  const r = await api(path, { method, body: JSON.stringify({ name }) });
+  if (r.status !== 400 && r.status !== 409 && !usable(r)) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    say(COLLECTION_ERRORS[j.error] || "Could not save the collection.", "error");
+    return null;
+  }
+  return j;
+}
+
+async function showCollections() {
+  const box = $("collectionsView");
+  box.replaceChildren(el("p", { className: "meta", textContent: "Loading…" }));
+  const res = await api("/v1/collections");
+  if (!usable(res)) return;
+  const { collections } = await res.json();
+  const name = el("input", { maxLength: 60, required: true });
+  const create = el("button", { className: "primary", textContent: "Create collection" });
+  const form = el(
+    "form",
+    { className: "add" },
+    el("label", { className: "field grow" }, el("span", { className: "label", textContent: "New collection" }), name),
+    create,
+  );
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    busy(create, "Creating…", async () => {
+      const j = await sendName("/v1/collections", "POST", name.value);
+      if (!j) return;
+      say("Created “" + j.name + "”.", "success");
+      showCollections();
+    });
+  };
+  const items = collections.map((c) =>
+    el(
+      "li",
+      {},
+      el(
+        "a",
+        { className: "reel", href: "#/collection/" + encodeURIComponent(c.id) },
+        el("span", { className: "reel-title", textContent: c.name }),
+        el("div", { className: "meta", textContent: plural(c.count, "reel") }),
+      ),
+    ),
+  );
+  box.replaceChildren(
+    form,
+    el("ul", { className: "list" }, ...(items.length ? items : [emptyLi("No collections yet. Create one above.")])),
+  );
+}
+
+function renameForm(id, current) {
+  const input = el("input", { value: current, maxLength: 60, required: true });
+  const save = el("button", { className: "primary", textContent: "Save name" });
+  const cancel = el("button", { className: "plain", type: "button", textContent: "Cancel" });
+  cancel.onclick = () => showCollection(id);
+  const f = el(
+    "form",
+    { className: "stack" },
+    field("Collection name", input),
+    el("div", { className: "row" }, save, cancel),
+  );
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    busy(save, "Saving…", async () => {
+      if (!(await sendName(colPath(id), "PATCH", input.value))) return;
+      say("Renamed.", "success");
+      showCollection(id);
+    });
+  };
+  return f;
+}
+
+async function showCollection(id) {
+  const box = $("collectionsView");
+  box.replaceChildren(el("p", { className: "meta", textContent: "Loading…" }));
+  const res = await api(colPath(id));
+  if (!usable(res)) return;
+  const back = el("a", { className: "back", href: "#/collections", textContent: "← All collections" });
+  if (res.status === 404)
+    return box.replaceChildren(back, el("p", { className: "empty", textContent: "This collection no longer exists." }));
+  const col = await res.json();
+
+  const rename = el("button", { className: "plain", type: "button", textContent: "Rename" });
+  const del = el("button", { className: "danger", type: "button", textContent: "Delete collection" });
+  const bar = el("div", { className: "row" }, rename, del);
+  rename.onclick = () => {
+    const f = renameForm(id, col.name);
+    bar.replaceWith(f);
+    f.querySelector("input").focus();
+  };
+  // Two taps instead of a browser dialog: the first asks, the second deletes.
+  del.onclick = () => {
+    if (del.dataset.armed !== "1") {
+      del.dataset.armed = "1";
+      del.textContent = "Yes, delete “" + col.name + "” (reels stay)";
+      return;
+    }
+    busy(del, "Deleting…", async () => {
+      const r = await api(colPath(id), { method: "DELETE" });
+      if (!usable(r)) return;
+      say("Collection deleted. Its reels are still in the library.", "success");
+      keepMsg = true;
+      location.hash = "#/collections";
+    });
+  };
+
+  const items = col.reels.map((r) => {
+    const li = row(r);
+    const remove = el("button", { className: "plain", type: "button", textContent: "Remove from collection" });
+    remove.onclick = () =>
+      busy(remove, "Removing…", async () => {
+        const x = await api(colPath(id, r.id), { method: "DELETE" });
+        if (!usable(x)) return;
+        li.remove();
+        say("Removed from “" + col.name + "”. The reel is still in the library.", "success");
+      });
+    li.append(el("div", { className: "row" }, remove));
+    return li;
+  });
+  box.replaceChildren(
+    back,
+    el("h2", { textContent: col.name }),
+    el("div", { className: "meta", textContent: plural(col.reels.length, "reel") }),
+    bar,
+    el(
+      "ul",
+      { className: "list" },
+      ...(items.length ? items : [emptyLi("No reels here yet. Open a reel and add it to this collection.")]),
+    ),
+  );
+}
+
+/** "Collections" block on the reel detail screen: chips (open / remove) and an "add" select. */
+function reelCollections(r) {
+  const mine = r.collections || [];
+  const chips = el("div", { className: "tags" });
+  for (const c of mine) {
+    const x = el("button", {
+      type: "button",
+      className: "chip-x",
+      textContent: "×",
+      ariaLabel: "Remove from " + c.name,
+    });
+    x.onclick = async () => {
+      const res = await api(colPath(c.id, r.id), { method: "DELETE" });
+      if (!usable(res)) return;
+      say("Removed from “" + c.name + "”.", "success");
+      showDetail(r.id);
+    };
+    const link = el("a", { href: "#/collection/" + encodeURIComponent(c.id), textContent: c.name });
+    chips.append(el("span", { className: "tag chip" }, link, x));
+  }
+  const pick = el("select", { disabled: true }, el("option", { value: "", textContent: "Loading collections…" }));
+  pick.onchange = async () => {
+    if (!pick.value) return;
+    const name = pick.selectedOptions[0].textContent;
+    pick.disabled = true;
+    const res = await api(colPath(pick.value, r.id), { method: "PUT" });
+    if (!usable(res)) return;
+    say("Added to “" + name + "”.", "success");
+    showDetail(r.id);
+  };
+  api("/v1/collections").then(async (res) => {
+    if (!res.ok) return;
+    const inIt = new Set(mine.map((c) => c.id));
+    const others = (await res.json()).collections.filter((c) => !inIt.has(c.id));
+    const first = others.length ? "Add to a collection…" : "No other collections (create one in Collections)";
+    pick.replaceChildren(
+      el("option", { value: "", textContent: first }),
+      ...others.map((c) => el("option", { value: c.id, textContent: c.name })),
+    );
+    pick.disabled = !others.length;
+  });
+  const current = mine.length ? chips : el("span", { className: "meta", textContent: "Not in any collection." });
+  return el(
+    "div",
+    { className: "stack organize" },
+    el("div", { className: "field" }, el("span", { className: "label", textContent: "Collections" }), current),
+    field("Add to collection", pick),
+  );
+}
+
 // ---- Router and forms ----------------------------------------------------------------------------
+
+const VIEWS = { "#/trash": "trash", "#/quota": "quota", "#/collections": "collections" };
 
 function route() {
   const h = location.hash;
   const detail = /^#\/reel\/(.+)$/.exec(h);
-  const view = detail ? "detail" : h === "#/trash" ? "trash" : h === "#/quota" ? "quota" : "library";
+  const col = /^#\/collection\/(.+)$/.exec(h);
+  const view = detail ? "detail" : col ? "collection" : VIEWS[h] || "library";
   const setTab = (a, on) => (on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   setTab($("tabLib"), view === "library");
   setTab($("tabTrash"), view === "trash");
+  setTab($("tabCols"), view === "collections" || view === "collection");
   setTab($("tabQuota"), view === "quota");
-  $("listView").hidden = view === "detail" || view === "quota";
+  $("listView").hidden = view !== "library" && view !== "trash";
   $("detailView").hidden = view !== "detail";
   $("quotaView").hidden = view !== "quota";
+  $("collectionsView").hidden = view !== "collections" && view !== "collection";
   $("find").hidden = view === "trash";
   if (detail) return showDetail(decodeURIComponent(detail[1]));
+  if (col) return showCollection(decodeURIComponent(col[1]));
+  if (view === "collections") return showCollections();
   if (view === "quota") return showQuota();
   return loadList(view);
 }

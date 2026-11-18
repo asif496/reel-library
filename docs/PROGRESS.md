@@ -134,6 +134,8 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T23 stars + review status** built (not deployed): list/detail/search return `rating` and `review_status`; `PATCH` accepts `rating` (integer 0-5) and `review_status` (to_review/reviewed/verified/null), else 400; list filters `min_rating=1..5`, `review_status=...|none`. Page: stars + status badge on rows, 5 star buttons (click again = 0, arrow keys) and a status select on the detail screen (save at once), Rating and Status filters. 3 new US-5 tests; `npm test` 103 pass.
 
+- **T24 collections** built (not deployed): `apps/worker/src/collections.ts` (`GET/POST /v1/collections`, `GET/PATCH/DELETE /v1/collections/:id`, `PUT/DELETE /v1/collections/:id/reels/:reelId`; names 1-60 chars, unique ignoring case -> 409); reel detail returns `collections`. Page: Collections tab (create, open, rename, delete with two taps), "Remove from collection" per reel, and on the reel screen chips with × plus an "Add to collection" select. 4 new US-6 tests incl. token on every route; `npm test` 107 pass. Local Chrome pass for T22-T24 (untitled filter + auto pill, 4 stars + Reviewed, min-rating filter, create/add/open/delete collection): all OK, no errors or CSP blocks; test data cleared.
+
 ## Start here next session (Day 6)
 1. Owner checks the new page on the phone (list, reel screen, edit); fix what feels wrong.
 2. T20 security headers (`apps/web/public/_headers`).

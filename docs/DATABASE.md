@@ -31,7 +31,7 @@ reel 1--* jobs                  tombstones (purged reels), quota_ledger, provide
 
 **notes**: `reel_id` FK CASCADE, `body` max 10,000 chars. One note per reel (PATCH replaces it). Private: never sent outside the Worker.
 
-**collections** / **collection_reels**: name UNIQUE NOCASE; join PK (`collection_id`, `reel_id`), both CASCADE; `position` for order. Deleting a collection never deletes reels.
+**collections** / **collection_reels**: name UNIQUE NOCASE, 1-60 chars; join PK (`collection_id`, `reel_id`), both CASCADE; `position` = order added. Deleting a collection is a hard delete of the collection and its links only (no Trash: it holds just a name); it never deletes reels. `collections.deleted_at` is unused (decided 2026-11-18, T24). Reels in Trash are hidden from a collection and cannot be added.
 
 **analysis_runs**: one row per provider call: `kind` transcribe/extract_claims/verify, `provider`, `model`, `prompt_version`, `input_hash`, `status`, tokens/units used.
 
