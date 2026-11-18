@@ -11,7 +11,11 @@ export default defineConfig(async () => {
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
           // Test-only values; the real token is a Cloudflare secret / .dev.vars.
-          bindings: { OWNER_TOKEN: "test-owner-token-0123456789abcdef0123456789", TEST_MIGRATIONS: migrations },
+          bindings: {
+            OWNER_TOKEN: "test-owner-token-0123456789abcdef0123456789",
+            GEMINI_API_KEY: "test-gemini-key-not-real",
+            TEST_MIGRATIONS: migrations,
+          },
         },
       }),
     ],

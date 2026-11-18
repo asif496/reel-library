@@ -1,7 +1,7 @@
 // Worker integration tests: real Workers runtime + local D1 (migrations applied in setup.ts).
 // Outbound fetch (YouTube oEmbed, Facebook pages, short-link redirects) is stubbed: no network.
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { purgeTrash, searchPlan, cleanTags } from "../src/library";
 import { FAIL_LIMIT } from "../src/auth";
@@ -840,5 +840,181 @@ describe("AI provider layer (T30)", () => {
     expect(r).toEqual({ text: "কথা", lowConfidence: true });
     expect(ai.run).toHaveBeenCalledWith("@cf/openai/whisper-large-v3-turbo", { audio: "AQID", language: "bn" });
     expect(estimateNeurons(1024 * 1024)).toBe(Math.ceil(4 * 46.63));
+  });
+});
+
+describe("Explain upload (T31)", () => {
+  const MP3 = new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]); // "ID3" header
+  const W = { "x-reel": "1" };
+
+  /** POST a file to the explain route; `extraEnv` can add a fake AI binding. */
+  async function upload(reelId: string, bytes: Uint8Array, type = "audio/mpeg", extraEnv: object = {}, headers = {}) {
+    const req = new Request(`https://reel.test/v1/reels/${reelId}/explain`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${TOKEN}`,
+        "content-type": type,
+        "content-length": String(bytes.length),
+        "cf-connecting-ip": ip,
+        ...headers,
+      },
+      body: bytes,
+    });
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(req, { ...env, ...extraEnv }, ctx);
+    await waitOnExecutionContext(ctx);
+    return { status: res.status, json: (await res.json().catch(() => null)) as any };
+  }
+
+  /** Fake Gemini: each generateContent answer comes from `answers` in order. Records what was called. */
+  function fakeGemini(answers: string[]) {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (init?.body instanceof ReadableStream) await new Response(init.body).arrayBuffer();
+      if (url.endsWith("/upload/v1beta/files")) {
+        calls.push("start");
+        return new Response("{}", { headers: { "x-goog-upload-url": GEMINI_HOST + "/upload/session/s1" } });
+      }
+      if (url.includes("/upload/session/")) {
+        calls.push("upload");
+        return Response.json({
+          file: { name: "files/x1", uri: GEMINI_HOST + "/v1beta/files/x1", mimeType: "audio/mpeg" },
+        });
+      }
+      if (url.includes(":generateContent")) {
+        calls.push("generate");
+        const text = answers.shift() ?? "";
+        return Response.json({
+          candidates: [{ content: { parts: [{ text }] } }],
+          usageMetadata: { promptTokenCount: 10 },
+        });
+      }
+      if (init?.method === "DELETE") {
+        calls.push("delete");
+        return new Response("{}");
+      }
+      return new Response("unexpected", { status: 500 });
+    });
+    return calls;
+  }
+
+  const geminiUsed = () =>
+    env.DB.prepare("SELECT coalesce(sum(used), 0) AS n FROM quota_ledger WHERE provider = 'gemini_flash_lite'")
+      .first<{ n: number }>()
+      .then((r) => r!.n);
+
+  afterAll(async () => {
+    await env.DB.prepare("DELETE FROM quota_ledger WHERE provider IN ('gemini_flash_lite', 'workers_ai')").run();
+  });
+
+  it("US-8 + US-4: a Bangla transcript is saved with timestamps, the Gemini file is deleted, and search finds a spoken word", async () => {
+    await seedReel("t31-a", { title: "T31 reel" });
+    await call("PATCH", "/v1/reels/t31-a", { notes: "" }, W); // creates the search row
+    const calls = fakeGemini(["LANG: bn\n[00:00] আজ আমরা ভাত রান্না শিখব\n[00:05] প্রথমে চাল ধুয়ে নিন"]);
+    const r = await upload("t31-a", MP3);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ source: "gemini", language: "bn", low_confidence: false });
+    expect(r.json.segments).toEqual([
+      { seq: 0, start_ms: 0, end_ms: 5000, text: "আজ আমরা ভাত রান্না শিখব", lang: "bn" },
+      { seq: 1, start_ms: 5000, end_ms: null, text: "প্রথমে চাল ধুয়ে নিন", lang: "bn" },
+    ]);
+    expect(calls).toEqual(["start", "upload", "generate", "delete"]);
+    const saved = (await call("GET", "/v1/reels/t31-a/transcript")).json;
+    expect(saved.segments.length).toBe(2);
+    expect(saved.low_confidence).toBe(false);
+    const found = (await call("GET", "/v1/search?q=" + encodeURIComponent("চাল ধুয়ে"))).json.reels;
+    expect(found.map((x: { id: string }) => x.id)).toContain("t31-a");
+    const reel = (await call("GET", "/v1/reels/t31-a")).json;
+    expect(reel.status).toBe("transcribed");
+  });
+
+  it("US-8: a Bangla transcript in Latin letters is retried once on the same file", async () => {
+    await seedReel("t31-b");
+    const before = await geminiUsed();
+    const calls = fakeGemini([
+      "LANG: bn\n[00:00] aj amra bhat ranna shikhbo",
+      "LANG: bn\n[00:00] আজ আমরা ভাত রান্না শিখব",
+    ]);
+    const r = await upload("t31-b", MP3);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ source: "gemini", low_confidence: false });
+    expect(r.json.segments[0].text).toBe("আজ আমরা ভাত রান্না শিখব");
+    expect(calls).toEqual(["start", "upload", "generate", "generate", "delete"]); // no second upload
+    expect((await geminiUsed()) - before).toBe(2);
+  });
+
+  it("US-8: still not Bengali on a small file -> Workers AI backup, marked low confidence", async () => {
+    await seedReel("t31-c");
+    fakeGemini(["LANG: bn\n[00:00] aj amra", "LANG: bn\n[00:00] still latin"]);
+    const ai = { run: vi.fn(async () => ({ text: "আজ আমরা", segments: [{ start: 0, end: 2.5, text: "আজ আমরা" }] })) };
+    const r = await upload("t31-c", MP3, "audio/mpeg", { AI: ai });
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ source: "workers_ai", low_confidence: true, reason: "backup_engine" });
+    expect(r.json.segments[0]).toMatchObject({ start_ms: 0, end_ms: 2500, text: "আজ আমরা" });
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect((await call("GET", "/v1/reels/t31-c/transcript")).json.low_confidence).toBe(true);
+  });
+
+  it("an English reel (LANG: en) is accepted without a retry or low confidence", async () => {
+    await seedReel("t31-d");
+    const calls = fakeGemini(["LANG: en\n[00:00] Today we learn to cook rice"]);
+    const r = await upload("t31-d", MP3);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ language: "en", low_confidence: false });
+    expect(r.json.segments[0].lang).toBe("en");
+    expect(calls.filter((x) => x === "generate").length).toBe(1);
+  });
+
+  it("refuses before any outside call: no token, unknown/trashed reel, too big, wrong type, not media", async () => {
+    await seedReel("t31-e");
+    await call("DELETE", "/v1/reels/t31-e", undefined, W);
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((await upload("t31-x-missing", MP3)).status).toBe(404);
+    expect((await upload("t31-e", MP3)).status).toBe(404); // in Trash
+    await seedReel("t31-f");
+    expect((await upload("t31-f", MP3, "audio/mpeg", {}, { authorization: "" })).status).toBe(401);
+    expect(
+      (await upload("t31-f", MP3, "audio/mpeg", {}, { "content-length": String(20 * 1024 * 1024 + 1) })).json,
+    ).toMatchObject({
+      error: "too_big",
+    });
+    expect((await upload("t31-f", MP3, "image/png")).status).toBe(415);
+    const notMedia = new TextEncoder().encode("<html>definitely not audio</html>");
+    expect((await upload("t31-f", notMedia)).json).toEqual({ error: "not_media" });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("US-9: at the Gemini limit, nothing is sent and the answer says when it resets", async () => {
+    await seedReel("t31-g");
+    const today = periodKey(QUOTAS[0], Math.floor(Date.now() / 1000));
+    await env.DB.prepare(
+      "INSERT OR REPLACE INTO quota_ledger (provider, period, unit, used, limit_value) VALUES ('gemini_flash_lite', ?, 'requests', 475, 475)",
+    )
+      .bind(today)
+      .run();
+    const spy = vi.spyOn(globalThis, "fetch");
+    const r = await upload("t31-g", MP3);
+    expect(r.status).toBe(429);
+    expect(r.json).toMatchObject({ error: "quota", label: "Gemini Flash Lite" });
+    expect(r.json.resets_at).toBeGreaterThan(Date.now() / 1000);
+    expect(spy).not.toHaveBeenCalled();
+    await env.DB.prepare("DELETE FROM quota_ledger WHERE provider = 'gemini_flash_lite'").run();
+  });
+
+  it("no speech saves nothing; a new upload replaces the old transcript", async () => {
+    await seedReel("t31-h");
+    fakeGemini(["LANG: bn\n[00:00] প্রথম লেখা\n[00:03] দ্বিতীয় লেখা"]);
+    expect((await upload("t31-h", MP3)).status).toBe(201);
+    vi.restoreAllMocks();
+    fakeGemini(["LANG: bn\n[00:00] নতুন লেখা"]);
+    expect((await upload("t31-h", MP3)).json.segments.length).toBe(1);
+    expect(
+      (await call("GET", "/v1/reels/t31-h/transcript")).json.segments.map((s: { text: string }) => s.text),
+    ).toEqual(["নতুন লেখা"]);
+    vi.restoreAllMocks();
+    fakeGemini(["[no speech]"]);
+    expect((await upload("t31-h", MP3)).json).toMatchObject({ no_speech: true, segments: [] });
+    expect((await call("GET", "/v1/reels/t31-h/transcript")).json.segments.length).toBe(1); // kept the last real one
   });
 });

@@ -146,10 +146,12 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T30 AI provider layer** built (not deployed; nothing uses it until T31): `ai/runs.ts` `guardedCall` (quota first, `QuotaExceeded` = provider never called; `analysis_runs` row done/failed; no refund), `ai/input.ts` (`ExplainInput` = title + caption only; `transcribePrompt` asks for Bengali script, `[mm:ss]` lines, no sound descriptions), `ai/gemini.ts` (resumable upload via `FixedLengthStream`, generate with token counts, delete; key header only), `ai/workers-ai.ts` (turbo backup, 2 MB cap, neuron estimate, always low confidence). 6 new tests incl. the notes/tags allowlist; `npm test` 113 pass.
 
+- **T31 Explain upload** built (not deployed): `apps/worker/src/explain.ts` `POST /v1/reels/:id/explain` (raw file body; checks reel, 20 MB, type, first bytes before any call; Gemini upload + transcript in one `guardedCall`; prompt `transcribe-v2` with `LANG:` line; Bengali share < 0.5 on bn/mixed -> one retry on the same file; still bad on a file <= 2 MB -> Workers AI backup, low confidence; Gemini file always deleted; segments saved with one `json_each` insert, search row + `reels.status` updated; quota 429 with `resets_at`) and `GET /v1/reels/:id/transcript`. `ai/media.ts` holds the upload checks. `wrangler.jsonc` now has the `AI` binding (tests still offline). 7 new tests; `npm test` 120 pass.
+
 ## Start here next session (Day 6)
 1. Owner installs the app on the Android phone and shares one reel (US-2 phone check; tick US-2 in PRD when it works). Also confirm the TikTok reel plays and the phone layout feels right.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.
-3. T31 Explain upload route (`POST /v1/reels/:id/explain`): add the `AI` binding + `GEMINI_API_KEY` secret (owner OK), Bengali-script check with one retry, measure the Workers AI base64 cost live.
+3. T31 live: `wrangler secret put GEMINI_API_KEY` (owner OK) + deploy, then one real upload of a short clip; read CPU in `wrangler tail` (incl. a Workers AI backup run under 2 MB) and adjust the 2 MB cap. Then T32 (summary).
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 

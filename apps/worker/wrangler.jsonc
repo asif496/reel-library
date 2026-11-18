@@ -9,6 +9,8 @@
   ],
   // Daily 03:00 UTC: purge reels that have been in the trash for 30+ days (1 of 5 free Cron Triggers).
   "triggers": { "crons": ["0 3 * * *"] },
+  // Workers AI: backup transcriber for Explain (src/ai/workers-ai.ts). Free 10,000 neurons/day.
+  "ai": { "binding": "AI" },
   // Failed-auth counter per IP (src/auth.ts). Period must be 10 or 60 s.
   "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
 }

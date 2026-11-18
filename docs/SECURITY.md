@@ -41,7 +41,7 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 - SQL: `prepare(...).bind(...)` only. Never build SQL from user values.
 - Third-party and user text goes into the page with `textContent`, never `innerHTML`.
 - Share target (T27): a link shared while signed out is kept in the phone's `localStorage` (`reel-pending-share`, the reel URL only) until it is saved, then removed; the shared query is cleared from the address bar. The service worker never caches `/v1/*` responses, so no library data is stored in the browser.
-- Uploads (F4): allowed types `audio/mpeg, audio/mp4, audio/wav, audio/ogg, audio/webm, video/mp4, video/webm`; max 20 MB; checked on the server by size and by the file's first bytes, not the name; never written to D1 or disk.
+- Uploads (F4): allowed types `audio/mpeg, audio/mp4, audio/wav, audio/ogg, audio/webm, video/mp4, video/webm`; max 20 MB; checked on the server by size and by the file's first bytes, not the name; never written to D1 or disk. Built in T31 (`ai/media.ts`): all checks run before any outside call; the Gemini copy is deleted after use.
 - Outgoing fetches: only to platform hosts, oEmbed endpoints and the AI/search APIs in ARCHITECTURE.md; stored platform fields only from the `allowed` list of that platform's adapter in `meta.ts` (Facebook: title only, never the expiring `og:image`); 5 s timeout; honest user agent; read at most to `</head>` or 50K chars.
 
 ## AI-specific rules (F4, F9)

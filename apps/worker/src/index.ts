@@ -7,6 +7,7 @@ import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
 import { quota } from "./ai/quota";
 import { collections } from "./collections";
+import { explain } from "./explain";
 const app = new Hono<Env>();
 
 // Security headers on every Worker (API) response; the page files get theirs from apps/web/public/_headers (T20).
@@ -80,6 +81,7 @@ app.post("/v1/import", async (c) => {
 
 app.route("/v1", quota); // GET /v1/quota (read only)
 app.route("/v1", collections); // collections CRUD + add/remove reels (US-6)
+app.route("/v1", explain); // upload -> transcript (US-8)
 app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth: the /v1/* middleware above)
 
 export default {

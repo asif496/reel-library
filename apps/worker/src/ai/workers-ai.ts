@@ -35,16 +35,21 @@ export function checkBackupSize(bytes: number) {
   if (bytes > WORKERS_AI_MAX_BYTES) throw new TooBigForBackup(WORKERS_AI_MAX_BYTES);
 }
 
+type WhisperSegment = { start?: number; end?: number; text?: string };
+
 export async function workersAiTranscribe(
   ai: AiRunner,
   audio: Uint8Array,
-): Promise<{ text: string; lowConfidence: true }> {
+): Promise<{ text: string; lowConfidence: true; segments?: { start: number; end: number; text: string }[] }> {
   checkBackupSize(audio.length);
-  let out: { text?: string } | null;
+  let out: { text?: string; segments?: WhisperSegment[] } | null;
   try {
-    out = (await ai.run(WORKERS_AI_MODEL, { audio: toBase64(audio), language: "bn" })) as { text?: string } | null;
+    out = (await ai.run(WORKERS_AI_MODEL, { audio: toBase64(audio), language: "bn" })) as typeof out;
   } catch (e) {
     throw new ProviderError("workers_ai", 502, e instanceof Error ? e.message.slice(0, 100) : "");
   }
-  return { text: (out?.text ?? "").trim(), lowConfidence: true };
+  const segments = (out?.segments ?? [])
+    .filter((s) => typeof s.start === "number" && s.text?.trim())
+    .map((s) => ({ start: s.start!, end: s.end ?? s.start!, text: s.text!.trim() }));
+  return { text: (out?.text ?? "").trim(), lowConfidence: true, ...(segments.length ? { segments } : {}) };
 }

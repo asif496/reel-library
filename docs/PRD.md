@@ -64,7 +64,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] Given a word of 3+ characters in a title, note or tag, when I search, then matching reels are listed.
 - [x] Given a 2-letter Bangla word (e.g. "কর"), when I search, then only reels containing it match (no "করোনার" false match).
 - [x] I can filter by platform, tag and source and load 20 more at a time.
-- [ ] Given a reel with a transcript (F4), when I search a word said in it, then the reel is found.
+- [x] Given a reel with a transcript (F4), when I search a word said in it, then the reel is found.
 
 **US-4b (F2):** As the owner, I want untitled reels to be easy to spot and name so that no reel is a blank card.
 - [x] An "Untitled" filter lists only reels with no real title (82 on 18 Nov 2026: IG 67, FB 12, YT 2, TikTok 1).
@@ -84,8 +84,8 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] After 30 days in Trash a daily job removes the reel, its notes, tags and search entry, and keeps a tombstone so an import never brings it back.
 
 **US-8 (F4):** As the owner, I want to upload a reel's audio so that I get a Bangla transcript and summary.
-- [ ] Given an audio/video file I upload, when transcription finishes, then I see a transcript in Bengali script (English words in Latin letters) with timestamps, and the file is deleted from wherever it was processed.
-- [ ] Given the main transcriber returns mostly non-Bengali script, then it retries once; if the fallback engine is used, the transcript is marked "low confidence".
+- [x] Given an audio/video file I upload, when transcription finishes, then I see a transcript in Bengali script (English words in Latin letters) with timestamps, and the file is deleted from wherever it was processed. (API in T31; the screen is T33.)
+- [x] Given the main transcriber returns mostly non-Bengali script, then it retries once; if the fallback engine is used, the transcript is marked "low confidence". (English reels, `LANG: en`, are not retried.)
 - [ ] Given a transcript, the app writes a summary of 3-5 sentences in English first, then translates that summary to Bangla; I see both (English on top). I can edit the transcript.
 - [ ] Instead of a file, I can paste a caption or transcript and get the same summary.
 
