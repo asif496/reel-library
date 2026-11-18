@@ -65,6 +65,9 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 - User agent: a full browser UA gets **HTTP 400**; an honest app UA (`ReelLibrary/0.1 (personal bookmark tool)`) or `curl/8.0` gets 200 with og: tags. Do not impersonate Facebook's crawler.
 - **Works from the deployed Cloudflare Worker too** (10 Nov 2026): `/reel/`, `share/r` and `share/v` links all saved with the caption as title. Still best effort: if Facebook starts blocking, the manual title is the fallback.
 
+## Workers AI backup cap (T30, provisional)
+- `whisper-large-v3-turbo` takes base64 audio, so the Worker must encode the file (CPU cost grows with size). Cap set to **2 MB** until measured live in T31/T34. Quota spend is estimated as if the audio were 32 kbps (4 min per MB x 46.63 neurons/min = 187 neurons per MB), which over-counts on purpose.
+
 ## Upload streaming spike, measured live (18 Nov 2026, T29, `spikes/upload-worker/`, `spikes/upload-client.mjs`)
 - Question: can a Free-plan Worker take a ~20 MB upload and stream it to the Gemini Files API (resumable upload: `start`, then one `upload, finalize`) under the 10 ms CPU limit?
 - **Yes.** The body is piped through a `FixedLengthStream` (gives Google a Content-Length; bytes never enter JS except the first chunk for the file-type check). CPU from `wrangler tail`, deployed throwaway Worker `reel-upload-spike` (deleted after):

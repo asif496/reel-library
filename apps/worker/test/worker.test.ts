@@ -6,6 +6,16 @@ import worker from "../src/index";
 import { purgeTrash, searchPlan, cleanTags } from "../src/library";
 import { FAIL_LIMIT } from "../src/auth";
 import { fetchMeta, metaCost, pickAllowed } from "../src/meta";
+import { ProviderError, QuotaExceeded, guardedCall } from "../src/ai/runs";
+import { inputHash, toExplainInput, transcribePrompt } from "../src/ai/input";
+import { GEMINI_HOST, geminiDelete, geminiGenerate, geminiUpload } from "../src/ai/gemini";
+import {
+  TooBigForBackup,
+  WORKERS_AI_MAX_BYTES,
+  checkBackupSize,
+  estimateNeurons,
+  workersAiTranscribe,
+} from "../src/ai/workers-ai";
 import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
 import { QUOTAS, periodKey, quotaStatus, resetsAt, spendQuota, type QuotaDef } from "../src/ai/quota";
 
@@ -684,5 +694,151 @@ describe("collections (T24)", () => {
     expect(r.status).toBe(200);
     expect(r.json.deleted_at).toBeNull();
     expect(r.json.collections).toEqual([]);
+  });
+});
+
+describe("AI provider layer (T30)", () => {
+  const testQuota = (provider: string, limit: number): QuotaDef => ({
+    provider,
+    unit: "requests",
+    label: "Test " + provider,
+    limit,
+    tz: "UTC",
+  });
+  const opts = (reelId: string, quota: QuotaDef, units = 1) => ({
+    reelId,
+    kind: "transcribe" as const,
+    quota,
+    units,
+    provider: "gemini",
+    model: "test-model",
+    promptVersion: "transcribe-v1",
+    inputHash: "h",
+  });
+  const runs = (reelId: string) =>
+    env.DB.prepare("SELECT status, error, tokens_in, tokens_out, units_used FROM analysis_runs WHERE reel_id = ?")
+      .bind(reelId)
+      .all()
+      .then((r) => r.results);
+
+  it("US-9: at the limit the provider is never called and nothing is logged", async () => {
+    await seedReel("t30-a");
+    const q = testQuota("t30_limit", 1);
+    await guardedCall(env.DB, opts("t30-a", q), async () => ({ result: "first" }));
+    const fn = vi.fn(async () => ({ result: "second" }));
+    const err = await guardedCall(env.DB, opts("t30-a", q), fn).catch((e) => e);
+    expect(err).toBeInstanceOf(QuotaExceeded);
+    expect(err.resets_at).toBeGreaterThan(Date.now() / 1000);
+    expect(fn).not.toHaveBeenCalled();
+    expect((await runs("t30-a")).length).toBe(1); // only the first, successful call
+  });
+
+  it("a successful call is logged as done with tokens, and spends quota", async () => {
+    await seedReel("t30-b");
+    const q = testQuota("t30_ok", 10);
+    const r = await guardedCall(env.DB, opts("t30-b", q, 3), async () => ({
+      result: 42,
+      tokensIn: 100,
+      tokensOut: 20,
+    }));
+    expect(r.result).toBe(42);
+    expect(await runs("t30-b")).toEqual([
+      { status: "done", error: null, tokens_in: 100, tokens_out: 20, units_used: 3 },
+    ]);
+    const used = await env.DB.prepare("SELECT used FROM quota_ledger WHERE provider = 't30_ok'").first();
+    expect(used).toEqual({ used: 3 });
+  });
+
+  it("a provider error is logged as failed, quota stays spent, and the error is passed on", async () => {
+    await seedReel("t30-c");
+    const q = testQuota("t30_fail", 10);
+    const err = await guardedCall(env.DB, opts("t30-c", q), async () => {
+      throw new ProviderError("gemini", 429, "RESOURCE_EXHAUSTED");
+    }).catch((e) => e);
+    expect(err).toBeInstanceOf(ProviderError);
+    const [row] = await runs("t30-c");
+    expect(row).toMatchObject({ status: "failed", error: "ProviderError: gemini 429 RESOURCE_EXHAUSTED" });
+    expect(await env.DB.prepare("SELECT used FROM quota_ledger WHERE provider = 't30_fail'").first()).toEqual({
+      used: 1,
+    });
+  });
+
+  it("AI input allowlist: notes and tags never reach a prompt", async () => {
+    await seedReel("t30-d", { title: "Rice recipe" });
+    await call(
+      "PATCH",
+      "/v1/reels/t30-d",
+      { notes: "SECRET-NOTE private", tags: ["secret-tag"], rating: 5 },
+      { "x-reel": "1" },
+    );
+    const detail = (await call("GET", "/v1/reels/t30-d")).json;
+    expect(detail.notes).toContain("SECRET-NOTE"); // the detail row does carry them...
+    const input = toExplainInput(detail);
+    expect(input).toEqual({ title: "Rice recipe", caption: null }); // ...the AI input does not
+    const prompt = transcribePrompt(input);
+    for (const secret of ["SECRET-NOTE", "secret-tag"]) {
+      expect(JSON.stringify(input)).not.toContain(secret);
+      expect(prompt).not.toContain(secret);
+    }
+    expect(prompt).toContain("Bengali script");
+    expect(await inputHash(input)).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("Gemini client: key only in a header, resumable upload, generate, delete, errors", async () => {
+    const seen: { url: string; key: string | null; cmd: string | null }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      const h = new Headers(init?.headers);
+      seen.push({ url, key: h.get("x-goog-api-key"), cmd: h.get("x-goog-upload-command") });
+      if (init?.body instanceof ReadableStream) await new Response(init.body).arrayBuffer(); // drain the stream
+      if (url.endsWith("/upload/v1beta/files"))
+        return new Response("{}", { headers: { "x-goog-upload-url": GEMINI_HOST + "/upload/session/abc" } });
+      if (url.includes("/upload/session/"))
+        return Response.json({
+          file: { name: "files/f1", uri: GEMINI_HOST + "/v1beta/files/f1", mimeType: "audio/mpeg" },
+        });
+      if (url.includes(":generateContent"))
+        return Response.json({
+          candidates: [{ content: { parts: [{ text: "[00:00] হ্যালো" }] } }],
+          usageMetadata: { promptTokenCount: 2100, candidatesTokenCount: 40 },
+        });
+      if (init?.method === "DELETE") return new Response("{}");
+      return new Response("nope", { status: 404 });
+    });
+    const bytes = new TextEncoder().encode("ID3-fake-audio-bytes");
+    const file = await geminiUpload("test-key", new Response(bytes).body!, bytes.length, "audio/mpeg");
+    expect(file.name).toBe("files/f1");
+    const g = await geminiGenerate("test-key", [{ text: "x" }]);
+    expect(g).toEqual({ text: "[00:00] হ্যালো", tokensIn: 2100, tokensOut: 40 });
+    expect(await geminiDelete("test-key", file.name)).toBe(true);
+
+    expect(seen.map((s) => s.cmd)).toEqual(["start", "upload, finalize", null, null]);
+    for (const s of seen) {
+      expect(s.url.startsWith(GEMINI_HOST)).toBe(true);
+      expect(s.url).not.toContain("test-key"); // never in a URL
+    }
+    expect(seen.filter((s) => s.key === "test-key").length).toBe(3); // start, generate, delete (upload URL is a session)
+
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ error: { status: "RESOURCE_EXHAUSTED" } }, { status: 429 }),
+    );
+    const err = await geminiGenerate("test-key", [{ text: "x" }]).catch((e) => e);
+    expect(err).toBeInstanceOf(ProviderError);
+    expect(err.message).toBe("gemini 429 RESOURCE_EXHAUSTED");
+  });
+
+  it("US-8: Workers AI backup refuses files over the cap and marks results low confidence", async () => {
+    const ai = { run: vi.fn(async () => ({ text: " কথা " })) };
+    expect(() => checkBackupSize(WORKERS_AI_MAX_BYTES + 1)).toThrow(TooBigForBackup);
+    await expect(workersAiTranscribe(ai, new Uint8Array(WORKERS_AI_MAX_BYTES + 1))).rejects.toBeInstanceOf(
+      TooBigForBackup,
+    );
+    expect(ai.run).not.toHaveBeenCalled();
+
+    const r = await workersAiTranscribe(ai, new Uint8Array([1, 2, 3]));
+    expect(r).toEqual({ text: "কথা", lowConfidence: true });
+    expect(ai.run).toHaveBeenCalledWith("@cf/openai/whisper-large-v3-turbo", { audio: "AQID", language: "bn" });
+    expect(estimateNeurons(1024 * 1024)).toBe(Math.ceil(4 * 46.63));
   });
 });

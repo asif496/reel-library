@@ -42,7 +42,7 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `apps/worker/src/reels.ts` | Add one reel (`addReel`: normalize, resolve, duplicate check, metadata, insert) and bulk import (D1 batch statements) | HTTP response shaping beyond the route |
 | `apps/worker/src/collections.ts` | Collection routes (T24): list, create, open, rename, delete, add/remove a reel | Reel edits (those stay in `library.ts`) |
 | `apps/worker/src/meta.ts` | Short-link resolving; `ADAPTERS` table, one per platform with its `allowed` fields list (enforced by `pickAllowed`); `metaCost` (subrequests per link) | DB access |
-| `apps/worker/src/ai/` (F4/F5) | `quota.ts` (built T21: `QUOTAS` table, `spendQuota`, `quotaStatus`, `GET /v1/quota`); later provider clients and prompt builders | Notes or tags (prompt builders take an allowlisted input type only) |
+| `apps/worker/src/ai/` (F4/F5) | `quota.ts` (T21: `QUOTAS`, `spendQuota`, `quotaStatus`, `GET /v1/quota`); `runs.ts` (T30: `guardedCall` = quota first, then `analysis_runs` log; the only way to call a provider); `input.ts` (`ExplainInput` allowlist + prompt builders); `gemini.ts` (upload/generate/delete); `workers-ai.ts` (backup transcriber, 2 MB cap) | Notes or tags (prompt builders take an allowlisted input type only) |
 | `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
 | `apps/worker/test/` | Worker tests in the Workers runtime with local D1 | Network calls to real services |
 | `apps/web/public/` | The page: `index.html`, `app.js`, `styles.css`; `manifest.webmanifest` (install + share target), `sw.js` (offline page files), `share.html` + `share.js` (Android share landing), `icon-192.png`/`icon-512.png` (made by `scripts/make-icons.mjs`), `styleguide.*`, `_headers` | Secrets, API keys, business rules that must be enforced (the server enforces) |
@@ -66,8 +66,8 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 ## Request flow: Explain (F4, planned)
 1. Reel detail page uploads one file (max 20 MB) to `POST /v1/reels/:id/explain` (or posts pasted text).
 2. Auth as above; the size and type are checked on the server.
-3. Quota guard: atomic `UPDATE quota_ledger ... WHERE used + 1 <= limit_value`; 0 rows changed -> 429 with the reset time, nothing sent.
-4. The Worker streams the file to the Gemini Files API (no base64 in the Worker, to stay under 10 ms CPU), then asks for a Bengali-script transcript with timestamps. If the output is mostly not Bengali script, retry once; then fall back to Workers AI turbo (flag low confidence).
+3. Every provider call goes through `guardedCall` (`ai/runs.ts`): atomic quota spend first (over the limit -> `QuotaExceeded` -> 429 with the reset time, nothing sent), then an `analysis_runs` row marked done or failed.
+4. The Worker streams the file to the Gemini Files API (no base64 in the Worker, to stay under 10 ms CPU), then asks for a Bengali-script transcript with timestamps. If the output is mostly not Bengali script, retry once; then fall back to Workers AI turbo (flag low confidence; only for files up to 2 MB, because it needs base64 audio, which costs Worker CPU).
 5. Segments saved in `source_segments`; a second call writes the English summary, then the Bangla translation, and a title suggestion. Every call is logged in `analysis_runs`.
 6. The uploaded file is never stored by us; the Gemini file is deleted after use.
 
@@ -97,6 +97,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
 - 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
+- 2026-11-18: Provider layer (T30): `guardedCall` is the only way to call an AI provider; the Workers AI backup is capped at 2 MB until its base64 CPU cost is measured live; the `AI` binding and `GEMINI_API_KEY` secret are added with the Explain route (T31), not before, because a Workers AI binding always reaches the real service in tests.
 - 2026-11-18: Explain uploads stream to the Gemini Files API through a `FixedLengthStream` after a first-chunk type check, because the T29 spike measured 2-4 ms CPU for 19.3 MB; no 4 MB inline fallback needed.
 - 2026-11-18: Android share target uses GET `/share?url=&text=&title=` to a static page that posts to `POST /v1/reels`, because it needs no Worker change; the page removes the query from the address bar at once. The service worker caches page files network-first and never caches `/v1/*` (T27).
 - 2026-11-18: `/styleguide` is a public static page (no data), because static files cannot sit behind `requireOwner` without running the Worker first for every asset (T26).

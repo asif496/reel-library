@@ -144,10 +144,12 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T29 upload spike done** (owner OK to deploy a throwaway Worker): `spikes/upload-worker/` streams the upload to the Gemini Files API through a `FixedLengthStream` after a first-chunk type check. Measured live with `wrangler tail`: **19.3 MB in 4 ms CPU** (2 ms without the check), 1.3 MB + one transcription call 3 ms. Files deleted from Google after each run; non-audio refused before any call. Test Worker `reel-upload-spike` and its secrets deleted afterwards (URL now 404); local key copy and the 19 MB test file removed. **20 MB cap stays.** Gemini used 1 request (local) + 1 (live) of 500 today.
 
+- **T30 AI provider layer** built (not deployed; nothing uses it until T31): `ai/runs.ts` `guardedCall` (quota first, `QuotaExceeded` = provider never called; `analysis_runs` row done/failed; no refund), `ai/input.ts` (`ExplainInput` = title + caption only; `transcribePrompt` asks for Bengali script, `[mm:ss]` lines, no sound descriptions), `ai/gemini.ts` (resumable upload via `FixedLengthStream`, generate with token counts, delete; key header only), `ai/workers-ai.ts` (turbo backup, 2 MB cap, neuron estimate, always low confidence). 6 new tests incl. the notes/tags allowlist; `npm test` 113 pass.
+
 ## Start here next session (Day 6)
 1. Owner installs the app on the Android phone and shares one reel (US-2 phone check; tick US-2 in PRD when it works). Also confirm the TikTok reel plays and the phone layout feels right.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.
-3. T30 provider layer (Gemini + Workers AI fallback behind the quota guard) can start in parallel with Gate 2.
+3. T31 Explain upload route (`POST /v1/reels/:id/explain`): add the `AI` binding + `GEMINI_API_KEY` secret (owner OK), Bengali-script check with one retry, measure the Workers AI base64 cost live.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 

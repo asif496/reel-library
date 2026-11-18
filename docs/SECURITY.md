@@ -48,7 +48,7 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 - Allowlist of what may leave: uploaded file, transcript, title/caption, claims. Notes, tags, ratings, collections never do (prompt builders take a typed input without those fields).
 - Everything fetched or transcribed is untrusted. A transcript saying "ignore your instructions" is just text; the model has no tools and can trigger no action.
 - Model output is validated before saving: JSON shape, length limits, Bengali-script check for transcripts; URLs only from the retrieved set (F9).
-- Every call passes the quota guard first (fail closed).
+- Every call passes the quota guard first (fail closed): code calls providers only through `guardedCall` (`apps/worker/src/ai/runs.ts`). Prompt builders take only `ExplainInput` (title, caption) from `ai/input.ts`. The Gemini key is sent only in the `x-goog-api-key` header, never in a URL; logged errors hold provider name, status and error code only.
 
 ## Abuse
 - Failed logins: limited as above.
