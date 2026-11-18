@@ -66,6 +66,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 | T51 | Summary in 3 parts (summary, explanation, key points), Bangla on request; 3 typed boxes for Facebook/Instagram/TikTok (Add form + reel page); YouTube automatic from the link (Gemini reads it, first 5 min), migration 0006 (owner request 19 Nov 2026, US-8b) | F4 | T33 | done (live `482e5c50`; phone check pending) |
 | T52 | Gemini "busy" (503) retry: wait 2 s, try once more, only if the extra request passes the quota guard (counted in `quota_ledger` and `analysis_runs.units_used`); owner request 19 Nov 2026 after 3 busy answers on 18 Nov | F4 | T51 | done (live `32507c34`) |
+| T53 | Trash: "Delete forever" per reel and "Empty Trash" (two taps, tombstone kept, same cascade as the 30-day purge); `DELETE /v1/reels/:id/forever`, `POST /v1/trash/empty` (up to 200 per call) (owner request 19 Nov 2026) | F3 | T19 | done (live `b8abf25d`) |
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next

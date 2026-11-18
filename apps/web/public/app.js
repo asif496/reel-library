@@ -168,16 +168,69 @@ async function quickSave(r, change) {
   say("Saved.", "success");
 }
 
+const CONFIRM_MS = 4000;
+
+/** Two-tap button for what cannot be undone (T53): the first tap asks, a second tap within CONFIRM_MS does it. */
+function confirmTap(btn, askText, fn) {
+  const label = btn.textContent;
+  let armed = null;
+  btn.onclick = () => {
+    if (!armed) {
+      btn.textContent = askText;
+      armed = setTimeout(() => {
+        armed = null;
+        btn.textContent = label;
+      }, CONFIRM_MS);
+      return;
+    }
+    clearTimeout(armed);
+    armed = null;
+    btn.textContent = label;
+    busy(btn, "Deleting…", fn);
+  };
+}
+
+/** After a reel leaves the Trash list: show the empty text and hide "Empty Trash" when nothing is left. */
+function trashChanged() {
+  if ($("list").children.length) return;
+  $("list").append(el("li", { className: "empty", textContent: emptyText("trash") }));
+  $("trashBar").hidden = true;
+}
+
+confirmTap($("emptyTrash"), "Tap again to empty Trash", async () => {
+  const res = await api("/v1/trash/empty", { method: "POST" });
+  if (!usable(res)) return;
+  const j = await res.json();
+  keepMsg = true;
+  say(
+    "Deleted forever: " +
+      j.purged +
+      (j.purged === 1 ? " reel." : " reels.") +
+      (j.left ? " " + j.left + " left: tap Empty Trash again." : ""),
+    "success",
+  );
+  await loadList("trash");
+});
+
 function trashRow(r) {
   const days = Math.max(0, Math.ceil((r.purge_at - Date.now() / 1000) / 86400));
   const restore = el("button", { className: "plain", type: "button", textContent: "Restore" });
+  const forever = el("button", { className: "danger", type: "button", textContent: "Delete forever" });
   const li = el("li", {});
+  confirmTap(forever, "Tap again to delete forever", async () => {
+    const res = await api("/v1/reels/" + encodeURIComponent(r.id) + "/forever", { method: "DELETE" });
+    if (!usable(res)) return;
+    li.remove();
+    say("Deleted forever.", "success");
+    trashChanged();
+  });
   restore.onclick = () =>
     busy(restore, "Restoring…", async () => {
       const res = await api("/v1/reels/" + encodeURIComponent(r.id) + "/restore", { method: "POST" });
       if (!usable(res)) return;
       li.remove();
       say("Restored.", "success");
+      trashChanged();
     });
   li.append(
     el(
@@ -185,7 +238,7 @@ function trashRow(r) {
       { className: "reel" },
       titleEl(r),
       el("div", { className: "meta", textContent: "Deleted forever in " + days + " days" }),
-      el("div", { className: "row" }, restore),
+      el("div", { className: "row" }, restore, forever),
     ),
   );
   return li;
@@ -230,6 +283,7 @@ async function loadList(view, append = false) {
     reels = reels.filter((x) => (review === "none" ? !x.review_status : x.review_status === review));
   cursor = j.next_cursor || null;
   $("more").hidden = !cursor || !!q || view === "trash";
+  $("trashBar").hidden = view !== "trash" || !reels.length;
   const items = reels.map(view === "trash" ? trashRow : row);
   if (append) return $("list").append(...items);
   $("list").replaceChildren(

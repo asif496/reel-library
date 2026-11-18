@@ -66,6 +66,7 @@ Empty states (each one sentence + one action):
 - Library empty: "No reels yet. Paste a link above to save your first one."
 - Search no results: "Nothing matches “<q>”. Try fewer letters or another word."
 - Trash empty: "Trash is empty."
+- Cannot be undone (T53): danger button, two taps. The first tap changes the label to "Tap again to delete forever" / "Tap again to empty Trash" for 4 s; a second tap in that time does it, otherwise the label goes back. Trash shows "Empty Trash" above the list only when Trash has reels; each row has "Restore" and "Delete forever".
 - Collection empty: "No reels here yet. Open a reel and add it to this collection."
 
 ## Layout

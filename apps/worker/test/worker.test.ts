@@ -90,6 +90,8 @@ describe("auth", () => {
       ["POST", "/v1/reels/x/summary"],
       ["POST", "/v1/reels/x/summary/bangla"],
       ["POST", "/v1/reels/x/youtube"],
+      ["DELETE", "/v1/reels/x/forever"],
+      ["POST", "/v1/trash/empty"],
     ])
       expect((await call(m, p, m === "GET" ? undefined : {}, none)).status, `${m} ${p}`).toBe(401);
   });
@@ -1613,5 +1615,51 @@ describe("Gemini busy retry (T52)", () => {
     expect((await call("POST", "/v1/reels/t52-c/summary", { caption: "A caption" }, W)).status).toBe(502);
     expect(sent.n).toBe(1); // the retry was not sent
     expect(await used()).toBe(475);
+  });
+});
+
+describe("Trash: delete forever + empty (T53)", () => {
+  const W = { "x-reel": "1" };
+  const count = async (sql: string, ...a: unknown[]) =>
+    (await env.DB.prepare(sql)
+      .bind(...a)
+      .first<{ n: number }>())!.n;
+
+  it("delete forever removes one reel in Trash with its children and keeps a tombstone; a reel not in Trash is refused", async () => {
+    await seedReel("t53-a");
+    await seedReel("t53-b");
+    await call("PATCH", "/v1/reels/t53-a", { notes: "private", tags: ["x53"] }, W);
+    await env.DB.prepare("INSERT INTO summaries (id, reel_id, summary_en) VALUES ('t53-a-s', 't53-a', 'EN')").run();
+    await call("DELETE", "/v1/reels/t53-a", undefined, W);
+
+    expect((await call("DELETE", "/v1/reels/t53-b/forever", undefined, W)).status).toBe(404); // not in Trash
+    expect(await count("SELECT count(*) n FROM reels WHERE id = 't53-b'")).toBe(1);
+    expect((await call("DELETE", "/v1/reels/t53-missing/forever", undefined, W)).status).toBe(404);
+
+    const r = await call("DELETE", "/v1/reels/t53-a/forever", undefined, W);
+    expect(r).toEqual({ status: 200, json: { ok: true, purged: 1 } });
+    expect(await count("SELECT count(*) n FROM reels WHERE id = 't53-a'")).toBe(0);
+    expect(await count("SELECT count(*) n FROM notes WHERE reel_id = 't53-a'")).toBe(0);
+    expect(await count("SELECT count(*) n FROM reel_tags WHERE reel_id = 't53-a'")).toBe(0);
+    expect(await count("SELECT count(*) n FROM summaries WHERE reel_id = 't53-a'")).toBe(0);
+    expect(await count("SELECT count(*) n FROM search_fts WHERE reel_id = 't53-a'")).toBe(0);
+    expect(await count("SELECT count(*) n FROM tombstones WHERE entity_id = 't53-a'")).toBe(1);
+    expect((await call("GET", "/v1/trash")).json.reels.map((x: { id: string }) => x.id)).not.toContain("t53-a");
+  });
+
+  it("empty Trash removes every reel in Trash and nothing else", async () => {
+    await seedReel("t53-c");
+    await seedReel("t53-d");
+    await seedReel("t53-e");
+    await call("DELETE", "/v1/reels/t53-c", undefined, W);
+    await call("DELETE", "/v1/reels/t53-d", undefined, W);
+    const inTrash = await count("SELECT count(*) n FROM reels WHERE deleted_at IS NOT NULL");
+    const r = await call("POST", "/v1/trash/empty", undefined, W);
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({ ok: true, purged: inTrash, left: 0 });
+    expect((await call("GET", "/v1/trash")).json.reels).toEqual([]);
+    expect(await count("SELECT count(*) n FROM reels WHERE id = 't53-e'")).toBe(1); // not in Trash: kept
+    expect(await count("SELECT count(*) n FROM tombstones WHERE entity_id IN ('t53-c', 't53-d')")).toBe(2);
+    expect((await call("POST", "/v1/trash/empty", undefined, W)).json).toEqual({ ok: true, purged: 0, left: 0 });
   });
 });

@@ -31,7 +31,7 @@ Non-goals (v1):
 |---|---|---|---|
 | F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built (share sheet checked on the phone 18 Nov 2026) |
 | F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except transcript search (F4) |
-| F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built |
+| F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone; "Delete forever" and "Empty Trash" (T53) | P0 | built |
 | F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, or type the reel's text in 3 boxes (caption, what they say, text on screen) -> Bangla transcript with timestamps -> summary (2-3 sentences), explanation of the core idea and up to 6 key points in English, Bangla on request; transcript editable. YouTube: automatic from the link when saved one by one (T51) | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33), summary parts + boxes + YouTube (T51); Gate 3 pending |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
 | F6 | Export JSON + CSV and a local backup script | P1 | not started |
@@ -82,6 +82,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 **US-7 (F3):** As the owner, I want deleted reels to stay in Trash for 30 days so that I can undo mistakes.
 - [x] Delete moves a reel to Trash; Restore brings it back with tags and notes.
 - [x] After 30 days in Trash a daily job removes the reel, its notes, tags and search entry, and keeps a tombstone so an import never brings it back.
+- [x] I can remove a reel from Trash before the 30 days ("Delete forever") or empty the whole Trash ("Empty Trash"); both ask for a second tap, remove the same data as the daily job and keep the tombstone (owner request 19 Nov 2026, T53).
 
 **US-8 (F4):** As the owner, I want to upload a reel's audio so that I get a Bangla transcript and summary.
 - [x] Given an audio/video file I upload, when transcription finishes, then I see a transcript in Bengali script (English words in Latin letters) with timestamps, and the file is deleted from wherever it was processed. (API T31, screen T33.)
@@ -105,7 +106,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - Save (desktop): Library page -> paste link -> Add -> appears at top of list.
 - Find: Library page -> type in search -> click result -> embed + notes + transcript.
 - Explain: Reel detail -> Upload audio (or Paste text) -> progress -> transcript + summary -> edit transcript if needed.
-- Delete: Reel -> Delete -> Trash tab -> Restore (within 30 days) or nothing (purged on day 30).
+- Delete: Reel -> Delete -> Trash tab -> Restore (within 30 days), "Delete forever" / "Empty Trash" (two taps), or nothing (purged on day 30).
 
 ## 7. Screens
 1. Sign in (token box).

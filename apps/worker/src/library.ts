@@ -238,6 +238,13 @@ library.get("/trash", async (c) => {
 export async function purgeTrash(db: D1Database, now = Math.floor(Date.now() / 1000), max = 100) {
   const cutoff = now - TRASH_DAYS * 86400;
   const pick = "SELECT id FROM reels WHERE deleted_at IS NOT NULL AND deleted_at <= ? ORDER BY deleted_at LIMIT ?";
+  return { purged: await purge(db, pick, [cutoff, max], now) };
+}
+
+/** Remove the trashed reels that `pick` (a SELECT id ... query) finds, keeping a tombstone for each, so an
+ *  import never brings them back. Children (notes, tags, transcript, summaries, runs, search row) cascade.
+ *  Returns the number of reels removed. */
+async function purge(db: D1Database, pick: string, args: unknown[], now = Math.floor(Date.now() / 1000)) {
   // Count from the tombstone insert: the DELETE's `changes` also counts cascaded notes/tags and the FTS trigger rows.
   const [ins] = await db.batch([
     db
@@ -245,11 +252,30 @@ export async function purgeTrash(db: D1Database, now = Math.floor(Date.now() / 1
         `INSERT OR REPLACE INTO tombstones (entity_type, entity_id, dedupe_key, deleted_at, purged_at)
        SELECT 'reel', id, dedupe_key, deleted_at, ? FROM reels WHERE id IN (${pick})`,
       )
-      .bind(now, cutoff, max),
-    db.prepare(`DELETE FROM reels WHERE id IN (${pick})`).bind(cutoff, max),
+      .bind(now, ...args),
+    db.prepare(`DELETE FROM reels WHERE id IN (${pick})`).bind(...args),
   ]);
-  return { purged: ins.meta.changes ?? 0 };
+  return ins.meta.changes ?? 0;
 }
+
+/** Most reels one "Empty Trash" removes (keeps one request small); the answer says if more are left. */
+const EMPTY_MAX = 200;
+
+// DELETE /v1/reels/:id/forever -> remove one reel that is in Trash now (T53). A reel not in Trash: 404.
+library.delete("/reels/:id/forever", async (c) => {
+  const n = await purge(c.env.DB, "SELECT id FROM reels WHERE id = ? AND deleted_at IS NOT NULL", [c.req.param("id")]);
+  return n ? c.json({ ok: true, purged: n }) : c.json({ error: "not_found" }, 404);
+});
+
+// POST /v1/trash/empty -> remove everything in Trash now (T53), up to EMPTY_MAX per call; `left` = still there
+library.post("/trash/empty", async (c) => {
+  const db = c.env.DB;
+  const purged = await purge(db, "SELECT id FROM reels WHERE deleted_at IS NOT NULL ORDER BY deleted_at LIMIT ?", [
+    EMPTY_MAX,
+  ]);
+  const left = await db.prepare("SELECT count(*) AS n FROM reels WHERE deleted_at IS NOT NULL").first<{ n: number }>();
+  return c.json({ ok: true, purged, left: left?.n ?? 0 });
+});
 
 // ---- Search -------------------------------------------------------------------------------------
 
