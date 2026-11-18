@@ -65,8 +65,18 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 - User agent: a full browser UA gets **HTTP 400**; an honest app UA (`ReelLibrary/0.1 (personal bookmark tool)`) or `curl/8.0` gets 200 with og: tags. Do not impersonate Facebook's crawler.
 - **Works from the deployed Cloudflare Worker too** (10 Nov 2026): `/reel/`, `share/r` and `share/v` links all saved with the caption as title. Still best effort: if Facebook starts blocking, the manual title is the fallback.
 
+## Explain live check (18 Nov 2026, T31, temporary test reel, now in Trash)
+- Real uploads through `POST /v1/reels/:id/explain` (version `bc591618`), CPU from `wrangler tail`:
+  - 3.4 MB MP3, streamed (first request after deploy): 201, 17 Bangla segments to 1:22, **16 ms CPU**, 10.7 s wall.
+  - 1.3 MB MP3, read whole: 201, 8 segments, **11 ms CPU**, 8.4 s wall.
+  - 0.9 MB MP3, read whole: 201, 7 segments, **9 ms CPU**, 7.4 s wall.
+- Above the 10 ms Free-plan figure on 2 of 3, but every request finished (`outcome: ok`); Free allows short bursts. The upload itself is cheap (T29: 2-4 ms); the rest is D1 writes (quota, run log, segments, search row) and JSON. Watch in `wrangler tail`; if requests start failing with error 1102, merge the D1 writes into fewer batches.
+- Bug found and fixed live: workerd cannot pipe one built-in transform stream into another ("Inter-TransformStream ReadableStream.pipeTo() is not implemented"), so the first version timed out on files over 2 MB. Now the first chunk is written straight into the `FixedLengthStream` (test added).
+- Gemini did not write the `LANG:` first line in any of the 4 runs (`language: null`); the Bengali-script check then treats the transcript as Bangla. Fine for Bangla reels; an English reel may get a needless retry. Revisit the prompt in T34 (eval on the 5 clips).
+- Gemini use: 5 requests (one counted although it timed out: the guard charges before the call).
+
 ## Workers AI backup cap (T30, provisional)
-- `whisper-large-v3-turbo` takes base64 audio, so the Worker must encode the file (CPU cost grows with size). Cap set to **2 MB** until measured live in T31/T34. Quota spend is estimated as if the audio were 32 kbps (4 min per MB x 46.63 neurons/min = 187 neurons per MB), which over-counts on purpose.
+- `whisper-large-v3-turbo` takes base64 audio, so the Worker must encode the file (CPU cost grows with size). Cap set to **2 MB** until measured live (T31 could not trigger the backup with real clips: Gemini answered in Bengali script every time; measure in T34). Quota spend is estimated as if the audio were 32 kbps (4 min per MB x 46.63 neurons/min = 187 neurons per MB), which over-counts on purpose.
 
 ## Upload streaming spike, measured live (18 Nov 2026, T29, `spikes/upload-worker/`, `spikes/upload-client.mjs`)
 - Question: can a Free-plan Worker take a ~20 MB upload and stream it to the Gemini Files API (resumable upload: `start`, then one `upload, finalize`) under the 10 ms CPU limit?

@@ -27,15 +27,3 @@ export function looksLikeMedia(b: Uint8Array | undefined): boolean {
     (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3)
   );
 }
-
-/** A stream that yields `first` and then the rest of `rest` (after its first chunk was read). Bytes are piped. */
-export function prepend(first: Uint8Array, rest: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
-  const t = new IdentityTransformStream();
-  (async () => {
-    const w = t.writable.getWriter();
-    await w.write(first);
-    w.releaseLock();
-    await rest.pipeTo(t.writable);
-  })().catch(() => {});
-  return t.readable as ReadableStream<Uint8Array>;
-}

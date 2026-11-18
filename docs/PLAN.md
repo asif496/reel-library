@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done; T31 needs the `GEMINI_API_KEY` secret + deploy (owner OK). Next code task T32 (summary), in parallel with Gate 2.
+Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. Next code task T32 (summary), in parallel with Gate 2.

@@ -16,7 +16,7 @@ import {
   type Segment,
   type Transcript,
 } from "./ai/input";
-import { MAX_UPLOAD_BYTES, isAllowedType, looksLikeMedia, prepend } from "./ai/media";
+import { MAX_UPLOAD_BYTES, isAllowedType, looksLikeMedia } from "./ai/media";
 import { GEMINI_MODEL, geminiDelete, geminiGenerate, geminiUpload, type GeminiFile } from "./ai/gemini";
 import { QUOTAS } from "./ai/quota";
 import { QuotaExceeded, guardedCall } from "./ai/runs";
@@ -33,22 +33,6 @@ type Source = "gemini" | "workers_ai";
 type Outcome = { transcript: Transcript; source: Source; runId: string; low: boolean; reason?: string };
 
 const quotaAnswer = (e: QuotaExceeded) => ({ error: "quota", label: e.label, resets_at: e.resets_at });
-
-/** Read the whole (small) body after its first chunk. */
-async function readRest(first: Uint8Array, reader: ReadableStreamDefaultReader<Uint8Array>): Promise<Uint8Array> {
-  const parts = [first];
-  let n = first.length;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    n += value.length;
-  }
-  const all = new Uint8Array(n);
-  let o = 0;
-  for (const p of parts) (all.set(p, o), (o += p.length));
-  return all;
-}
 
 // GET /v1/reels/:id/transcript -> saved pieces, oldest first
 explain.get("/reels/:id/transcript", async (c) => {
@@ -81,22 +65,20 @@ explain.post("/reels/:id/explain", async (c) => {
   const key = c.env.GEMINI_API_KEY;
   if (!key) return c.json({ error: "not_configured" }, 503);
 
-  const reader = body.getReader();
-  const { value: first } = await reader.read();
-  if (!looksLikeMedia(first)) {
-    await reader.cancel().catch(() => {});
-    return c.json({ error: "not_media" }, 415);
-  }
-  // Small files stay in memory so the backup engine can use them; big ones stream straight to Gemini.
+  // Small files are read whole (one native read) so the backup engine can use them; big ones stream straight
+  // to Gemini after their first chunk is checked. Either way the first bytes are checked before any call.
   let small: Uint8Array | null = null;
-  let stream: ReadableStream<Uint8Array>;
+  let first: Uint8Array | undefined;
   if (len <= WORKERS_AI_MAX_BYTES) {
-    small = await readRest(first!, reader);
-    stream = new Response(small).body!;
+    small = new Uint8Array(await new Response(body).arrayBuffer());
+    first = small.subarray(0, 64);
   } else {
-    reader.releaseLock();
-    stream = prepend(first!, body);
+    const reader = body.getReader();
+    first = (await reader.read()).value;
+    if (looksLikeMedia(first)) reader.releaseLock();
+    else await reader.cancel().catch(() => {});
   }
+  if (!looksLikeMedia(first)) return c.json({ error: "not_media" }, 415);
 
   const input = toExplainInput(reel);
   const hash = await inputHash(input, { bytes: len, type });
@@ -110,7 +92,7 @@ explain.post("/reels/:id/explain", async (c) => {
     // 1. Gemini: upload + transcript (1 request).
     try {
       const r1 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_PROMPT_VERSION }, async () => {
-        file = await geminiUpload(key, stream, len, type);
+        file = small ? await geminiUpload(key, small, len, type) : await geminiUpload(key, body, len, type, first);
         const g = await geminiGenerate(key, [
           { file_data: { mime_type: type, file_uri: file.uri } },
           { text: transcribePrompt(input) },

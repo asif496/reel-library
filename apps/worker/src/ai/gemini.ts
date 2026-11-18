@@ -5,7 +5,10 @@ import { ProviderError } from "./runs";
 
 export const GEMINI_HOST = "https://generativelanguage.googleapis.com";
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 120_000; // a 10-minute clip can take Gemini a while
+// The upload streams from the phone through the Worker to Google, so it lasts as long as the phone's upload
+// (20 MB on a slow connection can take minutes).
+const UPLOAD_TIMEOUT_MS = 300_000;
 
 export type GeminiFile = { name: string; uri: string; mimeType: string; state?: string };
 export type GeminiPart = { text: string } | { file_data: { mime_type: string; file_uri: string } };
@@ -18,12 +21,18 @@ async function fail(r: Response): Promise<never> {
   throw new ProviderError("gemini", r.status, body?.error?.status ?? "");
 }
 
-/** Stream `len` bytes of `type` to the Files API. `body` is piped, never read into JS. */
+/**
+ * Send `len` bytes of `type` to the Files API. A small file can be passed as bytes. A big one is passed as the
+ * request stream plus the `first` chunk already read for the type check: the chunk is written into the
+ * fixed-length stream, then the rest is piped (bytes never enter JS). workerd cannot pipe one built-in transform
+ * stream into another, so the first chunk is not put back with a second stream (T31 finding).
+ */
 export async function geminiUpload(
   key: string,
-  body: ReadableStream<Uint8Array>,
+  body: ReadableStream<Uint8Array> | Uint8Array,
   len: number,
   type: string,
+  first?: Uint8Array,
 ): Promise<GeminiFile> {
   const start = await fetch(`${GEMINI_HOST}/upload/v1beta/files`, {
     method: "POST",
@@ -40,13 +49,26 @@ export async function geminiUpload(
   const uploadUrl = start.headers.get("x-goog-upload-url");
   if (!start.ok || !uploadUrl) return fail(start);
 
-  const fixed = new FixedLengthStream(len);
-  const piping = body.pipeTo(fixed.writable).catch(() => {});
+  let uploadBody: ReadableStream | Uint8Array = body as Uint8Array;
+  let piping: Promise<void> = Promise.resolve();
+  if (body instanceof ReadableStream) {
+    const fixed = new FixedLengthStream(len);
+    const stream = body;
+    piping = (async () => {
+      if (first) {
+        const w = fixed.writable.getWriter();
+        await w.write(first);
+        w.releaseLock();
+      }
+      await stream.pipeTo(fixed.writable);
+    })().catch(() => {});
+    uploadBody = fixed.readable;
+  }
   const up = await fetch(uploadUrl, {
     method: "POST",
-    signal: signal(),
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
     headers: { "x-goog-upload-offset": "0", "x-goog-upload-command": "upload, finalize" },
-    body: fixed.readable,
+    body: uploadBody,
   });
   await piping;
   if (!up.ok) return fail(up);

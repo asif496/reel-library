@@ -1002,6 +1002,27 @@ describe("Explain upload (T31)", () => {
     await env.DB.prepare("DELETE FROM quota_ledger WHERE provider = 'gemini_flash_lite'").run();
   });
 
+  it("US-8: a file over 2 MB streams to Gemini (first bytes put back, nothing lost)", async () => {
+    await seedReel("t31-i");
+    let uploaded = 0;
+    const calls = fakeGemini(["LANG: bn\n[00:00] বড় ফাইল"]);
+    const realFetch = (globalThis.fetch as unknown as { getMockImplementation(): Function }).getMockImplementation();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/upload/session/") && init?.body instanceof ReadableStream) {
+        uploaded = (await new Response(init.body).arrayBuffer()).byteLength;
+        return realFetch(input, { ...init, body: undefined });
+      }
+      return realFetch(input, init);
+    });
+    const big = new Uint8Array(2 * 1024 * 1024 + 4096);
+    big.set(MP3);
+    const r = await upload("t31-i", big);
+    expect(r.status).toBe(201);
+    expect(uploaded).toBe(big.length);
+    expect(calls).toEqual(["start", "upload", "generate", "delete"]);
+  }, 20_000);
+
   it("no speech saves nothing; a new upload replaces the old transcript", async () => {
     await seedReel("t31-h");
     fakeGemini(["LANG: bn\n[00:00] প্রথম লেখা\n[00:03] দ্বিতীয় লেখা"]);

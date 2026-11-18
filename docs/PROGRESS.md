@@ -148,10 +148,12 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T31 Explain upload** built (not deployed): `apps/worker/src/explain.ts` `POST /v1/reels/:id/explain` (raw file body; checks reel, 20 MB, type, first bytes before any call; Gemini upload + transcript in one `guardedCall`; prompt `transcribe-v2` with `LANG:` line; Bengali share < 0.5 on bn/mixed -> one retry on the same file; still bad on a file <= 2 MB -> Workers AI backup, low confidence; Gemini file always deleted; segments saved with one `json_each` insert, search row + `reels.status` updated; quota 429 with `resets_at`) and `GET /v1/reels/:id/transcript`. `ai/media.ts` holds the upload checks. `wrangler.jsonc` now has the `AI` binding (tests still offline). 7 new tests; `npm test` 120 pass.
 
+- **T31 live** (owner OK): `GEMINI_API_KEY` stored as a Cloudflare secret (piped from `.env`, never printed), deployed `bc591618`. Live check on a temporary test reel (now in Trash): 3.4 MB streamed -> 17 Bangla segments, 1.3 MB and 0.9 MB read whole -> 8 and 7 segments; CPU 9-16 ms (all finished). First deploy timed out on the 3.4 MB file: workerd cannot pipe one built-in transform stream into another; fixed by writing the first chunk straight into the `FixedLengthStream`, upload timeout raised to 5 min and generate to 2 min; new test for files over 2 MB (`npm test` 121 pass). Gemini omitted the `LANG:` line every time (noted for T34). Quota guard counted 5/475.
+
 ## Start here next session (Day 6)
 1. Owner installs the app on the Android phone and shares one reel (US-2 phone check; tick US-2 in PRD when it works). Also confirm the TikTok reel plays and the phone layout feels right.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.
-3. T31 live: `wrangler secret put GEMINI_API_KEY` (owner OK) + deploy, then one real upload of a short clip; read CPU in `wrangler tail` (incl. a Workers AI backup run under 2 MB) and adjust the 2 MB cap. Then T32 (summary).
+3. T32 (summary: English, then Bangla translation, title suggestion; needs migration 0005 to allow summary kinds in `analysis_runs`). T34 later: eval on the 5 clips, fix the missing `LANG:` line, measure the Workers AI backup CPU.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 
