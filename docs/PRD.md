@@ -32,7 +32,7 @@ Non-goals (v1):
 | F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built (share sheet checked on the phone 18 Nov 2026) |
 | F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except transcript search (F4) |
 | F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built |
-| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | API built: transcript (T31), summary + paste (T32); screen in T33 |
+| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33); Gate 3 pending |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
 | F6 | Export JSON + CSV and a local backup script | P1 | not started |
 | F7 | Bulk actions (tag, add to collection, delete many) | P1 | not started |
@@ -69,7 +69,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 **US-4b (F2):** As the owner, I want untitled reels to be easy to spot and name so that no reel is a blank card.
 - [x] An "Untitled" filter lists only reels with no real title (82 on 18 Nov 2026: IG 67, FB 12, YT 2, TikTok 1).
 - [x] A reel with no title shows a demo title built from what is known, e.g. "Instagram reel · saved 12 Mar 2025", in grey and marked "auto". It is shown, not saved, so search and the Untitled filter still treat the reel as untitled.
-- [ ] After F4 makes a transcript, the app suggests a short title from it (English); I can accept, edit or ignore it. Accepted titles are saved as normal titles. (Suggestion made in T32; accept/edit/ignore comes with the T33 screen.)
+- [x] After F4 makes a transcript, the app suggests a short title from it (English); I can accept, edit or ignore it. Accepted titles are saved as normal titles. (Suggestion T32; "Use this title" / "Edit title" T33.)
 
 **US-5 (F3):** As the owner, I want to edit title, tags and private notes so that reels are easy to find and remember.
 - [x] Given a reel, when I save a new title, tags or notes, then the change shows in the list and in search at once.
@@ -84,10 +84,10 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] After 30 days in Trash a daily job removes the reel, its notes, tags and search entry, and keeps a tombstone so an import never brings it back.
 
 **US-8 (F4):** As the owner, I want to upload a reel's audio so that I get a Bangla transcript and summary.
-- [x] Given an audio/video file I upload, when transcription finishes, then I see a transcript in Bengali script (English words in Latin letters) with timestamps, and the file is deleted from wherever it was processed. (API in T31; the screen is T33.)
+- [x] Given an audio/video file I upload, when transcription finishes, then I see a transcript in Bengali script (English words in Latin letters) with timestamps, and the file is deleted from wherever it was processed. (API T31, screen T33.)
 - [x] Given the main transcriber returns mostly non-Bengali script, then it retries once; if the fallback engine is used, the transcript is marked "low confidence". (English reels, `LANG: en`, are not retried.)
-- [ ] Given a transcript, the app writes a summary of 3-5 sentences in English first, then translates that summary to Bangla; I see both (English on top). I can edit the transcript. (Summary API done in T32; the screen and transcript editing are T33.)
-- [x] Instead of a file, I can paste a caption or transcript and get the same summary. (API in T32: the pasted text is saved as the transcript; the screen is T33.)
+- [x] Given a transcript, the app writes a summary of 3-5 sentences in English first, then translates that summary to Bangla; I see both (English on top). I can edit the transcript. (API T32, screen and line editing T33.)
+- [x] Instead of a file, I can paste a caption or transcript and get the same summary. (API T32, screen T33: the pasted text is saved as the transcript.)
 
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
 - [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.

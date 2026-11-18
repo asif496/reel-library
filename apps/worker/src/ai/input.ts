@@ -27,8 +27,8 @@ export async function inputHash(
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export const TRANSCRIBE_PROMPT_VERSION = "transcribe-v2";
-export const TRANSCRIBE_RETRY_VERSION = "transcribe-v2-retry";
+export const TRANSCRIBE_PROMPT_VERSION = "transcribe-v3";
+export const TRANSCRIBE_RETRY_VERSION = "transcribe-v3-retry";
 
 /** Transcription prompt. Bengali script is asked for explicitly (Day 3: without it, 2 of 5 clips came back
  *  romanized); no sound descriptions (T29: one run started with "Espresso machine steaming…"). The first line
@@ -37,7 +37,7 @@ export function transcribePrompt(input: ExplainInput, retry = false): string {
   const context = input.title ? `\nThe reel's title, for context only: "${input.title}"` : "";
   const lines = [
     "Transcribe the speech in this audio.",
-    "First line: LANG: bn, LANG: en or LANG: mixed (the main spoken language).",
+    "Your answer MUST begin with exactly one of these lines (the main spoken language): LANG: bn, LANG: en, LANG: mixed",
     "Write Bangla in Bengali script (বাংলা লিপি), never in Latin letters. Keep English words in Latin letters.",
     "Then one line per sentence, each starting with its start time as [mm:ss].",
     "Only the spoken words: no sound descriptions, no music notes, no summary, no translation.",
@@ -58,10 +58,17 @@ export function bengaliShare(text: string): number {
 export const BENGALI_MIN_SHARE = 0.5;
 
 export type Segment = { start_ms: number | null; end_ms: number | null; text: string; lang: "bn" | "en" };
-export type Transcript = { lang: "bn" | "en" | "mixed" | null; noSpeech: boolean; segments: Segment[] };
+/** `langGuessed` = the model left out the LANG line and the language was guessed from the text (T34). */
+export type Transcript = {
+  lang: "bn" | "en" | "mixed" | null;
+  langGuessed?: boolean;
+  noSpeech: boolean;
+  segments: Segment[];
+};
 
 const MAX_SEGMENT_CHARS = 2000;
-const segLang = (t: string): "bn" | "en" => (bengaliShare(t) >= BENGALI_MIN_SHARE ? "bn" : "en");
+/** "bn" when most letters are Bengali script, else "en". */
+export const segLang = (t: string): "bn" | "en" => (bengaliShare(t) >= BENGALI_MIN_SHARE ? "bn" : "en");
 
 /** Parse "LANG: xx" + "[mm:ss] text" lines. Lines without a time join the previous piece. */
 export function parseTranscript(raw: string): Transcript {
@@ -94,7 +101,30 @@ export function parseTranscript(raw: string): Transcript {
     s.end_ms = out.segments[i + 1]?.start_ms ?? null;
   });
   if (out.segments.length) out.noSpeech = false;
+  if (!out.lang && out.segments.length) {
+    out.lang = guessLang(out.segments.map((s) => s.text).join(" "));
+    out.langGuessed = true;
+  }
   return out;
+}
+
+// Common English words; romanized Bangla ("ami tomake bolchi") has almost none of them.
+const ENGLISH_WORDS = new Set(
+  "the and is are was were you your this that with for have has it its of in on we they what how but not can will my me be do at from about if all there here our their would should could been an".split(
+    " ",
+  ),
+);
+const ENGLISH_MIN_SHARE = 0.25;
+
+/** Language of a transcript whose LANG line is missing (Gemini left it out in every T31 run): mostly Bengali
+ *  script -> bn; Latin letters with many common English words -> en; otherwise null (likely romanized Bangla,
+ *  so the Bengali-script retry still runs). */
+export function guessLang(text: string): "bn" | "en" | null {
+  if (bengaliShare(text) >= BENGALI_MIN_SHARE) return "bn";
+  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  if (!words.length) return null;
+  const common = words.filter((w) => ENGLISH_WORDS.has(w)).length;
+  return common / words.length >= ENGLISH_MIN_SHARE ? "en" : null;
 }
 
 /** True when a Bangla (or mixed) transcript came back mostly in Latin letters. */

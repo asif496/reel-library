@@ -1,8 +1,17 @@
 // Service worker (T27): lets the page open without a network and makes the app installable.
 // Page files are fetched network-first (a deploy shows at once) with the last copy as the offline fallback.
 // API calls (/v1/*) are never cached: library data is never stored in the browser.
-const CACHE = "reel-shell-v1";
-const SHELL = ["/", "/app.js", "/styles.css", "/share", "/share.js", "/manifest.webmanifest", "/icon-192.png"];
+const CACHE = "reel-shell-v2";
+const SHELL = [
+  "/",
+  "/app.js",
+  "/explain.js",
+  "/styles.css",
+  "/share",
+  "/share.js",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

@@ -11,7 +11,7 @@ Status: approved | Last updated: 2026-11-18
 | All | both above | | `npm test` (root) |
 | Types | `tsc` strict | | `npm run typecheck -w @reel/worker && npm run typecheck -w @reel/shared` |
 | Live smoke (manual) | browser + phone | P0 flows on the deployed Worker, after each deploy (checklist below) | — |
-| AI eval | scripts (to build with F4/F9) | transcript quality on the 5 test clips in `mp3/` + `untitled-file.mp3` (git-ignored); later the golden claims in `eval/golden-claims.json` | `npm run eval:transcribe` (F4), `npm run eval:claims` (F9) |
+| AI eval | `scripts/eval-transcribe.mjs` (T34); claims runner with F9 | transcript quality on the 5 test clips in `mp3/` + `untitled-file.mp3` (git-ignored); later the golden claims in `eval/golden-claims.json` | `npm run eval:transcribe` (F4), `npm run eval:claims` (F9) |
 
 No browser end-to-end tool (e.g. Playwright) for now: it would be a new dependency for one user's screens. The live smoke checklist covers the P0 flows instead; revisit if it gets missed.
 
@@ -34,7 +34,7 @@ No browser end-to-end tool (e.g. Playwright) for now: it would be a new dependen
 - Test-only token lives in `apps/worker/vitest.config.ts`; never the real one.
 
 ## Live smoke checklist (after each deploy, about 5 minutes)
-Wait until the new version answers every request before checking new routes: for about 4 minutes after `wrangler deploy` some requests still reach the old version (T32 finding, 18 Nov 2026).
+Wait until the new version answers every request before checking new routes: after `wrangler deploy` some requests still reach the old version for 4 to 13 minutes (T32, T33 deploys, 18 Nov 2026), even though `wrangler deployments status` already says 100%. Probe a new route until 10 of 10 answers come from the new code.
 1. `GET /v1/health` returns `{"ok":true}`.
 2. Log in on desktop; the list loads; "Load more" works.
 3. Add one new reel link (any platform) -> appears; add it again -> "Already in the library".

@@ -1,5 +1,5 @@
 # Design system: Reel Library
-Status: approved | Last updated: 2026-11-18 (T19: page gaps closed)
+Status: approved | Last updated: 2026-11-18 (T33: Explain section)
 
 Applies to every screen in docs/PRD.md section 7. The page is plain HTML + CSS + small vanilla JS (`apps/web/public/`: `index.html`, `styles.css`, `app.js`); no UI library.
 
@@ -34,6 +34,7 @@ Font stack: `system-ui, "Noto Sans Bengali", "Nirmala UI", sans-serif` (no web-f
 |---|---|---|
 | H1 (screen title) | 24 / 32 px | 600 |
 | H2 (section) | 18 / 26 px | 600 |
+| H3 (part of a section, e.g. Summary, Transcript) | 15 / 24 px | 600 |
 | Body | 15 / 24 px | 400 |
 | Small (meta, tags, help) | 13 / 20 px | 400 |
 
@@ -58,6 +59,7 @@ All interactive elements: min height 44 px, visible focus ring `2px solid var(--
 | Tabs | Library / Trash / Collections / Quota; selected = accent bg | — |
 | Message line | One line under the header for results ("Saved.", "Already in the library.") | success, error, neutral |
 | Low-confidence banner | `--warn-bg` box above a transcript: "Backup engine used. This transcript may have mistakes." | — |
+| Explain section (T33, `explain.js`) | Under the reel details, top border. Order: Summary (English, then Bangla with `lang="bn"`), suggested title card (`--surface`, "Use this title" / "Edit title"), Transcript (H3, banner if low confidence, one card per line: `[mm:ss]`, text, "edited", Edit button; edit = textarea + "Save line" / "Cancel"), "Summarise again", then "Upload audio" (primary when there is no transcript) and "Paste text" (opens a textarea + "Summarise text"). | progress in a muted live line: "Uploading… 45%", "Transcribing…", "Writing summary…"; errors in the message line (quota with reset time, too big, not audio, no speech, AI did not answer) |
 | Quota row | Service name, "used / limit", bar in accent; bar and text `--danger` when used up, `--warn-bg` row above 80% | — |
 
 Empty states (each one sentence + one action):

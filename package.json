@@ -11,6 +11,7 @@
     "import:chat": "tsx scripts/import-chat.ts",
     "test": "npm test -w @reel/shared && npm test -w @reel/worker",
     "import:send": "tsx scripts/import-to-worker.mts",
+    "eval:transcribe": "node scripts/eval-transcribe.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -47,8 +47,8 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | done |
 | T31 | `POST /v1/reels/:id/explain`: upload checks (type, first bytes, 20 MB), transcript -> `source_segments` + search row; Bengali-script check, one retry, low-confidence flag; Gemini file deleted | F4 | T18, T30 | done |
 | T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | done |
-| T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | todo |
-| T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | todo |
+| T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | done |
+| T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | done |
 | T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality. v1 done | — | T33, T34 | todo |
 | T36 | Export JSON + CSV (`GET /v1/export`) + local backup script to disk | F6 | T16 | todo |
 | T37 | Bulk actions: select many -> tag / add to collection / delete | F7 | T24 | todo |
@@ -67,4 +67,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next
-Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32 (summary) done and live (migration 0005 applied remote, deploy `1cf4dc51`). Next code task T33 (Explain screen), in parallel with Gate 2.
+Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2.

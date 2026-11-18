@@ -19,7 +19,7 @@ import {
 import { GEMINI_MODEL, geminiGenerate } from "./ai/gemini";
 import { QUOTAS } from "./ai/quota";
 import { ProviderError, QuotaExceeded, guardedCall } from "./ai/runs";
-import { saveTranscript } from "./explain";
+import { saveTranscript } from "./transcript";
 
 export const summary = new Hono<Env>();
 

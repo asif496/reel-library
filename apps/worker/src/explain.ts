@@ -1,8 +1,9 @@
 // Explain, step 1 (F4, US-8): upload one audio/video file for a reel -> Bangla transcript with timestamps.
 // Checks run before anything leaves the Worker (reel, size, type, first bytes). Gemini is the main engine
 // (retry once if a Bangla transcript comes back in Latin letters); Workers AI is the backup for files up to
-// 2 MB. Every provider call goes through guardedCall (quota first). The Gemini copy of the file is always
-// deleted. Auth: the /v1/* middleware in index.ts.
+// 2 MB. `?engine=backup` skips Gemini and uses the backup on a small file (T34: to measure its CPU live).
+// Every provider call goes through guardedCall (quota first). The Gemini copy of the file is always
+// deleted. The transcript routes and saveTranscript live in transcript.ts. Auth: the /v1/* middleware.
 import { Hono } from "hono";
 import type { Env } from "./env";
 import {
@@ -16,6 +17,7 @@ import {
   type Segment,
   type Transcript,
 } from "./ai/input";
+import { saveTranscript } from "./transcript";
 import { MAX_UPLOAD_BYTES, isAllowedType, looksLikeMedia } from "./ai/media";
 import { GEMINI_MODEL, geminiDelete, geminiGenerate, geminiUpload, type GeminiFile } from "./ai/gemini";
 import { QUOTAS } from "./ai/quota";
@@ -34,17 +36,6 @@ type Outcome = { transcript: Transcript; source: Source; runId: string; low: boo
 
 const quotaAnswer = (e: QuotaExceeded) => ({ error: "quota", label: e.label, resets_at: e.resets_at });
 
-// GET /v1/reels/:id/transcript -> saved pieces, oldest first
-explain.get("/reels/:id/transcript", async (c) => {
-  const { results } = await c.env.DB.prepare(
-    `SELECT seq, start_ms, end_ms, text, lang, source, confidence, edited FROM source_segments
-     WHERE reel_id = ? ORDER BY seq`,
-  )
-    .bind(c.req.param("id"))
-    .all<{ confidence: number | null }>();
-  return c.json({ segments: results, low_confidence: results.some((s) => (s.confidence ?? 1) < 0.5) });
-});
-
 // POST /v1/reels/:id/explain  body = the file; headers Content-Type + Content-Length
 explain.post("/reels/:id/explain", async (c) => {
   const db = c.env.DB;
@@ -62,6 +53,9 @@ explain.post("/reels/:id/explain", async (c) => {
   if (len > MAX_UPLOAD_BYTES)
     return c.json({ error: "too_big", max: MAX_UPLOAD_BYTES, message: "File too big, max 20 MB" }, 413);
   if (!isAllowedType(type)) return c.json({ error: "bad_type" }, 415);
+  const forceBackup = c.req.query("engine") === "backup";
+  if (forceBackup && (len > WORKERS_AI_MAX_BYTES || !c.env.AI))
+    return c.json({ error: "backup_needs_small_file", max: WORKERS_AI_MAX_BYTES }, 400);
   const key = c.env.GEMINI_API_KEY;
   if (!key) return c.json({ error: "not_configured" }, 503);
 
@@ -88,46 +82,47 @@ explain.post("/reels/:id/explain", async (c) => {
   let file: GeminiFile | null = null;
   let outcome: Outcome | null = null;
   let geminiFailed = false;
-  try {
-    // 1. Gemini: upload + transcript (1 request).
+  if (!forceBackup)
     try {
-      const r1 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_PROMPT_VERSION }, async () => {
-        file = small ? await geminiUpload(key, small, len, type) : await geminiUpload(key, body, len, type, first);
-        const g = await geminiGenerate(key, [
-          { file_data: { mime_type: type, file_uri: file.uri } },
-          { text: transcribePrompt(input) },
-        ]);
-        return { result: g.text, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
-      });
-      outcome = { transcript: parseTranscript(r1.result), source: "gemini", runId: r1.runId, low: false };
-    } catch (e) {
-      if (e instanceof QuotaExceeded) return c.json(quotaAnswer(e), 429); // US-9: nothing sent
-      geminiFailed = true;
-    }
-
-    // 2. Bangla came back in Latin letters: retry once on the same uploaded file.
-    if (outcome && needsRetry(outcome.transcript) && file) {
-      const uploaded: GeminiFile = file;
+      // 1. Gemini: upload + transcript (1 request).
       try {
-        const r2 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_RETRY_VERSION }, async () => {
+        const r1 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_PROMPT_VERSION }, async () => {
+          file = small ? await geminiUpload(key, small, len, type) : await geminiUpload(key, body, len, type, first);
           const g = await geminiGenerate(key, [
-            { file_data: { mime_type: type, file_uri: uploaded.uri } },
-            { text: transcribePrompt(input, true) },
+            { file_data: { mime_type: type, file_uri: file.uri } },
+            { text: transcribePrompt(input) },
           ]);
           return { result: g.text, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
         });
-        outcome = { transcript: parseTranscript(r2.result), source: "gemini", runId: r2.runId, low: false };
-      } catch {
-        // quota or provider error on the retry: keep the first answer, judged below
+        outcome = { transcript: parseTranscript(r1.result), source: "gemini", runId: r1.runId, low: false };
+      } catch (e) {
+        if (e instanceof QuotaExceeded) return c.json(quotaAnswer(e), 429); // US-9: nothing sent
+        geminiFailed = true;
       }
+
+      // 2. Bangla came back in Latin letters: retry once on the same uploaded file.
+      if (outcome && needsRetry(outcome.transcript) && file) {
+        const uploaded: GeminiFile = file;
+        try {
+          const r2 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_RETRY_VERSION }, async () => {
+            const g = await geminiGenerate(key, [
+              { file_data: { mime_type: type, file_uri: uploaded.uri } },
+              { text: transcribePrompt(input, true) },
+            ]);
+            return { result: g.text, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
+          });
+          outcome = { transcript: parseTranscript(r2.result), source: "gemini", runId: r2.runId, low: false };
+        } catch {
+          // quota or provider error on the retry: keep the first answer, judged below
+        }
+      }
+    } finally {
+      if (file) await geminiDelete(key, (file as GeminiFile).name).catch(() => false);
     }
-  } finally {
-    if (file) await geminiDelete(key, (file as GeminiFile).name).catch(() => false);
-  }
 
   // 3. Still not Bengali script, or Gemini failed: backup engine for small files, else keep and flag.
-  if (geminiFailed || (outcome && needsRetry(outcome.transcript))) {
-    const reason = geminiFailed ? "main_engine_failed" : "not_bengali_script";
+  if (forceBackup || geminiFailed || (outcome && needsRetry(outcome.transcript))) {
+    const reason = forceBackup ? "forced_backup" : geminiFailed ? "main_engine_failed" : "not_bengali_script";
     if (small && c.env.AI) {
       const audio = small;
       const ai = c.env.AI;
@@ -159,7 +154,7 @@ explain.post("/reels/:id/explain", async (c) => {
           source: "workers_ai",
           runId: w.runId,
           low: true,
-          reason: "backup_engine",
+          reason: forceBackup ? "forced_backup" : "backup_engine",
         };
       } catch (e) {
         if (!outcome) {
@@ -187,6 +182,7 @@ explain.post("/reels/:id/explain", async (c) => {
       run_id: runId,
       source,
       language: transcript.lang,
+      lang_guessed: !!transcript.langGuessed,
       low_confidence: low,
       ...(reason ? { reason } : {}),
       segments: rows.map(({ seq, start_ms, end_ms, text, lang }) => ({ seq, start_ms, end_ms, text, lang })),
@@ -194,37 +190,3 @@ explain.post("/reels/:id/explain", async (c) => {
     201,
   );
 });
-
-/** Replace a reel's transcript (also used by the paste path in summary.ts), update its search row and set
- *  status 'transcribed'. One batch, so a failure leaves the old transcript in place. */
-export async function saveTranscript(
-  db: D1Database,
-  reel: { id: string; title: string | null },
-  segments: Segment[],
-  runId: string | null,
-  source: string,
-  confidence: number | null,
-) {
-  const id = reel.id;
-  const rows = segments.map((s, seq) => ({ id: crypto.randomUUID(), seq, ...s }));
-  const allText = rows.map((r) => r.text).join(" ");
-  await db.batch([
-    db.prepare("DELETE FROM source_segments WHERE reel_id = ?").bind(id),
-    db
-      .prepare(
-        `INSERT INTO source_segments (id, reel_id, run_id, source, seq, start_ms, end_ms, text, lang, confidence)
-         SELECT json_extract(value, '$.id'), ?, ?, ?, json_extract(value, '$.seq'), json_extract(value, '$.start_ms'),
-                json_extract(value, '$.end_ms'), json_extract(value, '$.text'), json_extract(value, '$.lang'), ?
-         FROM json_each(?)`,
-      )
-      .bind(id, runId, source, confidence, JSON.stringify(rows)),
-    db.prepare("UPDATE search_fts SET transcript = ? WHERE reel_id = ?").bind(allText, id),
-    db
-      .prepare(
-        "INSERT INTO search_fts (reel_id, title, notes, tags, transcript) SELECT ?, ?, '', '', ? WHERE changes() = 0",
-      )
-      .bind(id, reel.title ?? "", allText),
-    db.prepare("UPDATE reels SET status = 'transcribed', updated_at = unixepoch() WHERE id = ?").bind(id),
-  ]);
-  return rows;
-}

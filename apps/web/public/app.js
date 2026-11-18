@@ -2,6 +2,8 @@
 // Plain ES module, no framework. Third-party and user text goes in via textContent, never innerHTML.
 // Screens use hash routes: #/ library, #/trash, #/reel/<id> detail (static files need no server routing).
 
+import { explainSection } from "./explain.js";
+
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -301,6 +303,7 @@ function renderDetail(r) {
       : el("p", { className: "notes meta", textContent: "No private notes." }),
     ...(r.deleted_at ? [] : [reelCollections(r)]),
   );
+  if (!r.deleted_at) parts.push(explainSection(r, { el, api, busy, usable, say, reload: () => showDetail(r.id) }));
 
   const bar = el("div", { className: "row" });
   if (r.deleted_at) {

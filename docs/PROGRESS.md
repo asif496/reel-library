@@ -157,9 +157,14 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T32 live** (owner OK): migration 0005 applied remote at 14:12 UTC (Time Travel point noted); before/after: 5 runs, 7 transcript lines all still linked, 361 reels, no helper tables left. Deployed `1cf4dc51`. Live check on the T31 test reel (restored, summarised, put back in Trash): 201 in 18 s, 4-sentence English summary, Bangla translation (English terms like "slides", "lab" kept in Latin letters), title "Late Arrival and Group Project Slide Preparation"; Gemini 7/475 today. Finding: for about 4 minutes after `wrangler deploy` some requests were still answered by the old version (new routes gave a plain "404 Not Found"); live checks now wait until 10/10 requests reach the new code (added to TESTING.md).
 
+- **T33 Explain screen** built: `apps/web/public/explain.js` (Explain section under the reel details: Upload audio with progress via XMLHttpRequest, Paste text, summary English + Bangla, suggested title with Use / Edit, transcript lines with Edit, low-confidence banner, Summarise again, plain error messages incl. quota reset time); `app.js` imports it; `sw.js` cache `reel-shell-v2`; CSS in `styles.css`. Worker: `transcript.ts` (transcript routes moved out of `explain.ts`, new `PATCH /v1/reels/:id/transcript/:seq` marks the line edited and refreshes search). **Not yet seen in a browser** (browser tools were disconnected): the owner checks it on the phone.
+- **T34 eval** built and run: `npm run eval:transcribe -- live|local <reelId> [--backup]`; prompt `transcribe-v3` (LANG line now 5/5), language guess when LANG is missing (common English words), `?engine=backup` to force Workers AI. Results in `docs/limits.md`: Gemini 5/5 correct, 2/5 needed the Bengali retry; backup misspells and cut one clip short, **76 ms CPU for 1.3 MB** (cap kept at 2 MB, watch for error 1102). 5 new worker tests; `npm test` 134 pass (64 + 70).
+- **Deploy `8b6d3a30`** (owner OK): no migration. Rollout took about 13 minutes before 10/10 requests reached the new code (plain "404 Not Found" from old copies meanwhile; `deployments status` said 100% throughout). Quota today: Gemini 14/475, Workers AI 453/9,500 neurons. Test reel back in Trash (its transcript is now the last backup clip).
+
 ## Start here next session (Day 6)
+0. Ask the owner how the Explain section felt on the phone (upload a screen recording, paste text, summary, use title, edit a line). Fix what they report first.
 1. **T28 Gate 2**: one week of daily use; fix what hurts.
-2. T33 Explain screen (upload, progress, transcript edit, low-confidence banner, summary, accept/edit suggested title). T34 later: eval on the 5 clips, fix the missing `LANG:` line, measure the Workers AI backup CPU. T50 when the owner has a Groq key.
+2. **T35 Gate 3**: Explain on 10 real reels; the owner judges transcript + summary quality. T50 (Groq backup) when the owner has a Groq key.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 

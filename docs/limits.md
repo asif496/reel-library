@@ -99,3 +99,32 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 - **Workers Rate Limiting binding** (`ratelimits` in `wrangler.jsonc`, period 10 or 60 s, needs wrangler 4.36+): **accepted on the Free plan** (deploy 11 Nov 2026) and works in local `wrangler dev`. Approximate, per Cloudflare location (docs updated 21 Oct 2026).
 - **Cron Trigger** `0 3 * * *` accepted on Free (1 of 5 used).
 - List/search CPU: 0 to 2 ms (one 7 ms reading on the first call after deploy).
+
+## Transcription eval (18 Nov 2026, T34, `npm run eval:transcribe`, live version `8b6d3a30`, T31 test reel)
+Gemini `gemini-3.5-flash-lite`, prompt `transcribe-v3` (5 clips in `mp3/`; full text in `data/eval-transcribe-2026-11-18.json`, git-ignored):
+
+| Clip | Size | Language line | Retry | Lines | Last time | Bengali share | Wall |
+|---|---|---|---|---|---|---|---|
+| 1 (cafe, mixed) | 1.31 MB | `mixed` | yes | 8 | 0:29 | 0.85 | 15.0 s |
+| 2 (fast, mixed) | 0.88 MB | `bn` | no | 5 | 0:18 | 1.00 | 10.4 s |
+| 3 (female voice) | 0.12 MB | `bn` | yes | 6 | 0:26 | 1.00 | 21.5 s |
+| 4 (tech words) | 0.12 MB | `bn` | no | 4 | 0:23 | 0.99 | 13.8 s |
+| 5 (read-aloud story) | 3.25 MB | `bn` | no | 16 | 1:22 | 1.00 | 15.6 s |
+
+- **`LANG:` line now comes back on 5 of 5** (it was 0 of 4 with `transcribe-v2`); the language guess was not needed. The guess stays as a fallback.
+- **2 of 5 first answers were mostly Latin letters** (clips 1 and 3); the one retry fixed both. So a transcript costs 1-2 Gemini requests (7 for 5 clips).
+- Quality by eye: all 5 correct, standard spelling, whole clip. Clip 1 still opens with the spoken English stage direction (it is in the audio).
+- CPU (from `wrangler tail`, 2 of 5 captured before tail disconnected): 1.31 MB 10 ms, 0.88 MB 7 ms.
+
+**Workers AI backup forced** (`?engine=backup`, the 4 clips up to 2 MB; `data/eval-transcribe-2026-11-18-backup.json`):
+
+| Clip | Size | Lines | Last time | CPU | Wall |
+|---|---|---|---|---|---|
+| 1 | 1.31 MB | 8 | 0:29 | **76 ms** | 24.4 s |
+| 2 | 0.88 MB | 3 | **0:07 (cut short; clip is 23 s)** | not captured | 15.7 s |
+| 3 | 0.12 MB | 2 | 0:24 | 10 ms | 8.8 s |
+| 4 | 0.12 MB | 3 | 0:30 | 9 ms | 40.5 s |
+
+- Quality: phonetic misspellings throughout, a broken character in clip 3, clip 2 cut short. Same as Day 3: usable only as a flagged last resort.
+- **CPU grows with size: about 55-60 ms per MB** (base64 + JSON). 76 ms is far over the 10 ms Free figure but the request finished (`outcome: ok`); Free allows short bursts, not a steady load. Kept the 2 MB cap because the backup runs only when Gemini fails (0 of 10 Gemini runs so far); if error 1102 shows up in `wrangler tail`, lower `WORKERS_AI_MAX_BYTES` to 0.5 MB.
+- Neurons: 453 counted for the 4 clips by the guard's over-estimate (limit 9,500/day).

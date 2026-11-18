@@ -83,6 +83,11 @@ describe("auth", () => {
       ["GET", "/v1/trash"],
       ["GET", "/v1/tags"],
       ["POST", "/v1/import"],
+      ["POST", "/v1/reels/x/explain"],
+      ["GET", "/v1/reels/x/transcript"],
+      ["PATCH", "/v1/reels/x/transcript/0"],
+      ["GET", "/v1/reels/x/summary"],
+      ["POST", "/v1/reels/x/summary"],
     ])
       expect((await call(m, p, m === "GET" ? undefined : {}, none)).status, `${m} ${p}`).toBe(401);
   });
@@ -1037,6 +1042,100 @@ describe("Explain upload (T31)", () => {
     fakeGemini(["[no speech]"]);
     expect((await upload("t31-h", MP3)).json).toMatchObject({ no_speech: true, segments: [] });
     expect((await call("GET", "/v1/reels/t31-h/transcript")).json.segments.length).toBe(1); // kept the last real one
+  });
+
+  it("T34: no LANG line + English text -> guessed 'en', no retry, not low confidence", async () => {
+    await seedReel("t34-a");
+    const calls = fakeGemini(["[00:00] Today we will learn how to cook rice and what you need for it"]);
+    const r = await upload("t34-a", MP3);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ language: "en", lang_guessed: true, low_confidence: false });
+    expect(calls.filter((x) => x === "generate").length).toBe(1);
+  });
+
+  it("T34: no LANG line + romanized Bangla -> still retried for Bengali script", async () => {
+    await seedReel("t34-b");
+    const calls = fakeGemini([
+      "[00:00] ami tomake bolchi aj amra bhat ranna shikhbo",
+      "[00:00] আজ আমরা ভাত রান্না শিখব",
+    ]);
+    const r = await upload("t34-b", MP3);
+    expect(r.json).toMatchObject({ language: "bn", lang_guessed: true, low_confidence: false });
+    expect(calls.filter((x) => x === "generate").length).toBe(2);
+  });
+
+  it("T34: ?engine=backup skips Gemini and uses Workers AI on a small file; refused for a big file", async () => {
+    await seedReel("t34-c");
+    const spy = vi.spyOn(globalThis, "fetch");
+    const ai = { run: vi.fn(async () => ({ text: "আজ আমরা", segments: [{ start: 0, end: 2, text: "আজ আমরা" }] })) };
+    const req = (bytes: Uint8Array) =>
+      new Request("https://reel.test/v1/reels/t34-c/explain?engine=backup", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${TOKEN}`,
+          "content-type": "audio/mpeg",
+          "content-length": String(bytes.length),
+          "cf-connecting-ip": ip,
+        },
+        body: bytes,
+      });
+    const send = async (bytes: Uint8Array) => {
+      const ctx = createExecutionContext();
+      const res = await worker.fetch(req(bytes), { ...env, AI: ai }, ctx);
+      await waitOnExecutionContext(ctx);
+      return { status: res.status, json: (await res.json()) as any };
+    };
+    const r = await send(MP3);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ source: "workers_ai", low_confidence: true, reason: "forced_backup" });
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled(); // Gemini never called
+    const big = new Uint8Array(2 * 1024 * 1024 + 1);
+    big.set(MP3);
+    expect((await send(big)).json).toMatchObject({ error: "backup_needs_small_file" });
+  });
+});
+
+describe("Transcript line edit (T33)", () => {
+  const W = { "x-reel": "1" };
+  async function withLines(id: string) {
+    await seedReel(id);
+    await call("PATCH", `/v1/reels/${id}`, { notes: "" }, W); // creates the search row
+    for (const [seq, text] of ["আজ আমরা ভাত রান্না শিখব", "প্রথমে চাল ধুয়ে নিন"].entries())
+      await env.DB.prepare(
+        "INSERT INTO source_segments (id, reel_id, source, seq, start_ms, text, lang, confidence) VALUES (?, ?, 'gemini', ?, ?, ?, 'bn', 0.9)",
+      )
+        .bind(`${id}-${seq}`, id, seq, seq * 5000, text)
+        .run();
+  }
+
+  it("US-8: I can correct one transcript line; it is marked edited and search finds the new words", async () => {
+    await withLines("t33-a");
+    const r = await call("PATCH", "/v1/reels/t33-a/transcript/1", { text: "  প্রথমে বাসমতী চাল ধুয়ে নিন  " }, W);
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({
+      seq: 1,
+      start_ms: 5000,
+      text: "প্রথমে বাসমতী চাল ধুয়ে নিন",
+      lang: "bn",
+      edited: 1,
+    });
+    const t = (await call("GET", "/v1/reels/t33-a/transcript")).json.segments;
+    expect(t.map((s: { edited: number }) => s.edited)).toEqual([0, 1]);
+    const found = (await call("GET", "/v1/search?q=" + encodeURIComponent("বাসমতী"))).json.reels;
+    expect(found.map((x: { id: string }) => x.id)).toContain("t33-a");
+  });
+
+  it("refuses: no token, empty or too-long text, unknown line, trashed reel", async () => {
+    await withLines("t33-b");
+    const path = "/v1/reels/t33-b/transcript/0";
+    expect((await call("PATCH", path, { text: "x" }, { ...W, authorization: "" })).status).toBe(401);
+    expect((await call("PATCH", path, { text: "   " }, W)).status).toBe(400);
+    expect((await call("PATCH", path, { text: "ক".repeat(2001) }, W)).status).toBe(400);
+    expect((await call("PATCH", "/v1/reels/t33-b/transcript/9", { text: "x" }, W)).status).toBe(404);
+    expect((await call("PATCH", "/v1/reels/t33-b/transcript/-1", { text: "x" }, W)).status).toBe(400);
+    await call("DELETE", "/v1/reels/t33-b", undefined, W);
+    expect((await call("PATCH", path, { text: "x" }, W)).status).toBe(404);
   });
 });
 
