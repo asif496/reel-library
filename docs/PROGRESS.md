@@ -185,7 +185,7 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - Gemini can answer 503 when busy (3 times on 18 Nov; fixed by T52, live).
 
 ## Start here next session (Day 7)
-0. Ask how T51 felt on the phone (YouTube automatic summary, Instagram 3 boxes, "Show in Bangla"); T53 Trash is confirmed on the phone. Fix what they report; then tick US-8b in the PRD. The owner declined scoring B/C and re-running A on 19 Nov ("no need for that"); restart Gate 3 scoring only when the owner is ready.
+0. T51 and T53 confirmed on the phone by the owner (19 Nov 2026: "all good on the phone, summaries work"; US-8b ticked). Gate 3 scoring is paused; restart it only when the owner is ready.
 1. **T35 Gate 3 in progress** (started 18 Nov 2026): the owner runs Explain on 10 real reels and scores each (transcript, summary, Bangla, title: good / small mistakes / wrong). When done, list the reels summarised since 18 Nov with a read-only D1 query (`summaries` joined to `analysis_runs` for engine, retries and low confidence), add the owner's scores, and record both in `docs/limits.md`. Pass bar (owner agreed 18 Nov 2026): at least 9 of 10 reels with no "wrong" transcript or summary = v1 done.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.
 3. T50 (Groq backup) when the owner has a Groq key.
