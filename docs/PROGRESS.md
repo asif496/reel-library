@@ -140,10 +140,12 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T27 installable app + share target** built (not deployed): `manifest.webmanifest` (standalone, orange theme, icons, `share_target` GET `/share`), `sw.js` (page files network-first, offline fallback, never `/v1/*`), `share.html`/`share.js` (finds the first link in url/text/title, saves it, "Saved." / "Already saved." / Trash hint; signed out -> sign-in box, link kept in localStorage until saved; query removed from address bar), icons 192/512 from `scripts/make-icons.mjs` (Node only, no new package). Library sign-in finishes a waiting share. Local Chrome check: signed-out share -> sign in -> Saved; same link again -> Already saved; text without a link -> clear message; SW registered; no console/CSP errors. Not yet tried on a real Android phone (needs deploy).
 
+- **T22-T27 deployed** together (version `5f2ddb4c`). Live checks (read only): all page files 200 incl. `/share`, `/sw.js`, manifest with `share_target`, icons, `/styleguide`; CSP on `/share`; health OK; reels/collections/add-to-collection 401 without token; untitled filter finds **82** (matches the 18 Nov count); list returns rating/review_status; detail returns collections; re-add 409; Bangla search and quota 200. No live data changed.
+
 ## Start here next session (Day 6)
-1. Owner checks the new page on the phone (list, reel screen, edit); fix what feels wrong.
-2. T20 security headers (`apps/web/public/_headers`).
-3. The Day-5 list below is now tracked as plan tasks: quota guard = T21, collections = T24, adapters = T25, untitled filter = T22.
+1. Owner installs the app on the Android phone and shares one reel (US-2 phone check; tick US-2 in PRD when it works). Also confirm the TikTok reel plays and the phone layout feels right.
+2. **T28 Gate 2**: one week of daily use; fix what hurts.
+3. T29 spike (stream a 20 MB upload to Gemini Files API) can run in parallel; it uses the Gemini key and one test clip from `mp3/`.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 
