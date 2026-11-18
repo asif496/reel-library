@@ -59,10 +59,24 @@ function usable(res) {
 
 // ---- Shared pieces -------------------------------------------------------------------------------
 
+/** Shown (never saved) for a reel with no title, e.g. "Instagram reel · saved 12 Mar 2025" (US-4b). */
+function demoTitle(r) {
+  const when = new Date(r.created_at * 1000).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return platformName(r.platform) + " reel · saved " + when;
+}
+
 function titleEl(r, tag = "span") {
-  return r.title
-    ? el(tag, { className: "reel-title", textContent: r.title })
-    : el(tag, { className: "reel-title untitled", textContent: "Untitled" });
+  if (r.title) return el(tag, { className: "reel-title", textContent: r.title });
+  return el(
+    tag,
+    { className: "reel-title untitled", title: "No title yet. Open the reel and add one." },
+    el("span", { className: "auto", textContent: "auto" }),
+    " " + demoTitle(r),
+  );
 }
 
 function metaText(r) {
@@ -121,13 +135,16 @@ function trashRow(r) {
 function emptyText(view, q, p) {
   if (view === "trash") return "Trash is empty.";
   if (q) return "Nothing matches “" + q + "”. Try fewer letters or another word.";
+  if ($("show").value === "untitled")
+    return "No untitled reels" + (p ? " on " + platformName(p) : "") + ". Every reel has a title.";
   if (p) return "No " + platformName(p) + " reels yet.";
   return "No reels yet. Paste a link above to save your first one.";
 }
 
 async function loadList(view, append = false) {
   const q = $("q").value.trim(),
-    p = $("platform").value;
+    p = $("platform").value,
+    untitled = $("show").value === "untitled";
   let path;
   if (view === "trash") path = "/v1/trash";
   else if (q) path = "/v1/search?q=" + encodeURIComponent(q);
@@ -136,12 +153,14 @@ async function loadList(view, append = false) {
       "/v1/reels?limit=" +
       PAGE_SIZE +
       (p ? "&platform=" + encodeURIComponent(p) : "") +
+      (untitled ? "&untitled=1" : "") +
       (append && cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
   const res = await api(path);
   if (!usable(res)) return;
   const j = await res.json();
   let reels = j.reels || [];
   if (q && p && view !== "trash") reels = reels.filter((x) => x.platform === p); // search has no platform filter
+  if (q && untitled && view !== "trash") reels = reels.filter((x) => !x.title);
   cursor = j.next_cursor || null;
   $("more").hidden = !cursor || !!q || view === "trash";
   const items = reels.map(view === "trash" ? trashRow : row);
@@ -150,6 +169,7 @@ async function loadList(view, append = false) {
     ...(items.length ? items : [el("li", { className: "empty", textContent: emptyText(view, q, p) })]),
   );
   if (q && reels.length) say(reels.length + " found.");
+  else if (untitled && !q && reels.length) say("Untitled reels: open one and add a title.");
 }
 
 // ---- Reel detail screen --------------------------------------------------------------------------
@@ -388,6 +408,7 @@ $("find").onsubmit = (e) => {
   loadList("library");
 };
 $("platform").onchange = () => loadList("library");
+$("show").onchange = () => loadList("library");
 $("more").onclick = () => busy($("more"), "Loading…", () => loadList("library", true));
 window.addEventListener("hashchange", () => {
   if (keepMsg) keepMsg = false;

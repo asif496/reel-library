@@ -321,3 +321,15 @@ a.reel:active {
 .quota.full .bar span {
   background: var(--danger);
 }
+
+/* "auto" pill on a demo title (US-4b): shown, never saved. */
+.auto {
+  display: inline-block;
+  font-size: 13px;
+  line-height: 20px;
+  font-style: normal;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-muted);
+}

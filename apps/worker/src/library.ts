@@ -45,7 +45,7 @@ export function cleanTags(input: unknown): string[] | null {
 
 // ---- List ---------------------------------------------------------------------------------------
 
-// GET /v1/reels?limit=50&cursor=<created_at>~<id>&platform=facebook&tag=cooking&source=import_chat
+// GET /v1/reels?limit=50&cursor=<created_at>~<id>&platform=facebook&tag=cooking&source=import_chat&untitled=1
 library.get("/reels", async (c) => {
   const limit = clampLimit(c.req.query("limit"));
   const where = ["r.deleted_at IS NULL"];
@@ -59,6 +59,7 @@ library.get("/reels", async (c) => {
     where.push("r.id IN (SELECT rt.reel_id FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE t.name = ?)");
     args.push(tag.slice(0, 40));
   }
+  if (c.req.query("untitled") === "1") where.push("(r.title IS NULL OR trim(r.title) = '')"); // US-4b
   const cur = /^(\d{1,12})~([\w-]{1,64})$/.exec(c.req.query("cursor") ?? "");
   if (cur) (where.push("(r.created_at < ? OR (r.created_at = ? AND r.id < ?))"), args.push(+cur[1], +cur[1], cur[2]));
 

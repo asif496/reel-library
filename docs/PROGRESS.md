@@ -130,6 +130,8 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - Finding: Gemini daily quota resets at **midnight Pacific** (13:00/14:00 Bangladesh), not 06:00, and counts per Google project. PRD US-9 text, `limits.md`, DATABASE, ARCHITECTURE decision log updated.
 - **T25 adapters** deployed (version `d4301929`, commit `174a658`; live: re-add on all 4 platforms 409, bad URL 400, no token 401, list + English/Bangla search 200; no new live reel added): `meta.ts` now has an `ADAPTERS` table (YouTube: title/author/thumbnail via oEmbed; Facebook: title only via `og:title`; Instagram/TikTok: no call), `pickAllowed` enforces each list, `metaCost` replaces the platform list in `reels.ts`. Add-reel moved from `index.ts` to `addReel()` in `reels.ts` (same responses). 4 new tests; existing 30 worker tests unchanged and passing; `npm test` 98 pass, type checks + format clean.
 
+- **T22 Untitled filter** built (not deployed): `GET /v1/reels?untitled=1` (title NULL or blank; works with platform/tag/cursor); page "Show: Untitled only" filter; reels with no title show a grey demo title "<Platform> reel · saved <date>" with an "auto" pill (shown, never saved). 2 new US-4b tests; `npm test` 100 pass.
+
 ## Start here next session (Day 6)
 1. Owner checks the new page on the phone (list, reel screen, edit); fix what feels wrong.
 2. T20 security headers (`apps/web/public/_headers`).

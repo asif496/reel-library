@@ -36,7 +36,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T19 | Move page to `apps/web/public/` static assets (Workers assets); design tokens (orange), 44 px targets, focus ring; compact rows; reel detail screen with the player; remove `page.ts` | F2, F3 | T16 | done |
 | T20 | Security headers on page and static files (CSP with platform `frame-src`, `script-src 'self'`, nosniff, referrer policy) | all | T19 | done |
 | T21 | Quota guard module (atomic spend) + `GET /v1/quota` + quota screen; test parallel spends at the limit (US-9) | F5 | T16 | done |
-| T22 | "Untitled" filter + demo titles (US-4b) | F2 | T19 | todo |
+| T22 | "Untitled" filter + demo titles (US-4b) | F2 | T19 | done |
 | T23 | Star rating + review status: edit, show, filter | F3 | T18, T19 | todo |
 | T24 | Collections: API (create, rename, delete, add/remove reel, list) + screens (US-6) | F3 | T19 | todo |
 | T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | done |

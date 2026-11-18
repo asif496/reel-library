@@ -30,7 +30,7 @@ Non-goals (v1):
 | ID | Feature | Priority | State (18 Nov 2026) |
 |---|---|---|---|
 | F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built except share sheet |
-| F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except Untitled filter, demo titles, transcript search |
+| F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except transcript search (F4) |
 | F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built except collections |
 | F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | not started |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
@@ -67,8 +67,8 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [ ] Given a reel with a transcript (F4), when I search a word said in it, then the reel is found.
 
 **US-4b (F2):** As the owner, I want untitled reels to be easy to spot and name so that no reel is a blank card.
-- [ ] An "Untitled" filter lists only reels with no real title (82 on 18 Nov 2026: IG 67, FB 12, YT 2, TikTok 1).
-- [ ] A reel with no title shows a demo title built from what is known, e.g. "Instagram reel · saved 12 Mar 2025", in grey and marked "auto". It is shown, not saved, so search and the Untitled filter still treat the reel as untitled.
+- [x] An "Untitled" filter lists only reels with no real title (82 on 18 Nov 2026: IG 67, FB 12, YT 2, TikTok 1).
+- [x] A reel with no title shows a demo title built from what is known, e.g. "Instagram reel · saved 12 Mar 2025", in grey and marked "auto". It is shown, not saved, so search and the Untitled filter still treat the reel as untitled.
 - [ ] After F4 makes a transcript, the app suggests a short title from it (English); I can accept, edit or ignore it. Accepted titles are saved as normal titles.
 
 **US-5 (F3):** As the owner, I want to edit title, tags and private notes so that reels are easy to find and remember.

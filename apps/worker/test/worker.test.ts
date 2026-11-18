@@ -502,3 +502,63 @@ describe("metadata adapters (T25)", () => {
     expect(metaCost(norm("https://www.tiktok.com/@a/video/7300000000000000001"))).toBe(0);
   });
 });
+
+/** Insert a reel straight into D1 (tests only). Each test passes its own ids and tag, so tests never clash. */
+async function seedReel(
+  id: string,
+  o: { title?: string | null; platform?: string; tag?: string; created?: number } = {},
+) {
+  const platform = o.platform ?? "instagram";
+  await env.DB.prepare(
+    `INSERT INTO reels (id, url, canonical_url, platform, dedupe_key, title, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      "https://x.test/" + id,
+      "https://x.test/" + id,
+      platform,
+      "seed:" + id,
+      o.title ?? null,
+      o.created ?? 1_700_000_000,
+    )
+    .run();
+  if (o.tag) {
+    await env.DB.prepare("INSERT OR IGNORE INTO tags (id, name) VALUES (?, ?)")
+      .bind("tag-" + o.tag, o.tag)
+      .run();
+    await env.DB.prepare("INSERT INTO reel_tags (reel_id, tag_id) SELECT ?, id FROM tags WHERE name = ?")
+      .bind(id, o.tag)
+      .run();
+  }
+}
+
+describe("untitled filter (T22)", () => {
+  it("US-4b: ?untitled=1 lists only reels with no real title, with platform filter and paging", async () => {
+    await seedReel("t22-a", { title: null, tag: "t22", created: 1_700_000_003 });
+    await seedReel("t22-b", { title: "Has a title", tag: "t22", created: 1_700_000_002 });
+    await seedReel("t22-c", { title: "   ", tag: "t22", created: 1_700_000_001, platform: "facebook" });
+    await seedReel("t22-d", { title: null, tag: "t22", created: 1_700_000_000, platform: "facebook" });
+
+    const all = await call("GET", "/v1/reels?untitled=1&tag=t22");
+    expect(all.json.reels.map((r: { id: string }) => r.id)).toEqual(["t22-a", "t22-c", "t22-d"]);
+    const fb = await call("GET", "/v1/reels?untitled=1&tag=t22&platform=facebook");
+    expect(fb.json.reels.map((r: { id: string }) => r.id)).toEqual(["t22-c", "t22-d"]);
+
+    const p1 = await call("GET", "/v1/reels?untitled=1&tag=t22&limit=2");
+    expect(p1.json.reels.length).toBe(2);
+    const p2 = await call(
+      "GET",
+      `/v1/reels?untitled=1&tag=t22&limit=2&cursor=${encodeURIComponent(p1.json.next_cursor)}`,
+    );
+    expect(p2.json.reels.map((r: { id: string }) => r.id)).toEqual(["t22-d"]);
+    expect(p2.json.next_cursor).toBeNull();
+  });
+
+  it("US-4b: giving a reel a title takes it out of the untitled list", async () => {
+    await seedReel("t22-e", { title: null, tag: "t22e" });
+    expect((await call("GET", "/v1/reels?untitled=1&tag=t22e")).json.reels.length).toBe(1);
+    expect((await call("PATCH", "/v1/reels/t22-e", { title: "Named now" }, { "x-reel": "1" })).status).toBe(200);
+    expect((await call("GET", "/v1/reels?untitled=1&tag=t22e")).json.reels.length).toBe(0);
+  });
+});
