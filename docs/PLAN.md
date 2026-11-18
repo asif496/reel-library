@@ -65,6 +65,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T48 | Upgrade to Node 22 LTS, then wrangler/vitest (clears dev-tool `npm audit` warnings; needs owner install) | — | — | todo |
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 | T51 | Summary in 3 parts (summary, explanation, key points), Bangla on request; 3 typed boxes for Facebook/Instagram/TikTok (Add form + reel page); YouTube automatic from the link (Gemini reads it, first 5 min), migration 0006 (owner request 19 Nov 2026, US-8b) | F4 | T33 | done (live `482e5c50`; phone check pending) |
+| T52 | Gemini "busy" (503) retry: wait 2 s, try once more, only if the extra request passes the quota guard (counted in `quota_ledger` and `analysis_runs.units_used`); owner request 19 Nov 2026 after 3 busy answers on 18 Nov | F4 | T51 | done (live `32507c34`) |
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next

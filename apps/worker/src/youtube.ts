@@ -68,11 +68,15 @@ youtube.post("/reels/:id/youtube", async (c) => {
         promptVersion: retry ? YOUTUBE_RETRY_VERSION : YOUTUBE_PROMPT_VERSION,
         inputHash: hash,
       },
-      async () => {
-        const g = await geminiGenerate(key, [
-          { file_data: { file_uri: link }, video_metadata: { end_offset: `${YOUTUBE_MAX_SECONDS}s` } },
-          { text: youtubePrompt(input, retry) },
-        ]);
+      async (ctx) => {
+        const g = await geminiGenerate(
+          key,
+          [
+            { file_data: { file_uri: link }, video_metadata: { end_offset: `${YOUTUBE_MAX_SECONDS}s` } },
+            { text: youtubePrompt(input, retry) },
+          ],
+          ctx.spendRetry,
+        );
         return { result: g.text, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
       },
     );

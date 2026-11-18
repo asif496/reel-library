@@ -1545,3 +1545,73 @@ describe("Explain from YouTube (T51)", () => {
     expect((await call("GET", "/v1/reels/t51-y7/summary")).status).toBe(404);
   });
 });
+
+describe("Gemini busy retry (T52)", () => {
+  const W = { "x-reel": "1" };
+  const SUM = "TITLE: T\nSUMMARY: A short reel.\nEXPLANATION: It explains a thing.\nPOINTS:\n- One fact";
+
+  /** Fake Gemini: answers in order (a number = that error status); counts the requests sent. */
+  function fakeGemini(answers: (string | number)[]) {
+    const sent = { n: 0 };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.includes(":generateContent")) return new Response("unexpected", { status: 500 });
+      sent.n++;
+      const a = answers.shift() ?? "";
+      if (typeof a === "number") return Response.json({ error: { status: "UNAVAILABLE" } }, { status: a });
+      return Response.json({ candidates: [{ content: { parts: [{ text: a }] } }] });
+    });
+    return sent;
+  }
+  const used = () =>
+    env.DB.prepare("SELECT coalesce(sum(used), 0) AS n FROM quota_ledger WHERE provider = 'gemini_flash_lite'")
+      .first<{ n: number }>()
+      .then((r) => r!.n);
+  const lastRun = (id: string) =>
+    env.DB.prepare("SELECT status, units_used FROM analysis_runs WHERE reel_id = ? ORDER BY rowid DESC LIMIT 1")
+      .bind(id)
+      .first<{ status: string; units_used: number }>();
+  const clearLedger = () => env.DB.prepare("DELETE FROM quota_ledger WHERE provider = 'gemini_flash_lite'").run();
+
+  beforeEach(clearLedger);
+  afterAll(clearLedger);
+
+  it("503 once: waits, tries again, succeeds; both requests are counted in the quota and the run", async () => {
+    await seedReel("t52-a");
+    const sent = fakeGemini([503, SUM]);
+    const r = await call("POST", "/v1/reels/t52-a/summary", { caption: "A caption" }, W);
+    expect(r.status).toBe(201);
+    expect(r.json.summary_en).toBe("A short reel.");
+    expect(sent.n).toBe(2);
+    expect(await used()).toBe(2);
+    expect(await lastRun("t52-a")).toEqual({ status: "done", units_used: 2 });
+  });
+
+  it("503 twice: one retry only, then 502; other errors are never retried", async () => {
+    await seedReel("t52-b");
+    let sent = fakeGemini([503, 503, SUM]);
+    expect((await call("POST", "/v1/reels/t52-b/summary", { caption: "A caption" }, W)).status).toBe(502);
+    expect(sent.n).toBe(2);
+    expect(await lastRun("t52-b")).toEqual({ status: "failed", units_used: 2 });
+    vi.restoreAllMocks();
+    await clearLedger();
+    sent = fakeGemini([500, SUM]);
+    expect((await call("POST", "/v1/reels/t52-b/summary", undefined, W)).status).toBe(502);
+    expect(sent.n).toBe(1);
+    expect(await used()).toBe(1);
+  });
+
+  it("rule 5: no retry when the extra request would pass the daily limit", async () => {
+    await seedReel("t52-c");
+    const today = periodKey(QUOTAS[0], Math.floor(Date.now() / 1000));
+    await env.DB.prepare(
+      "INSERT INTO quota_ledger (provider, period, unit, used, limit_value) VALUES ('gemini_flash_lite', ?, 'requests', 474, 475)",
+    )
+      .bind(today)
+      .run();
+    const sent = fakeGemini([503, SUM]);
+    expect((await call("POST", "/v1/reels/t52-c/summary", { caption: "A caption" }, W)).status).toBe(502);
+    expect(sent.n).toBe(1); // the retry was not sent
+    expect(await used()).toBe(475);
+  });
+});

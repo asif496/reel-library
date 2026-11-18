@@ -42,6 +42,12 @@ export interface CallOptions {
   inputHash: string;
 }
 
+/** Given to the provider call. `spendRetry` spends quota for one more request to the same provider (T52:
+ *  Gemini "busy" retry); false = over the limit, so the extra request must not be sent. */
+export interface CallContext {
+  spendRetry: () => Promise<boolean>;
+}
+
 export interface CallResult<T> {
   result: T;
   tokensIn?: number;
@@ -52,7 +58,7 @@ export interface CallResult<T> {
 export async function guardedCall<T>(
   db: D1Database,
   o: CallOptions,
-  fn: () => Promise<CallResult<T>>,
+  fn: (ctx: CallContext) => Promise<CallResult<T>>,
 ): Promise<{ runId: string; result: T }> {
   const spent = await spendQuota(db, o.quota, o.units);
   if (!spent.ok) throw new QuotaExceeded(o.quota.label, spent.resets_at);
@@ -65,21 +71,31 @@ export async function guardedCall<T>(
     )
     .bind(runId, o.reelId, o.kind, o.provider, o.model, o.promptVersion, o.inputHash)
     .run();
+  let extraUnits = 0;
+  const ctx: CallContext = {
+    spendRetry: async () => {
+      const more = await spendQuota(db, o.quota, o.units);
+      if (more.ok) extraUnits += o.units;
+      return more.ok;
+    },
+  };
   try {
-    const r = await fn();
+    const r = await fn(ctx);
     await db
       .prepare(
         `UPDATE analysis_runs SET status = 'done', tokens_in = ?, tokens_out = ?, units_used = ?, finished_at = unixepoch()
          WHERE id = ?`,
       )
-      .bind(r.tokensIn ?? null, r.tokensOut ?? null, r.unitsUsed ?? o.units, runId)
+      .bind(r.tokensIn ?? null, r.tokensOut ?? null, (r.unitsUsed ?? o.units) + extraUnits, runId)
       .run();
     return { runId, result: r.result };
   } catch (e) {
     const msg = e instanceof Error ? `${e.name}: ${e.message}` : "unknown error";
     await db
-      .prepare("UPDATE analysis_runs SET status = 'failed', error = ?, finished_at = unixepoch() WHERE id = ?")
-      .bind(msg.slice(0, 300), runId)
+      .prepare(
+        "UPDATE analysis_runs SET status = 'failed', error = ?, units_used = ?, finished_at = unixepoch() WHERE id = ?",
+      )
+      .bind(msg.slice(0, 300), o.units + extraUnits, runId)
       .run();
     throw e;
   }

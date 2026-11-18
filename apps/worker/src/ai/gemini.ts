@@ -81,16 +81,29 @@ export async function geminiUpload(
   return file;
 }
 
+/** Wait before the one retry when Gemini answers 503 "busy" (T52: 3 busy answers on 18 Nov 2026). */
+export const BUSY_RETRY_MS = 2_000;
+
+/** Generate text. On 503 (Google busy) it waits BUSY_RETRY_MS and tries once more, but only when
+ *  `spendRetry` (from guardedCall's context) says the extra request fits the quota. */
 export async function geminiGenerate(
   key: string,
   parts: GeminiPart[],
+  spendRetry?: () => Promise<boolean>,
 ): Promise<{ text: string; tokensIn: number; tokensOut: number }> {
-  const r = await fetch(`${GEMINI_HOST}/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    signal: signal(),
-    headers: headers(key, { "content-type": "application/json" }),
-    body: JSON.stringify({ contents: [{ parts }] }),
-  });
+  const send = () =>
+    fetch(`${GEMINI_HOST}/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+      method: "POST",
+      signal: signal(),
+      headers: headers(key, { "content-type": "application/json" }),
+      body: JSON.stringify({ contents: [{ parts }] }),
+    });
+  let r = await send();
+  if (r.status === 503 && spendRetry && (await spendRetry())) {
+    await r.body?.cancel().catch(() => {});
+    await new Promise((done) => setTimeout(done, BUSY_RETRY_MS));
+    r = await send();
+  }
   if (!r.ok) return fail(r);
   const j = await r.json<{
     candidates?: { content?: { parts?: { text?: string }[] } }[];

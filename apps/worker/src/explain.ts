@@ -86,12 +86,13 @@ explain.post("/reels/:id/explain", async (c) => {
     try {
       // 1. Gemini: upload + transcript (1 request).
       try {
-        const r1 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_PROMPT_VERSION }, async () => {
+        const r1 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_PROMPT_VERSION }, async (ctx) => {
           file = small ? await geminiUpload(key, small, len, type) : await geminiUpload(key, body, len, type, first);
-          const g = await geminiGenerate(key, [
-            { file_data: { mime_type: type, file_uri: file.uri } },
-            { text: transcribePrompt(input) },
-          ]);
+          const g = await geminiGenerate(
+            key,
+            [{ file_data: { mime_type: type, file_uri: file.uri } }, { text: transcribePrompt(input) }],
+            ctx.spendRetry,
+          );
           return { result: g.text, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
         });
         outcome = { transcript: parseTranscript(r1.result), source: "gemini", runId: r1.runId, low: false };
@@ -104,11 +105,12 @@ explain.post("/reels/:id/explain", async (c) => {
       if (outcome && needsRetry(outcome.transcript) && file) {
         const uploaded: GeminiFile = file;
         try {
-          const r2 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_RETRY_VERSION }, async () => {
-            const g = await geminiGenerate(key, [
-              { file_data: { mime_type: type, file_uri: uploaded.uri } },
-              { text: transcribePrompt(input, true) },
-            ]);
+          const r2 = await guardedCall(db, { ...gemini, promptVersion: TRANSCRIBE_RETRY_VERSION }, async (ctx) => {
+            const g = await geminiGenerate(
+              key,
+              [{ file_data: { mime_type: type, file_uri: uploaded.uri } }, { text: transcribePrompt(input, true) }],
+              ctx.spendRetry,
+            );
             return { result: g.text, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
           });
           outcome = { transcript: parseTranscript(r2.result), source: "gemini", runId: r2.runId, low: false };

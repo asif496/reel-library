@@ -198,8 +198,8 @@ summary.post("/reels/:id/summary/bangla", async (c) => {
         promptVersion: TRANSLATE_PROMPT_VERSION,
         inputHash: await inputHash(input, { transcript: JSON.stringify(en) }),
       },
-      async () => {
-        const g = await geminiGenerate(key, [{ text: translatePrompt(en) }]);
+      async (ctx) => {
+        const g = await geminiGenerate(key, [{ text: translatePrompt(en) }], ctx.spendRetry);
         const parsed = parseTranslation(g.text);
         if (!parsed) throw new ProviderError("gemini", 502, "translation not in Bengali script");
         return { result: parsed, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
@@ -260,8 +260,8 @@ export async function summariseReel(
         promptVersion: SUMMARY_PROMPT_VERSION,
         inputHash: await inputHash(input, { transcript: JSON.stringify(text) }),
       },
-      async () => {
-        const g = await geminiGenerate(key, [{ text: summaryPrompt(input, text) }]);
+      async (ctx) => {
+        const g = await geminiGenerate(key, [{ text: summaryPrompt(input, text) }], ctx.spendRetry);
         const parsed = parseSummary(g.text);
         if (!parsed) throw new ProviderError("gemini", 502, "empty summary");
         return { result: parsed, tokensIn: g.tokensIn, tokensOut: g.tokensOut };

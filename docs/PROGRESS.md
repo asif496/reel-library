@@ -176,14 +176,17 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - **YouTube probe** (`docs/limits.md`): Gemini read a public 19 s video from its link in 2.6 s, correct transcript; about 88 tokens per second of video; the end offset works.
 - **Live** (owner OK): migration 0006 applied remote at 19:18 UTC 18 Nov (Time Travel point); deployed `482e5c50`; rollout reached 10/10 within 1 minute. Live check on a test Instagram reel (now in Trash): summary 201 in 2.7 s with 4 correct key points (price, 3 steps); the first "Show in Bangla" got **Gemini 503 UNAVAILABLE** (Google busy, not our code), the retry gave all 3 parts in Bangla in 2.0 s, and a second tap used the saved copy.
 
+- **Gate 3 check (read-only D1):** since the T51 deploy the owner ran Explain on: "How to Make Millions With AI Videos" (YouTube automatic, worked), "Four Plugins to Unlock Antigravity Potential" (Instagram caption box, worked), both now in Trash (asked the owner whether on purpose); "Save Tokens Using Fable As An Advisor" (Instagram upload, 17:01 UTC 18 Nov, before T51): Gemini transcript needed the Bengali retry, the retry got 503, so the Workers AI backup was used (low confidence). Owner asked to re-run it. Scores not yet given; tally 0 of 10.
+- **T52 busy retry** (owner OK for 6 files): `geminiGenerate(key, parts, spendRetry?)` retries once after 2 s on 503; `guardedCall` passes `ctx.spendRetry`, which spends 1 more quota unit first (no retry when that would pass the limit) and adds it to `units_used`. 3 new tests; `npm test` **144 pass (64 + 80)**. Deployed `32507c34` (owner OK, no migration); health 200, 100% on the new version. It can only be seen working when Google is busy: look for a run with `units_used = 2`.
+
 ### Findings
-- Gemini can answer 503 when busy. Today the page shows "The AI service did not answer. Try again in a few minutes." Possible later fix: one automatic retry after a short wait for 503 (costs 1 more request).
+- Gemini can answer 503 when busy (3 times on 18 Nov; fixed by T52, live).
 
 ## Start here next session (Day 7)
-0. Ask the owner how T51 felt on the phone: 1 YouTube link (automatic summary), 1 Instagram reel with the 3 boxes, "Show in Bangla". Fix what they report; then mark US-8b ticks in the PRD.
+0. Gate 3: get the owner's scores for B (YouTube "How to Make Millions With AI Videos") and C (Instagram "Four Plugins to Unlock Antigravity Potential"), ask if their move to Trash was on purpose, and have them re-run A ("Save Tokens Using Fable As An Advisor") with Upload audio. Also ask how T51 felt on the phone: 1 YouTube link (automatic summary), 1 Instagram reel with the 3 boxes, "Show in Bangla". Fix what they report; then mark US-8b ticks in the PRD.
 1. **T35 Gate 3 in progress** (started 18 Nov 2026): the owner runs Explain on 10 real reels and scores each (transcript, summary, Bangla, title: good / small mistakes / wrong). When done, list the reels summarised since 18 Nov with a read-only D1 query (`summaries` joined to `analysis_runs` for engine, retries and low confidence), add the owner's scores, and record both in `docs/limits.md`. Pass bar (owner agreed 18 Nov 2026): at least 9 of 10 reels with no "wrong" transcript or summary = v1 done.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.
-3. T50 (Groq backup) when the owner has a Groq key. Maybe: one automatic retry on Gemini 503.
+3. T50 (Groq backup) when the owner has a Groq key.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 
