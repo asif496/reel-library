@@ -103,7 +103,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 
 ## 7. Screens
 1. Sign in (token box).
-2. Library: add box, search, filters, list of reel cards with embed, Load more, Trash tab.
+2. Library: add box, search, filters, compact list rows (no player), Load more, Trash tab.
 3. Reel detail / edit: embed, title, tags, notes, collections, transcript, summary.
 4. Collections: list, and one collection's reels.
 5. Quota: one row per service.

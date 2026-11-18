@@ -1,0 +1,341 @@
+// Reel Library page: sign in, save, list, search, reel detail (player), edit, trash/restore.
+// Plain ES module, no framework. Third-party and user text goes in via textContent, never innerHTML.
+// Screens use hash routes: #/ library, #/trash, #/reel/<id> detail (static files need no server routing).
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+const say = (text, kind = "") => {
+  $("msg").textContent = text;
+  $("msg").dataset.kind = kind;
+};
+const api = (path, opts = {}) =>
+  fetch(path, { ...opts, headers: { "content-type": "application/json", "x-reel": "1", ...(opts.headers || {}) } });
+
+const PAGE_SIZE = 20;
+const PLATFORM_NAMES = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook" };
+const platformName = (p) => PLATFORM_NAMES[p] || "the website";
+let cursor = null;
+let keepMsg = false; // true = the next route change keeps the message line (e.g. "Moved to Trash")
+
+/** Disable a button and show a working label while `fn` runs. */
+async function busy(btn, label, fn) {
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = label;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/** Common response handling: shows sign-in on 401. Returns true when the response can be used. */
+function usable(res) {
+  if (res.status === 401) {
+    $("login").hidden = false;
+    $("app").hidden = true;
+    $("listView").hidden = true;
+    $("detailView").hidden = true;
+    return false;
+  }
+  if (res.status === 429) {
+    say("Too many wrong tokens. Wait a minute, then try again.", "error");
+    return false;
+  }
+  $("login").hidden = true;
+  $("app").hidden = false;
+  if (!res.ok && res.status !== 404) {
+    say("Something went wrong. Try again in a moment.", "error");
+    return false;
+  }
+  return true;
+}
+
+// ---- Shared pieces -------------------------------------------------------------------------------
+
+function titleEl(r, tag = "span") {
+  return r.title
+    ? el(tag, { className: "reel-title", textContent: r.title })
+    : el(tag, { className: "reel-title untitled", textContent: "Untitled" });
+}
+
+function metaText(r) {
+  const when = new Date(r.created_at * 1000).toLocaleDateString();
+  return [platformName(r.platform), r.author, "saved " + when].filter(Boolean).join(" · ");
+}
+
+function tagsEl(tags) {
+  const box = el("div", { className: "tags" });
+  (tags || []).forEach((t) => box.append(el("span", { className: "tag", textContent: t })));
+  return box;
+}
+
+function embedSrc(r) {
+  const id = r.platform_id,
+    u = r.canonical_url;
+  if (r.platform === "youtube" && id) return "https://www.youtube.com/embed/" + encodeURIComponent(id);
+  if (r.platform === "tiktok" && id) return "https://www.tiktok.com/embed/v2/" + encodeURIComponent(id);
+  if (r.platform === "instagram") return u.replace(/\/?$/, "/") + "embed";
+  if (r.platform === "facebook")
+    return "https://www.facebook.com/plugins/video.php?show_text=false&href=" + encodeURIComponent(u);
+  return null;
+}
+
+// ---- List screens (Library, Trash) ---------------------------------------------------------------
+
+function row(r) {
+  const a = el("a", { className: "reel", href: "#/reel/" + encodeURIComponent(r.id) });
+  a.append(titleEl(r), el("div", { className: "meta", textContent: metaText(r) }), tagsEl(r.tags));
+  return el("li", {}, a);
+}
+
+function trashRow(r) {
+  const days = Math.max(0, Math.ceil((r.purge_at - Date.now() / 1000) / 86400));
+  const restore = el("button", { className: "plain", type: "button", textContent: "Restore" });
+  const li = el("li", {});
+  restore.onclick = () =>
+    busy(restore, "Restoring…", async () => {
+      const res = await api("/v1/reels/" + encodeURIComponent(r.id) + "/restore", { method: "POST" });
+      if (!usable(res)) return;
+      li.remove();
+      say("Restored.", "success");
+    });
+  li.append(
+    el(
+      "div",
+      { className: "reel" },
+      titleEl(r),
+      el("div", { className: "meta", textContent: "Deleted forever in " + days + " days" }),
+      el("div", { className: "row" }, restore),
+    ),
+  );
+  return li;
+}
+
+function emptyText(view, q, p) {
+  if (view === "trash") return "Trash is empty.";
+  if (q) return "Nothing matches “" + q + "”. Try fewer letters or another word.";
+  if (p) return "No " + platformName(p) + " reels yet.";
+  return "No reels yet. Paste a link above to save your first one.";
+}
+
+async function loadList(view, append = false) {
+  const q = $("q").value.trim(),
+    p = $("platform").value;
+  let path;
+  if (view === "trash") path = "/v1/trash";
+  else if (q) path = "/v1/search?q=" + encodeURIComponent(q);
+  else
+    path =
+      "/v1/reels?limit=" +
+      PAGE_SIZE +
+      (p ? "&platform=" + encodeURIComponent(p) : "") +
+      (append && cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+  const res = await api(path);
+  if (!usable(res)) return;
+  const j = await res.json();
+  let reels = j.reels || [];
+  if (q && p && view !== "trash") reels = reels.filter((x) => x.platform === p); // search has no platform filter
+  cursor = j.next_cursor || null;
+  $("more").hidden = !cursor || !!q || view === "trash";
+  const items = reels.map(view === "trash" ? trashRow : row);
+  if (append) return $("list").append(...items);
+  $("list").replaceChildren(
+    ...(items.length ? items : [el("li", { className: "empty", textContent: emptyText(view, q, p) })]),
+  );
+  if (q && reels.length) say(reels.length + " found.");
+}
+
+// ---- Reel detail screen --------------------------------------------------------------------------
+
+async function showDetail(id) {
+  const box = $("detailView");
+  box.replaceChildren(el("p", { className: "meta", textContent: "Loading…" }));
+  const res = await api("/v1/reels/" + encodeURIComponent(id));
+  if (!usable(res)) return;
+  if (res.status === 404) {
+    box.replaceChildren(backLink(), el("p", { className: "empty", textContent: "This reel is not in the library." }));
+    return;
+  }
+  renderDetail(await res.json());
+}
+
+const backLink = () => el("a", { className: "back", href: "#/", textContent: "← Back to library" });
+
+function renderDetail(r) {
+  const box = $("detailView");
+  const parts = [backLink()];
+  const src = embedSrc(r);
+  if (src)
+    parts.push(
+      el(
+        "div",
+        { className: "player" },
+        el("iframe", {
+          src,
+          title: platformName(r.platform) + " player",
+          loading: "lazy",
+          allowFullscreen: true,
+          referrerPolicy: "strict-origin-when-cross-origin",
+        }),
+      ),
+    );
+  parts.push(
+    el("a", {
+      href: r.canonical_url,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      textContent: "Open on " + platformName(r.platform),
+    }),
+    titleEl(r, "h2"),
+    el("div", { className: "meta", textContent: metaText(r) }),
+    tagsEl(r.tags),
+    r.notes
+      ? el("p", { className: "notes", textContent: r.notes })
+      : el("p", { className: "notes meta", textContent: "No private notes." }),
+  );
+
+  const bar = el("div", { className: "row" });
+  if (r.deleted_at) {
+    const restore = el("button", { className: "plain", type: "button", textContent: "Restore" });
+    restore.onclick = () =>
+      busy(restore, "Restoring…", async () => {
+        const res = await api("/v1/reels/" + encodeURIComponent(r.id) + "/restore", { method: "POST" });
+        if (!usable(res)) return;
+        say("Restored.", "success");
+        showDetail(r.id);
+      });
+    bar.append(el("span", { className: "meta", textContent: "In Trash." }), restore);
+  } else {
+    const edit = el("button", { className: "plain", type: "button", textContent: "Edit" });
+    const del = el("button", { className: "danger", type: "button", textContent: "Delete" });
+    edit.onclick = () => box.replaceChildren(backLink(), editForm(r));
+    del.onclick = () =>
+      busy(del, "Deleting…", async () => {
+        const res = await api("/v1/reels/" + encodeURIComponent(r.id), { method: "DELETE" });
+        if (!usable(res)) return;
+        say("Moved to Trash (kept 30 days).", "success");
+        keepMsg = true;
+        location.hash = "#/";
+      });
+    bar.append(edit, del);
+  }
+  parts.push(bar);
+  box.replaceChildren(...parts);
+}
+
+function field(labelText, input, help) {
+  const f = el("label", { className: "field" }, el("span", { className: "label", textContent: labelText }), input);
+  if (help) f.append(el("span", { className: "help", textContent: help }));
+  return f;
+}
+
+function editForm(r) {
+  const t = el("input", { value: r.title || "", maxLength: 300 });
+  const g = el("input", { value: (r.tags || []).join(", ") });
+  const n = el("textarea", { value: r.notes || "", maxLength: 10000 });
+  const save = el("button", { className: "primary", textContent: "Save changes" });
+  const cancel = el("button", { className: "plain", type: "button", textContent: "Cancel" });
+  const f = el(
+    "form",
+    { className: "stack" },
+    el("h2", { textContent: "Edit reel" }),
+    field("Title", t),
+    field("Tags", g, "Separate tags with commas."),
+    field("Private notes", n, "Only you see these. They are never sent to an AI service."),
+    el("div", { className: "row" }, save, cancel),
+  );
+  cancel.onclick = () => renderDetail(r);
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    busy(save, "Saving…", async () => {
+      const res = await api("/v1/reels/" + encodeURIComponent(r.id), {
+        method: "PATCH",
+        body: JSON.stringify({ title: t.value, notes: n.value, tags: g.value.split(",") }),
+      });
+      if (!usable(res)) return;
+      if (!res.ok) return say("Could not save. This reel may have been deleted.", "error");
+      renderDetail(await res.json());
+      say("Saved.", "success");
+    });
+  };
+  return f;
+}
+
+// ---- Router and forms ----------------------------------------------------------------------------
+
+function route() {
+  const h = location.hash;
+  const detail = /^#\/reel\/(.+)$/.exec(h);
+  const view = h === "#/trash" ? "trash" : "library";
+  const setTab = (a, on) => (on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  setTab($("tabLib"), !detail && view === "library");
+  setTab($("tabTrash"), !detail && view === "trash");
+  $("listView").hidden = !!detail;
+  $("detailView").hidden = !detail;
+  $("find").hidden = view === "trash";
+  if (detail) return showDetail(decodeURIComponent(detail[1]));
+  return loadList(view);
+}
+
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = e.submitter || $("login").querySelector("button");
+  await busy(btn, "Signing in…", async () => {
+    const res = await api("/v1/login", { method: "POST", body: JSON.stringify({ token: $("token").value }) });
+    $("token").value = "";
+    if (res.ok) {
+      say("");
+      return route();
+    }
+    say(res.status === 429 ? "Too many wrong tokens. Wait a minute, then try again." : "Wrong token.", "error");
+  });
+};
+
+$("add").onsubmit = (e) => {
+  e.preventDefault();
+  busy($("addBtn"), "Saving…", async () => {
+    const res = await api("/v1/reels", {
+      method: "POST",
+      body: JSON.stringify({ url: $("url").value, title: $("title").value }),
+    });
+    if (res.status === 401) return usable(res);
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 201) {
+      say("Saved (" + platformName(j.platform) + ").", "success");
+      $("url").value = "";
+      $("title").value = "";
+      if (location.hash === "#/" || location.hash === "") loadList("library");
+      else {
+        keepMsg = true;
+        location.hash = "#/";
+      }
+    } else if (res.status === 409) {
+      say(
+        j.in_trash ? "Already saved, but it is in the Trash. Open Trash to restore it." : "Already in the library.",
+        "",
+      );
+    } else if (res.status === 400) {
+      say("That link does not look like a reel. Check it and try again.", "error");
+    } else usable(res);
+  });
+};
+
+$("find").onsubmit = (e) => {
+  e.preventDefault();
+  say("");
+  loadList("library");
+};
+$("platform").onchange = () => loadList("library");
+$("more").onclick = () => busy($("more"), "Loading…", () => loadList("library", true));
+window.addEventListener("hashchange", () => {
+  if (keepMsg) keepMsg = false;
+  else say("");
+  route();
+});
+route();

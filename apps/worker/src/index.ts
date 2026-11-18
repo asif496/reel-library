@@ -4,7 +4,6 @@ import { normalizeUrl } from "@reel/shared";
 import { COOKIE, blockedIp, recordFailure, requireOwner, tokenMatches, tooMany } from "./auth";
 import { fetchMeta, resolveShortLink } from "./meta";
 import { IMPORT_MAX_ITEMS, importReels, insertReelStatements, type ImportItem } from "./reels";
-import { PAGE } from "./page";
 import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
 const app = new Hono<Env>();
@@ -20,7 +19,7 @@ app.onError((err, c) => {
   return c.json({ error: "server_error" }, 500);
 });
 
-app.get("/", (c) => c.html(PAGE));
+// The page itself is static files in apps/web/public (wrangler.jsonc "assets"), served before the Worker runs.
 app.get("/v1/health", async (c) => {
   const row = await c.env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
   return c.json({ ok: row?.ok === 1 });

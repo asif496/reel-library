@@ -74,7 +74,7 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 
 ## Gaps in the code today (to become plan tasks, highest risk first)
 1. Fixed 2026-11-18 (T16): `requireOwner` now runs on `/v1/*` with an explicit public list (`PUBLIC_PATHS` in `index.ts`).
-2. No security headers on `/` (`index.ts:12`): add `Content-Security-Policy` (`frame-ancestors 'none'`; `frame-src` only the 4 platform embed hosts; `script-src 'self'` once the page moves to static files), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+2. No security headers on the page (static files in `apps/web/public/` since T19; set them in `apps/web/public/_headers`, because assets are served before the Worker runs): add `Content-Security-Policy` (`frame-ancestors 'none'`; `frame-src` only the 4 platform embed hosts; `script-src 'self'` once the page moves to static files), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 3. Fixed 2026-11-18 (T16): `app.onError` logs with `cf-ray` and returns `{ error: "server_error" }`.
 4. Fixed 2026-11-18 (T16): `.gitignore` covers `*.mp4`, `*.webm`, `*.mov`, `*.mkv`.
 5. Fixed 2026-11-18 (T16): `POST /v1/login` requires `X-Reel: 1` (checked after the login limit).

@@ -74,6 +74,10 @@ describe("auth", () => {
       expect((await call(m, p, m === "GET" ? undefined : {}, none)).status, `${m} ${p}`).toBe(401);
   });
 
+  it("T19: the Worker no longer serves an inline page at / (static assets do)", async () => {
+    expect((await call("GET", "/", undefined, { authorization: "" })).status).toBe(404);
+  });
+
   it("cookie writes need the X-Reel header (CSRF)", async () => {
     const cookie = { authorization: "", cookie: `rl_owner=${TOKEN}` };
     expect((await call("GET", "/v1/reels", undefined, cookie)).status).toBe(200);

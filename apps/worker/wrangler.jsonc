@@ -2,6 +2,8 @@
   "name": "reel-library",
   "main": "src/index.ts",
   "compatibility_date": "2026-05-01",
+  // The page (index.html, app.js, styles.css). A matching file is served first; everything else (/v1/*) runs the Worker.
+  "assets": { "directory": "../web/public" },
   "d1_databases": [
     { "binding": "DB", "database_name": "reel-db", "database_id": "bbe4431d-a9f0-491a-9a86-d142dd160f25" },
   ],

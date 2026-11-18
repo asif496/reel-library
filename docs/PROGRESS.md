@@ -122,8 +122,12 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T18 migration `0004_rating_review_summaries`**: `reels.rating` (0-5, default 0), `reels.review_status` (to_review/reviewed/verified or NULL), `summaries` table. 3 new tests; `npm test` 87 pass. Applied local, then **remote at 2026-11-17 21:13 UTC** (owner OK; Time Travel restore point). Live check: 360 reels, rating sum 0, review status 0, summaries 0, 278 titled (82 untitled); health, list and search 200.
 
+- **T19 page moved to static files** (not deployed yet): `apps/web/public/index.html`, `styles.css`, `app.js`, served via `"assets": { "directory": "../web/public" }` in `wrangler.jsonc`; `page.ts` and the `/` route removed. Design tokens (orange accent, dark mode), 44 px controls, focus ring, compact rows (no player in lists), reel detail screen `#/reel/<id>` with the player, edit/delete/restore, DESIGN_SYSTEM empty states. 1 new test (`/` no longer served by the Worker); `npm test` 88 pass, type checks and `format:check` clean. Local check in Chrome (temporary test token on port 8788): sign in, list, Load more, detail + YouTube player, edit tags/Bangla notes, delete -> Trash -> restore, 2-letter Bangla search, empty search text; no control under 44 px, no console errors. Not checked: real phone width (window resize did not apply; screenshots timed out on the detail screen).
+- Finding: static assets are served **before** the Worker runs, so Hono middleware never sees `/`, `/app.js`, `/styles.css`. T20 headers must go in `apps/web/public/_headers`.
+
 ## Start here next session (Day 6)
-1. T19 (page to static files).
+1. Deploy T19 (owner OK), then the live smoke checklist; owner checks the page on the phone.
+2. T20 security headers (`apps/web/public/_headers`).
 3. The Day-5 list below is now tracked as plan tasks: quota guard = T21, collections = T24, adapters = T25, untitled filter = T22.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)

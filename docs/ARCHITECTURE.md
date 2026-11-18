@@ -51,7 +51,7 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `eval/` | Golden claims and future eval runners | |
 | `apps/local-worker/`, `apps/extension/` | Empty; reserved for F10 and F8 | |
 
-`apps/worker/src/page.ts` is replaced by `apps/web/public/` when the page moves (plan task).
+The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wrangler.jsonc`; `page.ts` removed in T19). Screens use hash routes: `#/` library, `#/trash`, `#/reel/<id>` detail.
 
 ## Request flow: save a reel (F1, US-1)
 1. `apps/web` page posts `{url, title}` to `POST /v1/reels` with header `X-Reel: 1` and the HttpOnly cookie.
@@ -95,6 +95,7 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 - 2026-11-11: Rate Limiting binding for failed logins with no D1 writes, because a token flood could use up 100k writes/day.
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
+- 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
 
 ## Open questions
 - [ ] Spike before F4: can the Worker stream a 20 MB upload to the Gemini Files API under the 10 ms CPU limit? If not, fall back to a 4 MB cap with inline audio.

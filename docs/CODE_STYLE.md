@@ -6,7 +6,7 @@ Rules a formatter cannot enforce. Formatting itself belongs to the tool (see Too
 ## Tooling
 - TypeScript 5 `strict` everywhere (`apps/worker/tsconfig.json`, `packages/shared/tsconfig.json`). No `any`; use `unknown` and narrow it (as `PATCH /v1/reels/:id` does with `body.title`).
 - Type check: `npm run typecheck -w @reel/worker` and `npm run typecheck -w @reel/shared`. Must be clean before a deploy.
-- Formatter: Prettier 3.6.2 (pinned dev dependency, added 2026-11-18, T17). Config `.prettierrc.json`: `printWidth` 120, double quotes, semicolons, trailing commas, `endOfLine: auto` (Windows checkouts use CRLF), `embeddedLanguageFormatting: off` so the HTML/JS inside `page.ts` is never rewritten. `.prettierignore` skips Markdown, `data/`, `x/`, `mp3/`, the lockfile. Run `npm run format` before committing; `npm run format:check` must pass.
+- Formatter: Prettier 3.6.2 (pinned dev dependency, added 2026-11-18, T17). Config `.prettierrc.json`: `printWidth` 120, double quotes, semicolons, trailing commas, `endOfLine: auto` (Windows checkouts use CRLF), `embeddedLanguageFormatting: off`. Prettier also formats the page files in `apps/web/public/` (HTML, CSS, JS). `.prettierignore` skips Markdown, `data/`, `x/`, `mp3/`, the lockfile. Run `npm run format` before committing; `npm run format:check` must pass.
 - No ESLint for now (one dev dependency fewer); `tsc --strict` is the lint gate. Never silence a type error with `@ts-ignore`; `@ts-expect-error` only with a reason comment.
 
 ## Naming

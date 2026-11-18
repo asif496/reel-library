@@ -1,7 +1,7 @@
 # Design system: Reel Library
-Status: approved | Last updated: 2026-11-18
+Status: approved | Last updated: 2026-11-18 (T19: page gaps closed)
 
-Applies to every screen in docs/PRD.md section 7. The page is plain HTML + CSS + small vanilla JS (today `apps/worker/src/page.ts`); no UI library.
+Applies to every screen in docs/PRD.md section 7. The page is plain HTML + CSS + small vanilla JS (`apps/web/public/`: `index.html`, `styles.css`, `app.js`); no UI library.
 
 ## Principles
 1. Calm and plain: white space, simple rows, one accent colour (orange).
@@ -80,12 +80,6 @@ Empty states (each one sentence + one action):
 
 ## Voice
 Short, friendly, specific. Buttons are verbs: "Save reel", "Restore", "Upload audio", not "Submit". Errors say what happened and what to do: "Daily Gemini limit reached. It resets at 06:00 Bangladesh time."
-
-## Gaps in today's page (`apps/worker/src/page.ts`)
-- Hard-coded colours: `#fff` button text (line 14), accent is blue (line 7-8).
-- Buttons and inputs are under 44 px tall (padding 8 px); no explicit focus ring.
-- Every list card loads an embed iframe (line 75-76); should move to a detail screen.
-- "(no title)" text (line 59) instead of a demo title.
 
 ## Setup after approval
 - A `/styleguide` page (owner-only) that shows every token and component above in both modes.

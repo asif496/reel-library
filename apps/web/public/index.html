@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Reel Library page shell. Served as a static asset by the Worker (wrangler.jsonc "assets"). Logic: app.js. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Reel Library</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Reel Library</h1>
+
+      <form id="login" class="stack" hidden>
+        <label class="field">
+          <span class="label">Owner token</span>
+          <input id="token" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="primary">Sign in</button>
+      </form>
+
+      <div id="app" hidden>
+        <form id="add" class="add">
+          <label class="field grow">
+            <span class="label">Reel link</span>
+            <input id="url" type="url" inputmode="url" placeholder="Paste a reel link" required />
+          </label>
+          <label class="field grow">
+            <span class="label">Title (optional)</span>
+            <input id="title" maxlength="300" />
+          </label>
+          <button class="primary" id="addBtn">Save reel</button>
+        </form>
+
+        <nav class="tabs" aria-label="Sections">
+          <a id="tabLib" href="#/">Library</a>
+          <a id="tabTrash" href="#/trash">Trash</a>
+        </nav>
+      </div>
+
+      <p id="msg" class="msg" aria-live="polite"></p>
+
+      <section id="listView" hidden>
+        <form id="find" class="find" role="search">
+          <label class="field grow">
+            <span class="label">Search</span>
+            <input id="q" type="search" placeholder="Title, notes, tags (Bangla or English)" />
+          </label>
+          <label class="field">
+            <span class="label">Platform</span>
+            <select id="platform">
+              <option value="">All platforms</option>
+              <option value="facebook">Facebook</option>
+              <option value="instagram">Instagram</option>
+              <option value="youtube">YouTube</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </label>
+          <button class="plain">Search</button>
+        </form>
+        <ul id="list" class="list"></ul>
+        <button class="plain" id="more" type="button" hidden>Load more</button>
+      </section>
+
+      <section id="detailView" class="detail" hidden></section>
+    </main>
+  </body>
+</html>
