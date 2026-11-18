@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- Styleguide (T26): every token and component from docs/DESIGN_SYSTEM.md, for visual checks.
+     Static and data-free (no API calls), so it is public like styles.css. Switch the device to dark mode
+     to see the dark values. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Reel Library · Styleguide</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styleguide.css" />
+    <script type="module" src="styleguide.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Styleguide</h1>
+      <p class="meta">
+        Every token and component in docs/DESIGN_SYSTEM.md. Values below are the ones in use now; switch the device to
+        dark mode to see the dark set. <a href="/">Back to the library</a>
+      </p>
+
+      <h2>Colour tokens</h2>
+      <ul class="swatches" id="swatches">
+        <li><span class="sw sw-bg"></span><code>--bg</code> page background</li>
+        <li><span class="sw sw-surface"></span><code>--surface</code> rows, cards, inputs</li>
+        <li><span class="sw sw-line"></span><code>--line</code> borders, dividers</li>
+        <li><span class="sw sw-text"></span><code>--text</code> main text</li>
+        <li><span class="sw sw-text-muted"></span><code>--text-muted</code> dates, demo titles, help</li>
+        <li><span class="sw sw-accent"></span><code>--accent</code> primary, links, focus, stars</li>
+        <li><span class="sw sw-on-accent"></span><code>--on-accent</code> text on accent</li>
+        <li><span class="sw sw-success"></span><code>--success</code> saved, verified</li>
+        <li><span class="sw sw-danger"></span><code>--danger</code> delete, errors, used up</li>
+        <li><span class="sw sw-warn-bg"></span><code>--warn-bg</code> low confidence, near limit</li>
+      </ul>
+
+      <h2>Typography</h2>
+      <p class="sg-h1">H1 screen title 24/32 600 · রিল লাইব্রেরি</p>
+      <p class="sg-h2">H2 section 18/26 600 · সংক্ষিপ্ত বিবরণ</p>
+      <p>Body 15/24 400 · The quick brown fox. বাংলা লেখা সহজে পড়া যায়।</p>
+      <p class="meta">Small 13/20 400 · meta, tags, help · ছোট লেখা</p>
+
+      <h2>Spacing scale</h2>
+      <div class="spacing">
+        <span class="sp sp-4">4</span><span class="sp sp-8">8</span><span class="sp sp-12">12</span>
+        <span class="sp sp-16">16</span><span class="sp sp-24">24</span><span class="sp sp-32">32</span>
+        <span class="sp sp-48">48</span>
+      </div>
+
+      <h2>Buttons</h2>
+      <div class="row">
+        <button class="primary" type="button">Save reel</button>
+        <button class="plain" type="button">Restore</button>
+        <button class="danger" type="button">Delete</button>
+        <button class="primary" type="button" disabled>Saving…</button>
+        <button class="plain" type="button" disabled>Disabled</button>
+      </div>
+
+      <h2>Inputs</h2>
+      <div class="stack">
+        <label class="field"><span class="label">Title</span><input value="A normal field" /></label>
+        <label class="field error"
+          ><span class="label">Reel link</span><input value="ftp://not-a-reel" /><span class="help"
+            >That link does not look like a reel. Check it and try again.</span
+          ></label
+        >
+        <label class="field"><span class="label">Disabled</span><input value="Cannot edit" disabled /></label>
+        <label class="field"
+          ><span class="label">Private notes</span><textarea>Only you see these.</textarea
+          ><span class="help">Only you see these. They are never sent to an AI service.</span></label
+        >
+        <label class="field"
+          ><span class="label">Platform</span
+          ><select>
+            <option>All platforms</option>
+          </select></label
+        >
+      </div>
+
+      <h2>Tabs</h2>
+      <nav class="tabs" aria-label="Example tabs">
+        <a href="#" aria-current="page">Library</a><a href="#">Trash</a><a href="#">Collections</a><a href="#">Quota</a>
+      </nav>
+
+      <h2>Message line</h2>
+      <p class="msg" data-kind="success">Saved.</p>
+      <p class="msg" data-kind="error">Could not save. This reel may have been deleted.</p>
+      <p class="msg">Already in the library.</p>
+
+      <h2>Reel rows</h2>
+      <ul class="list">
+        <li>
+          <a class="reel" href="#"
+            ><span class="reel-title"
+              >A reel with a long title that wraps to a second line and then stops with an ellipsis so rows stay compact
+              on a phone screen</span
+            >
+            <div class="meta">Facebook · saved 11/11/2026</div>
+            <div class="badges"><span class="stars-text">★★★★☆</span><span class="status reviewed">Reviewed</span></div>
+            <div class="tags"><span class="tag">cooking</span><span class="tag">রান্না</span></div></a
+          >
+        </li>
+        <li>
+          <a class="reel" href="#"
+            ><span class="reel-title untitled"><span class="auto">auto</span> Instagram reel · saved 12 Mar 2025</span>
+            <div class="meta">Instagram · saved 3/12/2025</div>
+            <div class="badges"><span class="status to_review">To review</span></div></a
+          >
+        </li>
+        <li>
+          <a class="reel" href="#"
+            ><span class="reel-title">Verified reel</span>
+            <div class="meta">YouTube · Author · saved 1/2/2026</div>
+            <div class="badges">
+              <span class="stars-text">★★★★★</span><span class="status verified">Verified</span>
+            </div></a
+          >
+        </li>
+        <li class="empty">No reels yet. Paste a link above to save your first one.</li>
+      </ul>
+
+      <h2>Star rating</h2>
+      <div class="stars" role="group" aria-label="Rating example">
+        <button type="button" class="star" aria-pressed="true">★</button
+        ><button type="button" class="star" aria-pressed="true">★</button
+        ><button type="button" class="star" aria-pressed="true">★</button
+        ><button type="button" class="star" aria-pressed="false">☆</button
+        ><button type="button" class="star" aria-pressed="false">☆</button>
+      </div>
+
+      <h2>Collection chips</h2>
+      <div class="tags">
+        <span class="tag chip"
+          ><a href="#">Recipes</a><button type="button" class="chip-x" aria-label="Remove">×</button></span
+        >
+        <span class="tag chip"
+          ><a href="#">Islamic talks</a><button type="button" class="chip-x" aria-label="Remove">×</button></span
+        >
+      </div>
+
+      <h2>Low-confidence banner</h2>
+      <p class="banner">Backup engine used. This transcript may have mistakes.</p>
+
+      <h2>Quota rows</h2>
+      <ul class="list">
+        <li class="quota">
+          <div class="quota-head"><span>Groq (summary backup)</span><span>120 / 950 requests</span></div>
+          <div class="bar"><span class="w-13"></span></div>
+          <div class="meta">Resets Thu 06:00 AM (your time).</div>
+        </li>
+        <li class="quota near">
+          <div class="quota-head"><span>Gemini Flash Lite</span><span>400 / 475 requests</span></div>
+          <div class="bar"><span class="w-84"></span></div>
+          <div class="meta">Resets Wed 02:00 PM (your time).</div>
+        </li>
+        <li class="quota full">
+          <div class="quota-head"><span>Workers AI (speech backup)</span><span>9,500 / 9,500 neurons</span></div>
+          <div class="bar"><span class="w-100"></span></div>
+          <div class="meta">Used up for today. Resets Thu 06:00 AM (your time).</div>
+        </li>
+      </ul>
+
+      <h2>Detail player placeholder</h2>
+      <div class="player"></div>
+    </main>
+  </body>
+</html>

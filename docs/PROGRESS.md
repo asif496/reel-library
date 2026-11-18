@@ -136,6 +136,8 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T24 collections** built (not deployed): `apps/worker/src/collections.ts` (`GET/POST /v1/collections`, `GET/PATCH/DELETE /v1/collections/:id`, `PUT/DELETE /v1/collections/:id/reels/:reelId`; names 1-60 chars, unique ignoring case -> 409); reel detail returns `collections`. Page: Collections tab (create, open, rename, delete with two taps), "Remove from collection" per reel, and on the reel screen chips with × plus an "Add to collection" select. 4 new US-6 tests incl. token on every route; `npm test` 107 pass. Local Chrome pass for T22-T24 (untitled filter + auto pill, 4 stars + Reviewed, min-rating filter, create/add/open/delete collection): all OK, no errors or CSP blocks; test data cleared.
 
+- **T26 styleguide** built (not deployed): `/styleguide` with colour tokens (live values), type scale incl. Bangla, spacing scale, buttons (incl. disabled/loading), inputs (incl. error/disabled), tabs, message lines, reel rows (titled, auto demo title, empty), stars, status badges, collection chips, low-confidence banner (new `.banner` class for T33), quota rows (normal/near/full), player placeholder. Public and data-free (decision logged). Local check: all dark token values match DESIGN_SYSTEM, no control under 44 px, no CSP errors.
+
 ## Start here next session (Day 6)
 1. Owner checks the new page on the phone (list, reel screen, edit); fix what feels wrong.
 2. T20 security headers (`apps/web/public/_headers`).

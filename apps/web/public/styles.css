@@ -397,3 +397,12 @@ a.reel:active {
   border: 0;
   color: var(--text-muted);
 }
+
+/* Low-confidence banner above a transcript (F4, used from T33). */
+.banner {
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: var(--warn-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

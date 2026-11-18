@@ -40,7 +40,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T23 | Star rating + review status: edit, show, filter | F3 | T18, T19 | done |
 | T24 | Collections: API (create, rename, delete, add/remove reel, list) + screens (US-6) | F3 | T19 | done |
 | T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | done |
-| T26 | `/styleguide` page (owner only) with every token and component | — | T19 | todo |
+| T26 | `/styleguide` page with every token and component (public, data-free; see DESIGN_SYSTEM) | — | T19 | done |
 | T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | todo |
 | T28 | **Gate 2**: owner uses it daily for one week; fix what hurts | — | T21-T24, T27 | todo |
 | T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | todo |

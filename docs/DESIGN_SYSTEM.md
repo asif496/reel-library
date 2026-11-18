@@ -82,7 +82,7 @@ Empty states (each one sentence + one action):
 Short, friendly, specific. Buttons are verbs: "Save reel", "Restore", "Upload audio", not "Submit". Errors say what happened and what to do: "Daily Gemini limit reached. It resets at 06:00 Bangladesh time."
 
 ## Setup after approval
-- A `/styleguide` page (owner-only) that shows every token and component above in both modes.
+- Done (T26, 2026-11-18): `/styleguide` (`apps/web/public/styleguide.html`, `.css`, `.js`) shows every token (with its current value) and component. It is public, not owner-only: static files are served before the Worker's login check, and the page holds no data. Dark values show when the device is in dark mode.
 
 - App icon (needed to install the app on Android for the share sheet, F1): orange (`--accent` light) square, white bookmark-with-play symbol; 192 px and 512 px PNG.
 

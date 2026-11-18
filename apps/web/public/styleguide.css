@@ -1,0 +1,127 @@
+/* Styleguide-only helpers (T26). Colours still come only from the tokens in styles.css. */
+.swatches {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.swatches li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sw {
+  width: 48px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.sw-bg {
+  background: var(--bg);
+}
+.sw-surface {
+  background: var(--surface);
+}
+.sw-line {
+  background: var(--line);
+}
+.sw-text {
+  background: var(--text);
+}
+.sw-text-muted {
+  background: var(--text-muted);
+}
+.sw-accent {
+  background: var(--accent);
+}
+.sw-on-accent {
+  background: var(--on-accent);
+}
+.sw-success {
+  background: var(--success);
+}
+.sw-danger {
+  background: var(--danger);
+}
+.sw-warn-bg {
+  background: var(--warn-bg);
+}
+.hex {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+.sg-h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.sg-h2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.spacing {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sp {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  min-width: 24px;
+}
+.sp-4 {
+  height: 4px;
+  width: 4px;
+  min-width: 4px;
+  font-size: 0;
+}
+.sp-8 {
+  height: 8px;
+  width: 8px;
+  min-width: 8px;
+  font-size: 0;
+}
+.sp-12 {
+  height: 12px;
+  width: 12px;
+  min-width: 12px;
+  font-size: 0;
+}
+.sp-16 {
+  height: 16px;
+  width: 16px;
+  min-width: 16px;
+  font-size: 0;
+}
+.sp-24 {
+  height: 24px;
+  width: 24px;
+}
+.sp-32 {
+  height: 32px;
+  width: 32px;
+}
+.sp-48 {
+  height: 48px;
+  width: 48px;
+}
+.bar .w-13 {
+  width: 13%;
+}
+.bar .w-84 {
+  width: 84%;
+}
+.bar .w-100 {
+  width: 100%;
+}
