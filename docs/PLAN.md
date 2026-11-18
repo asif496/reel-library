@@ -49,7 +49,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | done |
 | T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | done |
 | T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | done |
-| T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality. v1 done | — | T33, T34 | todo |
+| T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality; pass = at least 9 of 10 with no "wrong" transcript or summary. v1 done | — | T33, T34 | doing |
 | T36 | Export JSON + CSV (`GET /v1/export`) + local backup script to disk | F6 | T16 | todo |
 | T37 | Bulk actions: select many -> tag / add to collection / delete | F7 | T24 | todo |
 | T38 | Bookmarklet or MV3 extension sending the current URL | F8 | T16 | todo |
