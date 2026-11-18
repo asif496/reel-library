@@ -84,7 +84,7 @@ Short, friendly, specific. Buttons are verbs: "Save reel", "Restore", "Upload au
 ## Setup after approval
 - Done (T26, 2026-11-18): `/styleguide` (`apps/web/public/styleguide.html`, `.css`, `.js`) shows every token (with its current value) and component. It is public, not owner-only: static files are served before the Worker's login check, and the page holds no data. Dark values show when the device is in dark mode.
 
-- App icon (needed to install the app on Android for the share sheet, F1): orange (`--accent` light) square, white bookmark-with-play symbol; 192 px and 512 px PNG.
+- Done (T27): app icon, orange (`--accent` light) square with a white bookmark-with-play symbol, 192 px and 512 px PNG (also used as the maskable icon; the symbol sits inside the safe zone). Regenerate with `node scripts/make-icons.mjs`.
 
 ## Open questions
 - None.

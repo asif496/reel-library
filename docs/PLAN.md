@@ -41,7 +41,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T24 | Collections: API (create, rename, delete, add/remove reel, list) + screens (US-6) | F3 | T19 | done |
 | T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | done |
 | T26 | `/styleguide` page with every token and component (public, data-free; see DESIGN_SYSTEM) | — | T19 | done |
-| T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | todo |
+| T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | done |
 | T28 | **Gate 2**: owner uses it daily for one week; fix what hurts | — | T21-T24, T27 | todo |
 | T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | todo |
 | T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | todo |
@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-T22 (Untitled filter + demo titles), then T23 (stars + review status), T24 (collections).
+Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29 (upload spike) can run in parallel.

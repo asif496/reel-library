@@ -52,7 +52,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] Given a link already in the library, when I add it again, then I get "duplicate" (HTTP 409), and "in trash" if it is in Trash.
 - [x] Given a YouTube or public Facebook reel, then the title is filled automatically; for Instagram/TikTok the title stays empty and I can type one.
 
-**US-2 (F1):** As the owner, I want to share a reel from the Android share sheet so that saving takes 2 taps.
+**US-2 (F1):** As the owner, I want to share a reel from the Android share sheet so that saving takes 2 taps. (Built in T27; both checks below passed in desktop Chrome on 18 Nov 2026; tick them after the first real phone share.)
 - [ ] Given the library is installed as a web app on Android, when I tap Share -> Reel Library in Instagram/Facebook/YouTube/TikTok, then the reel is saved and I see "Saved" or "Already saved" within 10 s.
 - [ ] Given I am not signed in on the phone, when I share, then I am asked to sign in and the link is kept until I do.
 

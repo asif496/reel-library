@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Android share target (T27, US-2): the manifest sends shared items here as /share?url=&text=&title=.
+     share.js saves the link and shows "Saved" / "Already saved", or asks to sign in first. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#c2410c" />
+    <title>Save to Reel Library</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/share.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Reel Library</h1>
+      <p id="msg" class="msg" aria-live="polite">Saving…</p>
+      <p id="link" class="meta notes"></p>
+
+      <form id="login" class="stack" hidden>
+        <p>Sign in to save this reel. The link is kept until you do.</p>
+        <label class="field">
+          <span class="label">Owner token</span>
+          <input id="token" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="primary">Sign in and save</button>
+      </form>
+
+      <div class="row">
+        <a id="open" class="back" href="/" hidden>Open the reel</a>
+        <a class="back" href="/">Go to the library</a>
+      </div>
+    </main>
+  </body>
+</html>

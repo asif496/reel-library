@@ -650,6 +650,7 @@ $("login").onsubmit = async (e) => {
     const res = await api("/v1/login", { method: "POST", body: JSON.stringify({ token: $("token").value }) });
     $("token").value = "";
     if (res.ok) {
+      if (pendingShare()) return location.assign("/share"); // a share waited for sign-in (US-2)
       say("");
       return route();
     }
@@ -696,6 +697,16 @@ $("show").onchange = () => loadList("library");
 $("minRating").onchange = () => loadList("library");
 $("review").onchange = () => loadList("library");
 $("more").onclick = () => busy($("more"), "Loading…", () => loadList("library", true));
+/** A link shared while signed out (share.js keeps it until it is saved). */
+function pendingShare() {
+  try {
+    return localStorage.getItem("reel-pending-share");
+  } catch {
+    return null;
+  }
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
 window.addEventListener("hashchange", () => {
   if (keepMsg) keepMsg = false;
   else say("");

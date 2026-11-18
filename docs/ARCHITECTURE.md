@@ -45,7 +45,7 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `apps/worker/src/ai/` (F4/F5) | `quota.ts` (built T21: `QUOTAS` table, `spendQuota`, `quotaStatus`, `GET /v1/quota`); later provider clients and prompt builders | Notes or tags (prompt builders take an allowlisted input type only) |
 | `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
 | `apps/worker/test/` | Worker tests in the Workers runtime with local D1 | Network calls to real services |
-| `apps/web/public/` (new) | The page: `index.html`, `app.js`, `styles.css`, `manifest.webmanifest`, `sw.js`, icons | Secrets, API keys, business rules that must be enforced (the server enforces) |
+| `apps/web/public/` | The page: `index.html`, `app.js`, `styles.css`; `manifest.webmanifest` (install + share target), `sw.js` (offline page files), `share.html` + `share.js` (Android share landing), `icon-192.png`/`icon-512.png` (made by `scripts/make-icons.mjs`), `styleguide.*`, `_headers` | Secrets, API keys, business rules that must be enforced (the server enforces) |
 | `packages/shared/src/` | Pure functions: `url.ts` (normalize, detect platform, extract), `import.ts` (chat classifier) | I/O, fetch, D1 |
 | `scripts/` | Local CLI scripts run with tsx (chat import, send to Worker) | Code the Worker imports |
 | `spikes/` | Throwaway experiments, kept for reference | Anything production imports |
@@ -97,6 +97,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
 - 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
+- 2026-11-18: Android share target uses GET `/share?url=&text=&title=` to a static page that posts to `POST /v1/reels`, because it needs no Worker change; the page removes the query from the address bar at once. The service worker caches page files network-first and never caches `/v1/*` (T27).
 - 2026-11-18: `/styleguide` is a public static page (no data), because static files cannot sit behind `requireOwner` without running the Worker first for every asset (T26).
 - 2026-11-18: Deleting a collection is a hard delete (links cascade, reels stay); no Trash for collections because they hold only a name (T24).
 - 2026-11-18: Platform metadata as one adapter table with an allowed-fields list enforced in code (`meta.ts`), and add-reel logic in `reels.ts`, so a platform rule lives in one place (T25).

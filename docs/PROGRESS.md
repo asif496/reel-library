@@ -138,6 +138,8 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T26 styleguide** built (not deployed): `/styleguide` with colour tokens (live values), type scale incl. Bangla, spacing scale, buttons (incl. disabled/loading), inputs (incl. error/disabled), tabs, message lines, reel rows (titled, auto demo title, empty), stars, status badges, collection chips, low-confidence banner (new `.banner` class for T33), quota rows (normal/near/full), player placeholder. Public and data-free (decision logged). Local check: all dark token values match DESIGN_SYSTEM, no control under 44 px, no CSP errors.
 
+- **T27 installable app + share target** built (not deployed): `manifest.webmanifest` (standalone, orange theme, icons, `share_target` GET `/share`), `sw.js` (page files network-first, offline fallback, never `/v1/*`), `share.html`/`share.js` (finds the first link in url/text/title, saves it, "Saved." / "Already saved." / Trash hint; signed out -> sign-in box, link kept in localStorage until saved; query removed from address bar), icons 192/512 from `scripts/make-icons.mjs` (Node only, no new package). Library sign-in finishes a waiting share. Local Chrome check: signed-out share -> sign in -> Saved; same link again -> Already saved; text without a link -> clear message; SW registered; no console/CSP errors. Not yet tried on a real Android phone (needs deploy).
+
 ## Start here next session (Day 6)
 1. Owner checks the new page on the phone (list, reel screen, edit); fix what feels wrong.
 2. T20 security headers (`apps/web/public/_headers`).
