@@ -181,7 +181,32 @@ explain.post("/reels/:id/explain", async (c) => {
   if (transcript.noSpeech || !transcript.segments.length)
     return c.json({ run_id: runId, source, no_speech: true, segments: [] }, 201);
   const confidence = low ? CONFIDENCE.low : CONFIDENCE.gemini;
-  const rows = transcript.segments.map((s, seq) => ({ id: crypto.randomUUID(), seq, ...s }));
+  const rows = await saveTranscript(db, { id, title: reel.title }, transcript.segments, runId, source, confidence);
+  return c.json(
+    {
+      run_id: runId,
+      source,
+      language: transcript.lang,
+      low_confidence: low,
+      ...(reason ? { reason } : {}),
+      segments: rows.map(({ seq, start_ms, end_ms, text, lang }) => ({ seq, start_ms, end_ms, text, lang })),
+    },
+    201,
+  );
+});
+
+/** Replace a reel's transcript (also used by the paste path in summary.ts), update its search row and set
+ *  status 'transcribed'. One batch, so a failure leaves the old transcript in place. */
+export async function saveTranscript(
+  db: D1Database,
+  reel: { id: string; title: string | null },
+  segments: Segment[],
+  runId: string | null,
+  source: string,
+  confidence: number | null,
+) {
+  const id = reel.id;
+  const rows = segments.map((s, seq) => ({ id: crypto.randomUUID(), seq, ...s }));
   const allText = rows.map((r) => r.text).join(" ");
   await db.batch([
     db.prepare("DELETE FROM source_segments WHERE reel_id = ?").bind(id),
@@ -201,15 +226,5 @@ explain.post("/reels/:id/explain", async (c) => {
       .bind(id, reel.title ?? "", allText),
     db.prepare("UPDATE reels SET status = 'transcribed', updated_at = unixepoch() WHERE id = ?").bind(id),
   ]);
-  return c.json(
-    {
-      run_id: runId,
-      source,
-      language: transcript.lang,
-      low_confidence: low,
-      ...(reason ? { reason } : {}),
-      segments: rows.map(({ seq, start_ms, end_ms, text, lang }) => ({ seq, start_ms, end_ms, text, lang })),
-    },
-    201,
-  );
-});
+  return rows;
+}

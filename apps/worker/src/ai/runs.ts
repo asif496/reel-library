@@ -4,8 +4,8 @@
 // because providers count failed calls too.
 import { spendQuota, type QuotaDef } from "./quota";
 
-/** Kinds the schema allows today (CHECK in 0001). Summary kinds arrive with T32's migration. */
-export type RunKind = "transcribe";
+/** Kinds the schema allows (CHECK in 0005); extract_claims/verify are for F9 later. */
+export type RunKind = "transcribe" | "summarize" | "translate";
 
 export class QuotaExceeded extends Error {
   constructor(

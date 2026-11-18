@@ -33,7 +33,7 @@ reel 1--* jobs                  tombstones (purged reels), quota_ledger, provide
 
 **collections** / **collection_reels**: name UNIQUE NOCASE, 1-60 chars; join PK (`collection_id`, `reel_id`), both CASCADE; `position` = order added. Deleting a collection is a hard delete of the collection and its links only (no Trash: it holds just a name); it never deletes reels. `collections.deleted_at` is unused (decided 2026-11-18, T24). Reels in Trash are hidden from a collection and cannot be added.
 
-**analysis_runs**: one row per provider call: `kind` transcribe/extract_claims/verify, `provider`, `model`, `prompt_version`, `input_hash`, `status`, tokens/units used.
+**analysis_runs**: one row per provider call: `kind` transcribe/summarize/translate/extract_claims/verify (0005), `provider`, `model`, `prompt_version`, `input_hash`, `status`, tokens/units used.
 
 **source_segments**: transcript pieces: `source`, `seq`, `start_ms`, `end_ms`, `text`, `lang`, `confidence` 0-1, `edited`; UNIQUE (`reel_id`, `source`, `seq`).
 
@@ -76,6 +76,11 @@ Rules: every new `/v1` route is registered behind `requireOwner` in `index.ts`; 
 - `reels.review_status TEXT CHECK (review_status IN ('to_review','reviewed','verified'))`, NULL = not set (F3).
 - `summaries` table (F4): `id`, `reel_id` FK CASCADE, `run_id` FK `analysis_runs` SET NULL, `summary_en` NOT NULL, `summary_bn`, `title_suggestion`, `created_at`; newest row wins; index `idx_summaries_reel (reel_id, created_at DESC)`.
 - No index for the Untitled filter (`title IS NULL`) at 360 reels; add one only if list reads grow.
+
+## Migration `0005_analysis_kinds` (T32, written 2026-11-18)
+- `analysis_runs.kind` CHECK now allows `summarize` (English summary + title suggestion) and `translate` (Bangla translation of that summary).
+- SQLite cannot change a CHECK in place, so the table is rebuilt (new table -> copy -> drop -> rename, index recreated) under `PRAGMA defer_foreign_keys`. Dropping the old table fires ON DELETE SET NULL on `source_segments`, `claims`, `verdicts` and `summaries`, so their `run_id` links are saved in a helper table first and put back after (checked locally with a test run, segment and summary).
+- Pasted text (US-8) is saved as `source_segments` with `source = 'manual'`, `run_id` and `confidence` NULL.
 
 ## Migrations
 - Every schema change is a new file `apps/worker/migrations/NNNN_short_name.sql` (4-digit sequence, the format wrangler uses). Never edit a migration that is applied, and never change the schema in the dashboard.

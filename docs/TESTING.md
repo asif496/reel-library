@@ -34,6 +34,7 @@ No browser end-to-end tool (e.g. Playwright) for now: it would be a new dependen
 - Test-only token lives in `apps/worker/vitest.config.ts`; never the real one.
 
 ## Live smoke checklist (after each deploy, about 5 minutes)
+Wait until the new version answers every request before checking new routes: for about 4 minutes after `wrangler deploy` some requests still reach the old version (T32 finding, 18 Nov 2026).
 1. `GET /v1/health` returns `{"ok":true}`.
 2. Log in on desktop; the list loads; "Load more" works.
 3. Add one new reel link (any platform) -> appears; add it again -> "Already in the library".

@@ -16,8 +16,12 @@ export function toExplainInput(reel: { title?: unknown; caption?: unknown }): Ex
   return { title: str(reel.title), caption: str(reel.caption) };
 }
 
-/** SHA-256 (hex) of the input and the file's size/type, stored in analysis_runs.input_hash. */
-export async function inputHash(input: ExplainInput, file?: { bytes: number; type: string }): Promise<string> {
+/** SHA-256 (hex) of the input plus what else was sent (file size/type, or the transcript text),
+ *  stored in analysis_runs.input_hash. */
+export async function inputHash(
+  input: ExplainInput,
+  file?: { bytes: number; type: string } | { transcript: string },
+): Promise<string> {
   const data = new TextEncoder().encode(JSON.stringify({ input, file: file ?? null }));
   const digest = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -97,4 +101,88 @@ export function parseTranscript(raw: string): Transcript {
 export function needsRetry(t: Transcript): boolean {
   if (t.noSpeech || t.lang === "en" || !t.segments.length) return false;
   return bengaliShare(t.segments.map((s) => s.text).join(" ")) < BENGALI_MIN_SHARE;
+}
+
+// ---- Summary (T32): English summary + title suggestion, then a Bangla translation of that summary -------
+
+export const SUMMARY_PROMPT_VERSION = "summary-v1";
+export const TRANSLATE_PROMPT_VERSION = "translate-v1";
+/** Longest transcript sent for a summary (about 10 min of speech is ~8K characters). */
+export const MAX_TRANSCRIPT_CHARS = 20_000;
+const MAX_SUMMARY_CHARS = 1_500;
+const MAX_TITLE_CHARS = 100;
+
+/** Summary prompt. Takes the allowlisted input plus the transcript text only (PRD §9: nothing that is not in
+ *  the transcript, no verdict on whether claims are true, no links). */
+export function summaryPrompt(input: ExplainInput, transcript: string): string {
+  const context = input.title ? `\nThe reel's title, for context only: "${input.title}"` : "";
+  return (
+    [
+      "Summarise the transcript of a short social-media reel for the person who saved it.",
+      "Answer in English, in exactly this format:",
+      "TITLE: <a short title, at most 8 words, no quotes>",
+      "SUMMARY: <3 to 5 sentences>",
+      "Use only what the transcript says. Do not add facts, opinions or advice, and do not say whether claims are true.",
+      "No links, no markdown. Write in English even when the transcript is in Bangla.",
+    ].join("\n") +
+    context +
+    "\nTranscript:\n<<<\n" +
+    transcript.slice(0, MAX_TRANSCRIPT_CHARS) +
+    "\n>>>"
+  );
+}
+
+/** Translation prompt: only the English summary goes out. */
+export function translatePrompt(summaryEn: string): string {
+  return (
+    [
+      "Translate this English text into Bangla, written in Bengali script (বাংলা লিপি).",
+      "Keep names and English terms that have no common Bangla word in Latin letters.",
+      "Answer with the translation only: no notes, no links, no markdown.",
+    ].join("\n") +
+    "\n<<<\n" +
+    summaryEn +
+    "\n>>>"
+  );
+}
+
+/** Remove links and markdown marks from model text (it must never carry a link it was not given). */
+export function cleanModelText(s: string): string {
+  return s
+    .replace(/\bhttps?:\/\/\S+|\bwww\.\S+/gi, "")
+    .replace(/[*_`#]+/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s*\n\s*/g, " ")
+    .trim();
+}
+
+/** Parse "TITLE: ..." + "SUMMARY: ..." (the summary may run over several lines). Null = nothing usable. */
+export function parseSummary(raw: string): { summary: string; title: string | null } | null {
+  const text = raw.replace(/\r/g, "").trim();
+  const title = /^\s*\**TITLE:?\**\s*(.+)$/im.exec(text)?.[1] ?? null;
+  const m = /^\s*\**SUMMARY:?\**\s*([\s\S]+)$/im.exec(text);
+  const body = m ? m[1] : text.replace(/^\s*\**TITLE:?\**.*$/im, "");
+  const summary = cleanModelText(body).slice(0, MAX_SUMMARY_CHARS);
+  const t = title
+    ? cleanModelText(title)
+        .replace(/^["'“]+|["'”.]+$/g, "")
+        .slice(0, MAX_TITLE_CHARS)
+    : "";
+  return summary ? { summary, title: t || null } : null;
+}
+
+/** The Bangla translation, or null when it is empty or not mostly in Bengali script. */
+export function parseTranslation(raw: string): string | null {
+  const t = cleanModelText(raw.replace(/^<<<|>>>$/g, "")).slice(0, MAX_SUMMARY_CHARS * 2);
+  return t && bengaliShare(t) >= BENGALI_MIN_SHARE ? t : null;
+}
+
+/** Pasted caption/transcript -> segments (one per non-empty line, no timestamps). */
+export function pastedSegments(text: string): Segment[] {
+  return text
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.trim().slice(0, MAX_SEGMENT_CHARS))
+    .filter(Boolean)
+    .map((l) => ({ start_ms: null, end_ms: null, text: l, lang: segLang(l) }));
 }

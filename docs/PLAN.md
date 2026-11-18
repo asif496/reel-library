@@ -46,7 +46,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | done |
 | T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | done |
 | T31 | `POST /v1/reels/:id/explain`: upload checks (type, first bytes, 20 MB), transcript -> `source_segments` + search row; Bengali-script check, one retry, low-confidence flag; Gemini file deleted | F4 | T18, T30 | done |
-| T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | todo |
+| T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | done |
 | T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | todo |
 | T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | todo |
 | T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality. v1 done | — | T33, T34 | todo |
@@ -64,6 +64,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T47 | Smart collections, semantic search | F12 | T24 | todo |
 | T48 | Upgrade to Node 22 LTS, then wrangler/vitest (clears dev-tool `npm audit` warnings; needs owner install) | — | — | todo |
 | T49 | iPhone Shortcut capture | F13 | — | cut |
+| T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next
-Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. Next code task T32 (summary), in parallel with Gate 2.
+Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32 (summary) done and live (migration 0005 applied remote, deploy `1cf4dc51`). Next code task T33 (Explain screen), in parallel with Gate 2.

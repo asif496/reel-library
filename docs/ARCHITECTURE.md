@@ -43,7 +43,8 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `apps/worker/src/collections.ts` | Collection routes (T24): list, create, open, rename, delete, add/remove a reel | Reel edits (those stay in `library.ts`) |
 | `apps/worker/src/meta.ts` | Short-link resolving; `ADAPTERS` table, one per platform with its `allowed` fields list (enforced by `pickAllowed`); `metaCost` (subrequests per link) | DB access |
 | `apps/worker/src/explain.ts` | Explain routes (T31): `POST /v1/reels/:id/explain` (upload -> transcript), `GET /v1/reels/:id/transcript` | Provider calls outside `guardedCall` |
-| `apps/worker/src/ai/` (F4/F5) | `quota.ts` (T21: `QUOTAS`, `spendQuota`, `quotaStatus`, `GET /v1/quota`); `runs.ts` (T30: `guardedCall` = quota first, then `analysis_runs` log; the only way to call a provider); `input.ts` (`ExplainInput` allowlist + prompt builders); `gemini.ts` (upload/generate/delete); `workers-ai.ts` (backup transcriber, 2 MB cap); `media.ts` (upload type/size/first-bytes checks) | Notes or tags (prompt builders take an allowlisted input type only) |
+| `apps/worker/src/summary.ts` | Summary routes (T32): `POST /v1/reels/:id/summary` (saved transcript, or JSON `{ text }` pasted -> saved as transcript first), `GET /v1/reels/:id/summary` (newest row) | Provider calls outside `guardedCall` |
+| `apps/worker/src/ai/` (F4/F5) | `quota.ts` (T21: `QUOTAS`, `spendQuota`, `quotaStatus`, `GET /v1/quota`); `runs.ts` (T30: `guardedCall` = quota first, then `analysis_runs` log; the only way to call a provider); `input.ts` (`ExplainInput` allowlist + prompt builders and parsers for transcript, summary, translation); `gemini.ts` (upload/generate/delete); `workers-ai.ts` (backup transcriber, 2 MB cap); `media.ts` (upload type/size/first-bytes checks) | Notes or tags (prompt builders take an allowlisted input type only) |
 | `apps/worker/migrations/` | Numbered SQL migrations, the only way to change the schema | Data fixes mixed into schema changes |
 | `apps/worker/test/` | Worker tests in the Workers runtime with local D1 | Network calls to real services |
 | `apps/web/public/` | The page: `index.html`, `app.js`, `styles.css`; `manifest.webmanifest` (install + share target), `sw.js` (offline page files), `share.html` + `share.js` (Android share landing), `icon-192.png`/`icon-512.png` (made by `scripts/make-icons.mjs`), `styleguide.*`, `_headers` | Secrets, API keys, business rules that must be enforced (the server enforces) |
@@ -64,12 +65,12 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 6. `insertReelStatements` (`reels.ts`) writes reel + search row in one `DB.batch` (7 rows written).
 7. Returns 201 JSON; the page refreshes the list.
 
-## Request flow: Explain (F4, planned)
-1. Reel detail page uploads one file (max 20 MB) to `POST /v1/reels/:id/explain` (or posts pasted text).
+## Request flow: Explain (F4)
+1. Reel detail page uploads one file (max 20 MB) to `POST /v1/reels/:id/explain`, or posts pasted text to `POST /v1/reels/:id/summary`.
 2. Auth as above; the size and type are checked on the server.
 3. Every provider call goes through `guardedCall` (`ai/runs.ts`): atomic quota spend first (over the limit -> `QuotaExceeded` -> 429 with the reset time, nothing sent), then an `analysis_runs` row marked done or failed.
 4. The Worker streams the file to the Gemini Files API (no base64 in the Worker, to stay under 10 ms CPU), then asks for a Bengali-script transcript with timestamps. If the output is mostly not Bengali script, retry once; then fall back to Workers AI turbo (flag low confidence; only for files up to 2 MB, because it needs base64 audio, which costs Worker CPU).
-5. Segments saved in `source_segments`; a second call writes the English summary, then the Bangla translation, and a title suggestion. Every call is logged in `analysis_runs`.
+5. Segments saved in `source_segments`. Then `POST /v1/reels/:id/summary` (a separate step, so a summary can be redone after a transcript edit without a new transcription): call 1 (`summarize`) sends title + transcript (max 20K chars) and gets `TITLE:` + `SUMMARY:` in English; call 2 (`translate`) sends only that English summary and gets Bangla. Links and markdown are stripped from model text; a translation not in Bengali script counts as failed, and the English summary is still saved. 2 Gemini requests per summary.
 6. The uploaded file is never stored by us; the Gemini file is deleted after use.
 
 ## Environments and deploys
@@ -107,6 +108,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Platform metadata as one adapter table with an allowed-fields list enforced in code (`meta.ts`), and add-reel logic in `reels.ts`, so a platform rule lives in one place (T25).
 - 2026-11-18: Quota guard limits = 95% of each free limit, and each service counts on its own day (Gemini midnight Pacific, others UTC), because Gemini counts per Google project (spikes and AI Studio share it) and resets at Pacific midnight (T21).
 - 2026-11-18: API security headers via Hono's built-in `secureHeaders` (part of `hono`, no new package) (T20).
+- 2026-11-18: Summary (T32) is its own route, not chained to the upload, and uses Gemini only; the Groq backup in the stack table waits for a Groq key (T50), because the owner has none yet. English summary and title come from one call, the Bangla translation from a second call that sees only the English summary. `analysis_runs` rebuilt in migration 0005 to allow the new kinds.
 
 ## Open questions
 - [x] Spike before F4 (T29, 18 Nov 2026): yes, a 19.3 MB upload streams to the Gemini Files API in 2-4 ms CPU (`docs/limits.md`). The 20 MB cap stays.

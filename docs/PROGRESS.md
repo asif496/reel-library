@@ -150,10 +150,16 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T31 live** (owner OK): `GEMINI_API_KEY` stored as a Cloudflare secret (piped from `.env`, never printed), deployed `bc591618`. Live check on a temporary test reel (now in Trash): 3.4 MB streamed -> 17 Bangla segments, 1.3 MB and 0.9 MB read whole -> 8 and 7 segments; CPU 9-16 ms (all finished). First deploy timed out on the 3.4 MB file: workerd cannot pipe one built-in transform stream into another; fixed by writing the first chunk straight into the `FixedLengthStream`, upload timeout raised to 5 min and generate to 2 min; new test for files over 2 MB (`npm test` 121 pass). Gemini omitted the `LANG:` line every time (noted for T34). Quota guard counted 5/475.
 
+- **Phone check (US-2)**: owner installed the app on Android, shared a reel, TikTok plays, phone layout fine ("all good"). US-2 phone criterion ticked; the signed-out share on the phone is not yet tried.
+
+- **T32 Summary** built (not deployed): `apps/worker/src/summary.ts` `POST /v1/reels/:id/summary` (no body = use the saved transcript; JSON `{ text }` = pasted caption/transcript, saved first as `source_segments` source `manual`, one segment per line, searchable) and `GET /v1/reels/:id/summary` (newest row). Call 1 `summarize` (`summary-v1`): title + transcript (max 20K chars) -> `TITLE:` + `SUMMARY:` in English; call 2 `translate` (`translate-v1`): only the English summary -> Bangla, refused if under 50% Bengali script (English summary still saved, `translation: "failed"`). Links and markdown stripped from model text. Quota 429 / provider 502 save no summary. `saveTranscript` moved out of the explain route so both paths share it. Gemini only: Groq backup is T50 (needs a Groq key). 8 new tests (incl. notes/tags never in prompts, 401 without token); `npm test` 129 pass (64 + 65), types and format clean.
+- **Migration 0005** (`analysis_kinds`): rebuilds `analysis_runs` to allow `summarize`/`translate`, keeping child `run_id` links (saved and restored around the drop, because the drop fires ON DELETE SET NULL). Applied locally first: checked with a temporary test reel (run, segment and summary links kept, index back, bad kind refused; test reel removed, no tombstone).
+
+- **T32 live** (owner OK): migration 0005 applied remote at 14:12 UTC (Time Travel point noted); before/after: 5 runs, 7 transcript lines all still linked, 361 reels, no helper tables left. Deployed `1cf4dc51`. Live check on the T31 test reel (restored, summarised, put back in Trash): 201 in 18 s, 4-sentence English summary, Bangla translation (English terms like "slides", "lab" kept in Latin letters), title "Late Arrival and Group Project Slide Preparation"; Gemini 7/475 today. Finding: for about 4 minutes after `wrangler deploy` some requests were still answered by the old version (new routes gave a plain "404 Not Found"); live checks now wait until 10/10 requests reach the new code (added to TESTING.md).
+
 ## Start here next session (Day 6)
-1. Owner installs the app on the Android phone and shares one reel (US-2 phone check; tick US-2 in PRD when it works). Also confirm the TikTok reel plays and the phone layout feels right.
-2. **T28 Gate 2**: one week of daily use; fix what hurts.
-3. T32 (summary: English, then Bangla translation, title suggestion; needs migration 0005 to allow summary kinds in `analysis_runs`). T34 later: eval on the 5 clips, fix the missing `LANG:` line, measure the Workers AI backup CPU.
+1. **T28 Gate 2**: one week of daily use; fix what hurts.
+2. T33 Explain screen (upload, progress, transcript edit, low-confidence banner, summary, accept/edit suggested title). T34 later: eval on the 5 clips, fix the missing `LANG:` line, measure the Workers AI backup CPU. T50 when the owner has a Groq key.
 
 ## Earlier "start here" (Day 5, now in PLAN.md)
 

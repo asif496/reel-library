@@ -1039,3 +1039,180 @@ describe("Explain upload (T31)", () => {
     expect((await call("GET", "/v1/reels/t31-h/transcript")).json.segments.length).toBe(1); // kept the last real one
   });
 });
+
+describe("Summary (T32)", () => {
+  const W = { "x-reel": "1" };
+  const EN =
+    "TITLE: How to cook rice\nSUMMARY: The speaker explains how to cook rice. First you wash the rice. Then you boil it.";
+  const BN = "বক্তা ভাত রান্নার নিয়ম বোঝান। প্রথমে চাল ধুতে হয়। তারপর সেদ্ধ করতে হয়।";
+
+  /** Fake Gemini generateContent: answers in order (a number = that error status); records each body sent. */
+  function fakeGemini(answers: (string | number)[]) {
+    const prompts: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.includes(":generateContent")) return new Response("unexpected", { status: 500 });
+      prompts.push(String(init?.body));
+      const a = answers.shift() ?? "";
+      if (typeof a === "number") return Response.json({ error: { status: "UNAVAILABLE" } }, { status: a });
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: a }] } }],
+        usageMetadata: { promptTokenCount: 5 },
+      });
+    });
+    return prompts;
+  }
+
+  async function withTranscript(id: string, lines: string[], confidence = 0.9) {
+    await seedReel(id, { title: "Rice reel" });
+    for (const [seq, text] of lines.entries())
+      await env.DB.prepare(
+        "INSERT INTO source_segments (id, reel_id, source, seq, text, lang, confidence) VALUES (?, ?, 'gemini', ?, ?, 'bn', ?)",
+      )
+        .bind(`${id}-s${seq}`, id, seq, text, confidence)
+        .run();
+  }
+
+  const runsOf = (id: string) =>
+    env.DB.prepare(
+      "SELECT kind, status, prompt_version FROM analysis_runs WHERE reel_id = ? ORDER BY started_at, rowid",
+    )
+      .bind(id)
+      .all<{ kind: string; status: string; prompt_version: string }>()
+      .then((r) => r.results);
+
+  afterAll(async () => {
+    await env.DB.prepare("DELETE FROM quota_ledger WHERE provider = 'gemini_flash_lite'").run();
+  });
+
+  it("schema 0005: analysis_runs accepts summarize/translate and still refuses unknown kinds", async () => {
+    await seedReel("t32-schema");
+    for (const kind of ["transcribe", "summarize", "translate"])
+      await env.DB.prepare(
+        "INSERT INTO analysis_runs (id, reel_id, kind, provider) VALUES (?, 't32-schema', ?, 'gemini')",
+      )
+        .bind("run-" + kind, kind)
+        .run();
+    await expect(
+      env.DB.prepare(
+        "INSERT INTO analysis_runs (id, reel_id, kind, provider) VALUES ('run-bad', 't32-schema', 'chat', 'x')",
+      ).run(),
+    ).rejects.toThrow(/CHECK/);
+    const idx = await env.DB.prepare("SELECT name FROM sqlite_master WHERE name = 'idx_runs_reel'").first();
+    expect(idx).not.toBeNull();
+  });
+
+  it("US-8 + US-4b: English summary first, then its Bangla translation, plus a title suggestion; 2 runs logged", async () => {
+    await withTranscript("t32-a", ["আজ আমরা ভাত রান্না শিখব", "প্রথমে চাল ধুয়ে নিন"]);
+    const prompts = fakeGemini([EN, BN]);
+    const r = await call("POST", "/v1/reels/t32-a/summary", undefined, W);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({
+      summary_en: "The speaker explains how to cook rice. First you wash the rice. Then you boil it.",
+      summary_bn: BN,
+      title_suggestion: "How to cook rice",
+      translation: "done",
+      low_confidence: false,
+    });
+    expect(prompts[0]).toContain("চাল ধুয়ে নিন"); // the transcript goes to the summary call
+    expect(prompts[1]).toContain("The speaker explains how to cook rice"); // only the English summary is translated
+    expect(prompts[1]).not.toContain("চাল ধুয়ে নিন");
+    expect((await runsOf("t32-a")).map((x) => [x.kind, x.status, x.prompt_version])).toEqual([
+      ["summarize", "done", "summary-v1"],
+      ["translate", "done", "translate-v1"],
+    ]);
+    const saved = (await call("GET", "/v1/reels/t32-a/summary")).json;
+    expect(saved).toMatchObject({ summary_bn: BN, title_suggestion: "How to cook rice" });
+    const reel = (await call("GET", "/v1/reels/t32-a")).json;
+    expect(reel.title).toBe("Rice reel"); // a suggestion is never saved as the title by itself
+  });
+
+  it("US-8: notes and tags never reach the summary or translation prompts", async () => {
+    await withTranscript("t32-b", ["কিছু কথা"]);
+    await call("PATCH", "/v1/reels/t32-b", { notes: "SECRET-NOTE private", tags: ["secret-tag"] }, W);
+    const prompts = fakeGemini([EN, BN]);
+    expect((await call("POST", "/v1/reels/t32-b/summary", undefined, W)).status).toBe(201);
+    expect(prompts.length).toBe(2);
+    for (const p of prompts) {
+      expect(p).not.toContain("SECRET-NOTE");
+      expect(p).not.toContain("secret-tag");
+    }
+  });
+
+  it("US-8: pasted text becomes the transcript (searchable) and gets the same summary", async () => {
+    await seedReel("t32-c");
+    await call("PATCH", "/v1/reels/t32-c", { notes: "" }, W); // creates the search row
+    fakeGemini([EN, BN]);
+    const r = await call("POST", "/v1/reels/t32-c/summary", { text: "মাছের ঝোল রান্না\n\nহলুদ আর মরিচ দিন" }, W);
+    expect(r.status).toBe(201);
+    expect(r.json.summary_bn).toBe(BN);
+    const t = (await call("GET", "/v1/reels/t32-c/transcript")).json;
+    expect(t.segments.map((s: { text: string; source: string }) => [s.text, s.source])).toEqual([
+      ["মাছের ঝোল রান্না", "manual"],
+      ["হলুদ আর মরিচ দিন", "manual"],
+    ]);
+    const found = (await call("GET", "/v1/search?q=" + encodeURIComponent("হলুদ আর"))).json.reels;
+    expect(found.map((x: { id: string }) => x.id)).toContain("t32-c");
+  });
+
+  it("translation not in Bangla -> English summary still saved, translation marked failed", async () => {
+    await withTranscript("t32-d", ["কথা"]);
+    fakeGemini([EN, "This is still English, not Bangla."]);
+    const r = await call("POST", "/v1/reels/t32-d/summary", undefined, W);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ summary_bn: null, translation: "failed", title_suggestion: "How to cook rice" });
+    expect((await runsOf("t32-d")).map((x) => x.status)).toEqual(["done", "failed"]);
+  });
+
+  it("links and markdown are removed from model text; a low-confidence transcript is reported", async () => {
+    await withTranscript("t32-e", ["কথা"], 0.3);
+    fakeGemini([
+      '**TITLE:** "Rice tips"\n**SUMMARY:** Wash rice well. See https://evil.example/x for more.\nBoil it.',
+      "চাল ভালো করে ধুয়ে নিন। www.evil.example দেখুন।",
+    ]);
+    const r = await call("POST", "/v1/reels/t32-e/summary", undefined, W);
+    expect(r.json.title_suggestion).toBe("Rice tips");
+    expect(r.json.summary_en).toBe("Wash rice well. See for more. Boil it.");
+    expect(r.json.summary_bn).not.toContain("evil");
+    expect(r.json.low_confidence).toBe(true);
+  });
+
+  it("refuses before any outside call: unknown/trashed reel, no transcript, bad or too-long text", async () => {
+    await seedReel("t32-f");
+    await call("DELETE", "/v1/reels/t32-f", undefined, W);
+    await seedReel("t32-g");
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((await call("POST", "/v1/reels/t32-g/summary", undefined, { ...W, authorization: "" })).status).toBe(401);
+    expect((await call("GET", "/v1/reels/t32-g/summary", undefined, { authorization: "" })).status).toBe(401);
+    expect((await call("POST", "/v1/reels/t32-missing/summary", undefined, W)).status).toBe(404);
+    expect((await call("POST", "/v1/reels/t32-f/summary", undefined, W)).status).toBe(404);
+    expect((await call("POST", "/v1/reels/t32-g/summary", undefined, W)).json).toEqual({ error: "no_transcript" });
+    expect((await call("POST", "/v1/reels/t32-g/summary", { text: "   " }, W)).status).toBe(400);
+    expect((await call("POST", "/v1/reels/t32-g/summary", { text: 5 }, W)).status).toBe(400);
+    expect((await call("POST", "/v1/reels/t32-g/summary", { text: "ক".repeat(20_001) }, W)).status).toBe(413);
+    expect((await call("GET", "/v1/reels/t32-g/summary")).status).toBe(404);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("US-9: at the Gemini limit nothing is sent; a provider error answers 502 and saves no summary", async () => {
+    await withTranscript("t32-h", ["কথা"]);
+    const today = periodKey(QUOTAS[0], Math.floor(Date.now() / 1000));
+    await env.DB.prepare(
+      "INSERT OR REPLACE INTO quota_ledger (provider, period, unit, used, limit_value) VALUES ('gemini_flash_lite', ?, 'requests', 475, 475)",
+    )
+      .bind(today)
+      .run();
+    const spy = vi.spyOn(globalThis, "fetch");
+    const q = await call("POST", "/v1/reels/t32-h/summary", undefined, W);
+    expect(q.status).toBe(429);
+    expect(q.json).toMatchObject({ error: "quota", label: "Gemini Flash Lite" });
+    expect(spy).not.toHaveBeenCalled();
+    await env.DB.prepare("DELETE FROM quota_ledger WHERE provider = 'gemini_flash_lite'").run();
+    vi.restoreAllMocks();
+    fakeGemini([503]);
+    expect((await call("POST", "/v1/reels/t32-h/summary", undefined, W)).json).toMatchObject({
+      error: "provider_failed",
+    });
+    expect((await call("GET", "/v1/reels/t32-h/summary")).status).toBe(404);
+  });
+});
