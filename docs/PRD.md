@@ -73,7 +73,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 
 **US-5 (F3):** As the owner, I want to edit title, tags and private notes so that reels are easy to find and remember.
 - [x] Given a reel, when I save a new title, tags or notes, then the change shows in the list and in search at once.
-- [ ] I can give a reel 0-5 stars and a review status (to review / reviewed / verified), and filter the list by both.
+- [x] I can give a reel 0-5 stars and a review status (to review / reviewed / verified), and filter the list by both.
 
 **US-6 (F3):** As the owner, I want collections so that one reel can sit in several groups.
 - [ ] I can create, rename and delete a collection; deleting a collection never deletes its reels.

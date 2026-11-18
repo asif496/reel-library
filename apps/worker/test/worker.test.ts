@@ -562,3 +562,45 @@ describe("untitled filter (T22)", () => {
     expect((await call("GET", "/v1/reels?untitled=1&tag=t22e")).json.reels.length).toBe(0);
   });
 });
+
+describe("rating + review status (T23)", () => {
+  const W = { "x-reel": "1" };
+  it("US-5: set 0-5 stars and a review status; both show in detail and list", async () => {
+    await seedReel("t23-a", { tag: "t23" });
+    const r = await call("PATCH", "/v1/reels/t23-a", { rating: 4, review_status: "reviewed" }, W);
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ rating: 4, review_status: "reviewed" });
+    const list = await call("GET", "/v1/reels?tag=t23");
+    expect(list.json.reels[0]).toMatchObject({ id: "t23-a", rating: 4, review_status: "reviewed" });
+    // omitted fields stay; null clears the status; 0 clears the stars
+    expect((await call("PATCH", "/v1/reels/t23-a", { title: "x" }, W)).json).toMatchObject({
+      rating: 4,
+      review_status: "reviewed",
+    });
+    expect((await call("PATCH", "/v1/reels/t23-a", { rating: 0, review_status: null }, W)).json).toMatchObject({
+      rating: 0,
+      review_status: null,
+    });
+  });
+
+  it("US-5: rejects a bad rating or status", async () => {
+    await seedReel("t23-b");
+    for (const body of [{ rating: 6 }, { rating: -1 }, { rating: 2.5 }, { rating: "3" }, { review_status: "done" }])
+      expect((await call("PATCH", "/v1/reels/t23-b", body, W)).status, JSON.stringify(body)).toBe(400);
+  });
+
+  it("US-5: filter the list by minimum stars and by review status", async () => {
+    await seedReel("t23-c", { tag: "t23f", created: 1_700_000_003 });
+    await seedReel("t23-d", { tag: "t23f", created: 1_700_000_002 });
+    await seedReel("t23-e", { tag: "t23f", created: 1_700_000_001 });
+    await call("PATCH", "/v1/reels/t23-c", { rating: 5, review_status: "verified" }, W);
+    await call("PATCH", "/v1/reels/t23-d", { rating: 3, review_status: "to_review" }, W);
+    const ids = async (q: string) =>
+      (await call("GET", "/v1/reels?tag=t23f&" + q)).json.reels.map((r: { id: string }) => r.id);
+    expect(await ids("min_rating=4")).toEqual(["t23-c"]);
+    expect(await ids("min_rating=3")).toEqual(["t23-c", "t23-d"]);
+    expect(await ids("review_status=to_review")).toEqual(["t23-d"]);
+    expect(await ids("review_status=none")).toEqual(["t23-e"]);
+    expect(await ids("min_rating=9")).toEqual(["t23-c", "t23-d", "t23-e"]); // out-of-range filter ignored
+  });
+});

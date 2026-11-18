@@ -132,6 +132,8 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T22 Untitled filter** built (not deployed): `GET /v1/reels?untitled=1` (title NULL or blank; works with platform/tag/cursor); page "Show: Untitled only" filter; reels with no title show a grey demo title "<Platform> reel · saved <date>" with an "auto" pill (shown, never saved). 2 new US-4b tests; `npm test` 100 pass.
 
+- **T23 stars + review status** built (not deployed): list/detail/search return `rating` and `review_status`; `PATCH` accepts `rating` (integer 0-5) and `review_status` (to_review/reviewed/verified/null), else 400; list filters `min_rating=1..5`, `review_status=...|none`. Page: stars + status badge on rows, 5 star buttons (click again = 0, arrow keys) and a status select on the detail screen (save at once), Rating and Status filters. 3 new US-5 tests; `npm test` 103 pass.
+
 ## Start here next session (Day 6)
 1. Owner checks the new page on the phone (list, reel screen, edit); fix what feels wrong.
 2. T20 security headers (`apps/web/public/_headers`).

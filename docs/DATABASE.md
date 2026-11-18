@@ -55,6 +55,7 @@ UPDATE quota_ledger SET used = used + ?, limit_value = ?, updated_at = unixepoch
 | `idx_reels_platform (platform, deleted_at)` | platform filter |
 | `idx_reels_status (status) WHERE deleted_at IS NULL` | F4 processing queue |
 | `reels.dedupe_key UNIQUE` | duplicate check on add/import |
+| (none) | `min_rating` / `review_status` list filters (T23): a scan of a few hundred rows is cheap; add an index only if the library grows past ~10,000 reels |
 | `idx_reel_tags_tag`, `tags.name UNIQUE` | tag filter, tag counts |
 | `idx_collection_reels_reel` | collections of one reel |
 | `idx_notes_reel`, `idx_runs_reel`, `idx_claims_reel`, `idx_verdicts_claim`, `idx_evidence_verdict` | detail lookups |

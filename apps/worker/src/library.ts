@@ -7,10 +7,11 @@ export const library = new Hono<Env>();
 
 export const TRASH_DAYS = 30;
 const LIST_COLS =
-  "r.id, r.url, r.canonical_url, r.platform, r.platform_id, r.title, r.author, r.thumbnail_url, r.status, r.source, r.created_at, r.updated_at";
+  "r.id, r.url, r.canonical_url, r.platform, r.platform_id, r.title, r.author, r.thumbnail_url, r.status, r.source, r.rating, r.review_status, r.created_at, r.updated_at";
 const TAGS_SUB =
   "(SELECT group_concat(t.name, '\u001f') FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reel_id = r.id) AS tags";
 const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook", "other"];
+export const REVIEW_STATUSES = ["to_review", "reviewed", "verified"] as const;
 
 type Row = Record<string, unknown> & { tags?: string | null };
 type Reel = Record<string, unknown> & {
@@ -46,6 +47,7 @@ export function cleanTags(input: unknown): string[] | null {
 // ---- List ---------------------------------------------------------------------------------------
 
 // GET /v1/reels?limit=50&cursor=<created_at>~<id>&platform=facebook&tag=cooking&source=import_chat&untitled=1
+//   &min_rating=1..5&review_status=to_review|reviewed|verified|none
 library.get("/reels", async (c) => {
   const limit = clampLimit(c.req.query("limit"));
   const where = ["r.deleted_at IS NULL"];
@@ -60,6 +62,13 @@ library.get("/reels", async (c) => {
     args.push(tag.slice(0, 40));
   }
   if (c.req.query("untitled") === "1") where.push("(r.title IS NULL OR trim(r.title) = '')"); // US-4b
+  const minRating = Number(c.req.query("min_rating"));
+  if (Number.isInteger(minRating) && minRating >= 1 && minRating <= 5)
+    (where.push("r.rating >= ?"), args.push(minRating));
+  const review = c.req.query("review_status");
+  if (review === "none") where.push("r.review_status IS NULL");
+  else if (REVIEW_STATUSES.includes(review as (typeof REVIEW_STATUSES)[number]))
+    (where.push("r.review_status = ?"), args.push(review));
   const cur = /^(\d{1,12})~([\w-]{1,64})$/.exec(c.req.query("cursor") ?? "");
   if (cur) (where.push("(r.created_at < ? OR (r.created_at = ? AND r.id < ?))"), args.push(+cur[1], +cur[1], cur[2]));
 
@@ -94,17 +103,31 @@ library.get("/reels/:id", async (c) => {
 
 // ---- Edit ---------------------------------------------------------------------------------------
 
-// PATCH /v1/reels/:id  { title?: string, notes?: string, tags?: string[] }  (omitted fields are unchanged)
+// PATCH /v1/reels/:id  { title?, notes?, tags?, rating? (0-5), review_status? (to_review|reviewed|verified|null) }
+// Omitted fields are unchanged.
 library.patch("/reels/:id", async (c) => {
   const db = c.env.DB;
   const id = c.req.param("id");
-  const body = await c.req.json<{ title?: unknown; notes?: unknown; tags?: unknown }>().catch(() => null);
+  const body = await c.req
+    .json<{ title?: unknown; notes?: unknown; tags?: unknown; rating?: unknown; review_status?: unknown }>()
+    .catch(() => null);
   if (!body || typeof body !== "object") return c.json({ error: "invalid_body" }, 400);
   if (body.title !== undefined && body.title !== null && typeof body.title !== "string")
     return c.json({ error: "invalid_title" }, 400);
   if (body.notes !== undefined && typeof body.notes !== "string") return c.json({ error: "invalid_notes" }, 400);
   const tags = body.tags === undefined ? undefined : cleanTags(body.tags);
   if (tags === null) return c.json({ error: "invalid_tags" }, 400);
+  if (
+    body.rating !== undefined &&
+    !(Number.isInteger(body.rating) && (body.rating as number) >= 0 && (body.rating as number) <= 5)
+  )
+    return c.json({ error: "invalid_rating", min: 0, max: 5 }, 400);
+  if (
+    body.review_status !== undefined &&
+    body.review_status !== null &&
+    !REVIEW_STATUSES.includes(body.review_status as (typeof REVIEW_STATUSES)[number])
+  )
+    return c.json({ error: "invalid_review_status", allowed: REVIEW_STATUSES }, 400);
   if (typeof body.notes === "string" && body.notes.length > 10_000)
     return c.json({ error: "notes_too_long", max: 10_000 }, 400);
 
@@ -119,7 +142,14 @@ library.patch("/reels/:id", async (c) => {
   const finalTags = tags ?? cur.tags;
 
   const stmts: D1PreparedStatement[] = [
-    db.prepare("UPDATE reels SET title = ?, updated_at = unixepoch() WHERE id = ?").bind(title, id),
+    db
+      .prepare("UPDATE reels SET title = ?, rating = ?, review_status = ?, updated_at = unixepoch() WHERE id = ?")
+      .bind(
+        title,
+        body.rating === undefined ? cur.rating : body.rating,
+        body.review_status === undefined ? cur.review_status : body.review_status,
+        id,
+      ),
   ];
   if (body.notes !== undefined) {
     stmts.push(db.prepare("DELETE FROM notes WHERE reel_id = ?").bind(id));

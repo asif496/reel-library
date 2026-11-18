@@ -333,3 +333,49 @@ a.reel:active {
   border-radius: 999px;
   color: var(--text-muted);
 }
+
+/* ---- Stars and review status (US-5) ------------------------------------------------------------ */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.badges:empty {
+  display: none;
+}
+.stars-text {
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+.status {
+  font-size: 13px;
+  line-height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-muted);
+}
+.status.reviewed {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.status.verified {
+  color: var(--success);
+  border-color: var(--success);
+}
+.stars {
+  display: flex;
+  gap: 4px;
+}
+.star {
+  min-width: 44px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+  border: 0;
+  color: var(--accent);
+}
+.organize {
+  margin: 16px 0;
+}

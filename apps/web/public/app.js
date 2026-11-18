@@ -103,10 +103,66 @@ function embedSrc(r) {
 
 // ---- List screens (Library, Trash) ---------------------------------------------------------------
 
+const REVIEW_LABELS = { to_review: "To review", reviewed: "Reviewed", verified: "Verified" };
+const starsText = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+
+/** Stars and review status for a row or the detail screen (nothing shown when unset). */
+function badges(r) {
+  const box = el("div", { className: "badges" });
+  if (r.rating > 0)
+    box.append(
+      el("span", { className: "stars-text", textContent: starsText(r.rating), title: r.rating + " of 5 stars" }),
+    );
+  if (r.review_status)
+    box.append(el("span", { className: "status " + r.review_status, textContent: REVIEW_LABELS[r.review_status] }));
+  return box;
+}
+
 function row(r) {
   const a = el("a", { className: "reel", href: "#/reel/" + encodeURIComponent(r.id) });
-  a.append(titleEl(r), el("div", { className: "meta", textContent: metaText(r) }), tagsEl(r.tags));
+  a.append(titleEl(r), el("div", { className: "meta", textContent: metaText(r) }), badges(r), tagsEl(r.tags));
   return el("li", {}, a);
+}
+
+/** 5 star buttons (US-5). Click a star to set; click the current one again for 0. Left/right keys move. */
+function starRating(r, onSave) {
+  const group = el("div", { className: "stars", role: "group", ariaLabel: "Rating" });
+  const buttons = [1, 2, 3, 4, 5].map((n) =>
+    el("button", {
+      type: "button",
+      className: "star",
+      textContent: n <= r.rating ? "★" : "☆",
+      ariaLabel: n + (n === 1 ? " star" : " stars"),
+      ariaPressed: String(n <= r.rating),
+    }),
+  );
+  buttons.forEach((b, i) => {
+    b.onclick = () => onSave({ rating: r.rating === i + 1 ? 0 : i + 1 });
+    b.onkeydown = (e) => {
+      const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1;
+      if (to >= 0 && to < 5) (e.preventDefault(), buttons[to].focus());
+    };
+  });
+  group.append(...buttons);
+  return group;
+}
+
+function reviewSelect(r, onSave) {
+  const s = el("select", {});
+  s.append(el("option", { value: "", textContent: "No status" }));
+  for (const [v, label] of Object.entries(REVIEW_LABELS)) s.append(el("option", { value: v, textContent: label }));
+  s.value = r.review_status || "";
+  s.onchange = () => onSave({ review_status: s.value || null });
+  return field("Review status", s);
+}
+
+/** Save one change from the detail screen and redraw it. */
+async function quickSave(r, change) {
+  const res = await api("/v1/reels/" + encodeURIComponent(r.id), { method: "PATCH", body: JSON.stringify(change) });
+  if (!usable(res)) return;
+  if (!res.ok) return say("Could not save. This reel may have been deleted.", "error");
+  renderDetail(await res.json());
+  say("Saved.", "success");
 }
 
 function trashRow(r) {
@@ -135,6 +191,7 @@ function trashRow(r) {
 function emptyText(view, q, p) {
   if (view === "trash") return "Trash is empty.";
   if (q) return "Nothing matches “" + q + "”. Try fewer letters or another word.";
+  if ($("minRating").value || $("review").value) return "No reels match these filters.";
   if ($("show").value === "untitled")
     return "No untitled reels" + (p ? " on " + platformName(p) : "") + ". Every reel has a title.";
   if (p) return "No " + platformName(p) + " reels yet.";
@@ -144,7 +201,9 @@ function emptyText(view, q, p) {
 async function loadList(view, append = false) {
   const q = $("q").value.trim(),
     p = $("platform").value,
-    untitled = $("show").value === "untitled";
+    untitled = $("show").value === "untitled",
+    minRating = Number($("minRating").value) || 0,
+    review = $("review").value;
   let path;
   if (view === "trash") path = "/v1/trash";
   else if (q) path = "/v1/search?q=" + encodeURIComponent(q);
@@ -154,6 +213,8 @@ async function loadList(view, append = false) {
       PAGE_SIZE +
       (p ? "&platform=" + encodeURIComponent(p) : "") +
       (untitled ? "&untitled=1" : "") +
+      (minRating ? "&min_rating=" + minRating : "") +
+      (review ? "&review_status=" + encodeURIComponent(review) : "") +
       (append && cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
   const res = await api(path);
   if (!usable(res)) return;
@@ -161,6 +222,9 @@ async function loadList(view, append = false) {
   let reels = j.reels || [];
   if (q && p && view !== "trash") reels = reels.filter((x) => x.platform === p); // search has no platform filter
   if (q && untitled && view !== "trash") reels = reels.filter((x) => !x.title);
+  if (q && minRating && view !== "trash") reels = reels.filter((x) => x.rating >= minRating);
+  if (q && review && view !== "trash")
+    reels = reels.filter((x) => (review === "none" ? !x.review_status : x.review_status === review));
   cursor = j.next_cursor || null;
   $("more").hidden = !cursor || !!q || view === "trash";
   const items = reels.map(view === "trash" ? trashRow : row);
@@ -216,6 +280,21 @@ function renderDetail(r) {
     titleEl(r, "h2"),
     el("div", { className: "meta", textContent: metaText(r) }),
     tagsEl(r.tags),
+    ...(r.deleted_at
+      ? [badges(r)]
+      : [
+          el(
+            "div",
+            { className: "stack organize" },
+            el(
+              "div",
+              { className: "field" },
+              el("span", { className: "label", textContent: "Rating" }),
+              starRating(r, (ch) => quickSave(r, ch)),
+            ),
+            reviewSelect(r, (ch) => quickSave(r, ch)),
+          ),
+        ]),
     r.notes
       ? el("p", { className: "notes", textContent: r.notes })
       : el("p", { className: "notes meta", textContent: "No private notes." }),
@@ -409,6 +488,8 @@ $("find").onsubmit = (e) => {
 };
 $("platform").onchange = () => loadList("library");
 $("show").onchange = () => loadList("library");
+$("minRating").onchange = () => loadList("library");
+$("review").onchange = () => loadList("library");
 $("more").onclick = () => busy($("more"), "Loading…", () => loadList("library", true));
 window.addEventListener("hashchange", () => {
   if (keepMsg) keepMsg = false;
