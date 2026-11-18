@@ -96,6 +96,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-18: Web page as plain static files in `apps/web/public/` served by the same Worker, because the share sheet needs a manifest and service worker and no build step keeps it simple.
 - 2026-11-18: Upload Explain files to the Gemini Files API by streaming, max 20 MB.
 - 2026-11-18: Page screens use hash routes (`#/reel/<id>`), because static assets then need no fallback rule and the Worker stays API-only. Assets are served before the Worker runs, so page headers (T20) go in `apps/web/public/_headers`, not in Hono middleware (T19).
+- 2026-11-18: API security headers via Hono's built-in `secureHeaders` (part of `hono`, no new package) (T20).
 
 ## Open questions
 - [ ] Spike before F4: can the Worker stream a 20 MB upload to the Gemini Files API under the 10 ms CPU limit? If not, fall back to a 4 MB cap with inline audio.

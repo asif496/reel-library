@@ -1,0 +1,8 @@
+# Security headers for the page files (T20, docs/SECURITY.md). Static assets are served before the
+# Worker runs, so these cannot live in Hono middleware. Players: only the 4 platform embed hosts.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src https://www.youtube.com https://www.tiktok.com https://www.instagram.com https://www.facebook.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

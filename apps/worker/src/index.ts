@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { setCookie, deleteCookie } from "hono/cookie";
+import { secureHeaders } from "hono/secure-headers";
 import { normalizeUrl } from "@reel/shared";
 import { COOKIE, blockedIp, recordFailure, requireOwner, tokenMatches, tooMany } from "./auth";
 import { fetchMeta, resolveShortLink } from "./meta";
@@ -7,6 +8,16 @@ import { IMPORT_MAX_ITEMS, importReels, insertReelStatements, type ImportItem } 
 import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
 const app = new Hono<Env>();
+
+// Security headers on every Worker (API) response; the page files get theirs from apps/web/public/_headers (T20).
+app.use(
+  "*",
+  secureHeaders({
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    referrerPolicy: "strict-origin-when-cross-origin",
+    crossOriginResourcePolicy: "same-origin",
+  }),
+);
 
 // Every /v1 route needs the owner token unless it is listed here (docs/SECURITY.md, T16).
 // Registered before any route, so a new route can never ship unprotected by mistake.

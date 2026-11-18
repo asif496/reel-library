@@ -78,6 +78,25 @@ describe("auth", () => {
     expect((await call("GET", "/", undefined, { authorization: "" })).status).toBe(404);
   });
 
+  it("T20: API responses carry security headers (also on 401)", async () => {
+    for (const [path, auth] of [
+      ["/v1/health", ""],
+      ["/v1/reels", ""],
+      ["/v1/reels", `Bearer ${TOKEN}`],
+    ]) {
+      const ctx = createExecutionContext();
+      const res = await worker.fetch(
+        new Request("https://reel.test" + path, { headers: { authorization: auth, "cf-connecting-ip": ip } }),
+        env,
+        ctx,
+      );
+      await waitOnExecutionContext(ctx);
+      expect(res.headers.get("x-content-type-options"), path).toBe("nosniff");
+      expect(res.headers.get("content-security-policy"), path).toContain("frame-ancestors 'none'");
+      expect(res.headers.get("referrer-policy"), path).toBe("strict-origin-when-cross-origin");
+    }
+  });
+
   it("cookie writes need the X-Reel header (CSRF)", async () => {
     const cookie = { authorization: "", cookie: `rl_owner=${TOKEN}` };
     expect((await call("GET", "/v1/reels", undefined, cookie)).status).toBe(200);
