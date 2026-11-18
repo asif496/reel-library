@@ -285,3 +285,39 @@ a.reel:active {
 .detail .meta {
   overflow-wrap: anywhere;
 }
+
+/* ---- Quota screen ------------------------------------------------------------------------------ */
+.quota {
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.quota-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bar {
+  height: 8px;
+  margin: 8px 0 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.quota.near {
+  background: var(--warn-bg);
+}
+.quota.full .quota-head,
+.quota.full .meta {
+  color: var(--danger);
+}
+.quota.full .bar span {
+  background: var(--danger);
+}

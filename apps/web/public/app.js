@@ -41,6 +41,7 @@ function usable(res) {
     $("app").hidden = true;
     $("listView").hidden = true;
     $("detailView").hidden = true;
+    $("quotaView").hidden = true;
     return false;
   }
   if (res.status === 429) {
@@ -267,19 +268,74 @@ function editForm(r) {
   return f;
 }
 
+// ---- Quota screen -------------------------------------------------------------------------------
+
+const QUOTA_WARN = 0.8; // DESIGN_SYSTEM: row turns --warn-bg above 80%
+const timeText = (unix) =>
+  new Date(unix * 1000).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1) + " MB";
+
+function quotaRow(label, usedText, share, note) {
+  const bar = el("div", { className: "bar" }, el("span"));
+  bar.firstChild.style.width = Math.min(100, Math.round(share * 100)) + "%";
+  const li = el(
+    "li",
+    { className: "quota" + (share >= 1 ? " full" : share > QUOTA_WARN ? " near" : "") },
+    el("div", { className: "quota-head" }, el("span", { textContent: label }), el("span", { textContent: usedText })),
+    bar,
+    el("div", { className: "meta", textContent: note }),
+  );
+  return li;
+}
+
+async function showQuota() {
+  const box = $("quotaView");
+  box.replaceChildren(el("p", { className: "meta", textContent: "Loading…" }));
+  const res = await api("/v1/quota");
+  if (!usable(res)) return;
+  const q = await res.json();
+  const rows = q.services.map((s) =>
+    quotaRow(
+      s.label,
+      s.used.toLocaleString() + " / " + s.limit.toLocaleString() + " " + s.unit,
+      s.used / s.limit,
+      (s.used >= s.limit ? "Used up for today. " : "") + "Resets " + timeText(s.resets_at) + " (your time).",
+    ),
+  );
+  if (q.db_size_bytes != null)
+    rows.push(
+      quotaRow(
+        "Database",
+        mb(q.db_size_bytes) + " / " + mb(q.db_max_bytes),
+        q.db_size_bytes / q.db_max_bytes,
+        "Free limit 500 MB. Does not reset.",
+      ),
+    );
+  box.replaceChildren(
+    el("p", {
+      className: "meta",
+      textContent: "Limits are kept at 95% of each free limit. A call past it is never sent.",
+    }),
+    el("ul", { className: "list" }, ...rows),
+  );
+}
+
 // ---- Router and forms ----------------------------------------------------------------------------
 
 function route() {
   const h = location.hash;
   const detail = /^#\/reel\/(.+)$/.exec(h);
-  const view = h === "#/trash" ? "trash" : "library";
+  const view = detail ? "detail" : h === "#/trash" ? "trash" : h === "#/quota" ? "quota" : "library";
   const setTab = (a, on) => (on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  setTab($("tabLib"), !detail && view === "library");
-  setTab($("tabTrash"), !detail && view === "trash");
-  $("listView").hidden = !!detail;
-  $("detailView").hidden = !detail;
+  setTab($("tabLib"), view === "library");
+  setTab($("tabTrash"), view === "trash");
+  setTab($("tabQuota"), view === "quota");
+  $("listView").hidden = view === "detail" || view === "quota";
+  $("detailView").hidden = view !== "detail";
+  $("quotaView").hidden = view !== "quota";
   $("find").hidden = view === "trash";
   if (detail) return showDetail(decodeURIComponent(detail[1]));
+  if (view === "quota") return showQuota();
   return loadList(view);
 }
 

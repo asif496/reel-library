@@ -37,11 +37,11 @@ reel 1--* jobs                  tombstones (purged reels), quota_ledger, provide
 
 **source_segments**: transcript pieces: `source`, `seq`, `start_ms`, `end_ms`, `text`, `lang`, `confidence` 0-1, `edited`; UNIQUE (`reel_id`, `source`, `seq`).
 
-**quota_ledger**: PK (`provider`, `period`, `unit`); `used` and `limit_value` with `CHECK (used <= limit_value)`. Period `YYYY-MM-DD` (daily UTC) or `YYYY-MM`. Spend only with the atomic statement:
+**quota_ledger**: PK (`provider`, `period`, `unit`); `used` and `limit_value` with `CHECK (used <= limit_value)`. Period `YYYY-MM-DD` in the provider's own day (Gemini: midnight Pacific; others UTC) or `YYYY-MM`. The guard limit comes from `QUOTAS` in `apps/worker/src/ai/quota.ts` and is written into `limit_value` on each spend. Spend only through `spendQuota()`, which runs (in one batch):
 ```sql
 INSERT OR IGNORE INTO quota_ledger (provider, period, unit, limit_value) VALUES (?, ?, ?, ?);
-UPDATE quota_ledger SET used = used + ?, updated_at = unixepoch()
- WHERE provider = ? AND period = ? AND unit = ? AND used + ? <= limit_value;  -- 0 changes = over limit, do not call
+UPDATE quota_ledger SET used = used + ?, limit_value = ?, updated_at = unixepoch()
+ WHERE provider = ? AND period = ? AND unit = ? AND used + ? <= ?  RETURNING used;  -- no row = over limit, do not call
 ```
 
 **tombstones**: (`entity_type`, `entity_id`) PK, `dedupe_key`, `deleted_at`, `purged_at`. Written by the purge so an import never brings a deleted reel back.

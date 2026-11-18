@@ -33,7 +33,7 @@ Non-goals (v1):
 | F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except Untitled filter, demo titles, transcript search |
 | F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone | P0 | built except collections |
 | F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, (or paste a transcript/caption) -> Bangla transcript with timestamps -> short summary in Bangla and English; transcript editable | P0 | not started |
-| F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | table exists, not built |
+| F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
 | F6 | Export JSON + CSV and a local backup script | P1 | not started |
 | F7 | Bulk actions (tag, add to collection, delete many) | P1 | not started |
 | F8 | Browser extension (MV3) or bookmarklet sending the current URL | P1 | not started |
@@ -90,9 +90,9 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [ ] Instead of a file, I can paste a caption or transcript and get the same summary.
 
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
-- [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached, resets at 06:00 Bangladesh time".
-- [ ] Two calls at the same moment can never push a counter past its limit.
-- [ ] The quota page lists each service with used / limit and reset time.
+- [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.
+- [x] Two calls at the same moment can never push a counter past its limit.
+- [x] The quota page lists each service with used / limit and reset time.
 
 ## 6. User flows
 - Save (phone): Instagram reel -> Share -> Reel Library -> "Saved" toast.

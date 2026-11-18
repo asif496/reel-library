@@ -35,7 +35,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T18 | Migration `0004`: `reels.rating`, `reels.review_status`, `summaries` table | F3, F4 | — | done |
 | T19 | Move page to `apps/web/public/` static assets (Workers assets); design tokens (orange), 44 px targets, focus ring; compact rows; reel detail screen with the player; remove `page.ts` | F2, F3 | T16 | done |
 | T20 | Security headers on page and static files (CSP with platform `frame-src`, `script-src 'self'`, nosniff, referrer policy) | all | T19 | done |
-| T21 | Quota guard module (atomic spend) + `GET /v1/quota` + quota screen; test parallel spends at the limit (US-9) | F5 | T16 | todo |
+| T21 | Quota guard module (atomic spend) + `GET /v1/quota` + quota screen; test parallel spends at the limit (US-9) | F5 | T16 | done |
 | T22 | "Untitled" filter + demo titles (US-4b) | F2 | T19 | todo |
 | T23 | Star rating + review status: edit, show, filter | F3 | T18, T19 | todo |
 | T24 | Collections: API (create, rename, delete, add/remove reel, list) + screens (US-6) | F3 | T19 | todo |
@@ -66,4 +66,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 
 ## Next
-T21 (quota guard) or T25 (adapters), in any order; then T22-T24 on the new page.
+T25 (adapters), then T22-T24 on the new page.

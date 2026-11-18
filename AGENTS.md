@@ -10,7 +10,7 @@ Reel Library is a personal, $0/month library for saving, finding, organizing and
 ## Commands (Node 20.18; do not upgrade wrangler/vitest without the owner's OK)
 - Install: `npm install`
 - Run locally: `cd apps/worker && npx wrangler dev` -> http://127.0.0.1:8787 (token in `apps/worker/.dev.vars`)
-- Test (all): `npm test`  (shared 64 + worker 25 today)
+- Test (all): `npm test`  (shared 64 + worker 30 today)
 - Types: `npm run typecheck -w @reel/worker && npm run typecheck -w @reel/shared`
 - Format: `npm run format` (write) / `npm run format:check` (must pass before commit)
 - Migrate: `cd apps/worker && npx wrangler d1 migrations apply reel-db --local`, then `--remote` after tests pass

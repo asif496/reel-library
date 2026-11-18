@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { purgeTrash, searchPlan, cleanTags } from "../src/library";
 import { FAIL_LIMIT } from "../src/auth";
+import { QUOTAS, periodKey, quotaStatus, resetsAt, spendQuota, type QuotaDef } from "../src/ai/quota";
 
 const TOKEN = env.OWNER_TOKEN;
 let ipSeq = 0;
@@ -383,5 +384,73 @@ describe("helpers", () => {
     expect(cleanTags(["#A", "a", "  b   c ", "", 5])).toEqual(["A", "b c"]);
     expect(cleanTags(Array.from({ length: 30 }, (_, i) => "t" + i))!.length).toBe(20);
     expect(cleanTags("x")).toBeNull();
+  });
+});
+
+describe("quota guard (T21)", () => {
+  // Test-only services, so the real counters are never touched.
+  const def = (provider: string, limit: number, tz = "UTC"): QuotaDef => ({
+    provider,
+    unit: "requests",
+    label: provider,
+    limit,
+    tz,
+  });
+  const at = (iso: string) => Date.parse(iso) / 1000;
+
+  it("US-9: ten calls at the same moment never push a counter past its limit", async () => {
+    const d = def("test_race", 3);
+    const now = at("2026-12-01T10:00:00Z");
+    const results = await Promise.all(Array.from({ length: 10 }, () => spendQuota(env.DB, d, 1, now)));
+    expect(results.filter((r) => r.ok).length).toBe(3);
+    const row = await env.DB.prepare("SELECT used, limit_value FROM quota_ledger WHERE provider = 'test_race'").first();
+    expect(row).toEqual({ used: 3, limit_value: 3 });
+  });
+
+  it("US-9: over the limit changes nothing and says when it resets", async () => {
+    const d = def("test_over", 2);
+    const now = at("2026-12-01T10:00:00Z");
+    expect((await spendQuota(env.DB, d, 2, now)).ok).toBe(true);
+    const r = await spendQuota(env.DB, d, 1, now);
+    expect(r).toEqual({ ok: false, resets_at: at("2026-12-02T00:00:00Z") });
+    const row = await env.DB.prepare("SELECT used FROM quota_ledger WHERE provider = 'test_over'").first();
+    expect(row).toEqual({ used: 2 });
+  });
+
+  it("US-9: spending more than what is left fails; exactly what is left passes", async () => {
+    const d = def("test_n", 10);
+    const now = at("2026-12-01T10:00:00Z");
+    expect(await spendQuota(env.DB, d, 6, now)).toEqual({ ok: true, used: 6, limit: 10 });
+    expect((await spendQuota(env.DB, d, 5, now)).ok).toBe(false);
+    expect(await spendQuota(env.DB, d, 4, now)).toEqual({ ok: true, used: 10, limit: 10 });
+    await expect(spendQuota(env.DB, d, 0, now)).rejects.toThrow();
+  });
+
+  it("US-9: a new day starts at 0; Gemini's day follows midnight Pacific time (incl. DST)", async () => {
+    const d = def("test_day", 1, "America/Los_Angeles");
+    expect(periodKey(d, at("2026-12-01T07:59:59Z"))).toBe("2026-11-30");
+    expect(periodKey(d, at("2026-12-01T08:00:00Z"))).toBe("2026-12-01");
+    expect(resetsAt(d, at("2026-12-01T07:00:00Z"))).toBe(at("2026-12-01T08:00:00Z"));
+    expect(resetsAt(d, at("2026-10-31T12:00:00Z"))).toBe(at("2026-11-01T07:00:00Z")); // PDT, DST ends that night
+    expect(resetsAt(d, at("2026-11-01T12:00:00Z"))).toBe(at("2026-11-02T08:00:00Z")); // PST
+    expect((await spendQuota(env.DB, d, 1, at("2026-12-01T07:00:00Z"))).ok).toBe(true);
+    expect((await spendQuota(env.DB, d, 1, at("2026-12-01T07:30:00Z"))).ok).toBe(false);
+    expect((await spendQuota(env.DB, d, 1, at("2026-12-01T08:00:00Z"))).ok).toBe(true);
+    expect(periodKey(def("u", 1), at("2026-12-01T23:59:59Z"))).toBe("2026-12-01");
+  });
+
+  it("US-9: GET /v1/quota needs the token and lists every service with used / limit / reset", async () => {
+    expect((await call("GET", "/v1/quota", undefined, { authorization: "" })).status).toBe(401);
+    const r = await call("GET", "/v1/quota");
+    expect(r.status).toBe(200);
+    expect(r.json.services.map((s: { key: string }) => s.key)).toEqual(QUOTAS.map((q) => `${q.provider}:${q.unit}`));
+    for (const s of r.json.services) {
+      expect(s.used).toBe(0);
+      expect(s.limit).toBeGreaterThan(0);
+      expect(s.resets_at).toBeGreaterThan(Date.now() / 1000);
+    }
+    expect(r.json.db_max_bytes).toBe(500 * 1024 * 1024);
+    const status = await quotaStatus(env.DB, at("2026-12-01T10:00:00Z"), [def("test_race", 3)]);
+    expect(status.services[0]).toMatchObject({ used: 3, limit: 3 });
   });
 });

@@ -1,7 +1,7 @@
 # Testing: Reel Library
 Status: approved | Last updated: 2026-11-18
 
-"Done" means the tests below pass, not "it should work". Today: `npm test` runs 89 tests (shared 64 + worker 25), all passing.
+"Done" means the tests below pass, not "it should work". Today: `npm test` runs 94 tests (shared 64 + worker 30), all passing.
 
 ## Layers
 | Layer | Tool | Covers | Command |
