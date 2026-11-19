@@ -3,6 +3,7 @@
 // Screens use hash routes: #/ library, #/trash, #/reel/<id> detail (static files need no server routing).
 
 import { errorText, explainSection, textBoxes } from "./explain.js";
+import { platformIcon } from "./icons.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -21,6 +22,7 @@ const PAGE_SIZE = 20;
 const PLATFORM_NAMES = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook" };
 const platformName = (p) => PLATFORM_NAMES[p] || "the website";
 let cursor = null;
+let platformFilter = ""; // set by the platform buttons (T54); "" = all platforms
 let keepMsg = false; // true = the next route change keeps the message line (e.g. "Moved to Trash")
 
 /** Disable a button and show a working label while `fn` runs. */
@@ -41,6 +43,7 @@ function usable(res) {
   if (res.status === 401) {
     $("login").hidden = false;
     $("app").hidden = true;
+    $("topActions").hidden = true;
     $("listView").hidden = true;
     $("detailView").hidden = true;
     $("quotaView").hidden = true;
@@ -53,6 +56,7 @@ function usable(res) {
   }
   $("login").hidden = true;
   $("app").hidden = false;
+  $("topActions").hidden = false;
   if (!res.ok && res.status !== 404) {
     say("Something went wrong. Try again in a moment.", "error");
     return false;
@@ -121,9 +125,14 @@ function badges(r) {
   return box;
 }
 
+/** Platform logo in a small white tile (T54); decorative, the platform name is in the meta line. */
+const logoTile = (r) => el("span", { className: "logo" }, platformIcon(r.platform));
+
 function row(r) {
   const a = el("a", { className: "reel", href: "#/reel/" + encodeURIComponent(r.id) });
-  a.append(titleEl(r), el("div", { className: "meta", textContent: metaText(r) }), badges(r), tagsEl(r.tags));
+  const meta = el("div", { className: "meta-line" }, el("span", { className: "meta", textContent: metaText(r) }));
+  meta.append(...badges(r).childNodes);
+  a.append(logoTile(r), el("div", { className: "reel-body" }, titleEl(r), meta, tagsEl(r.tags)));
   return el("li", {}, a);
 }
 
@@ -236,9 +245,14 @@ function trashRow(r) {
     el(
       "div",
       { className: "reel" },
-      titleEl(r),
-      el("div", { className: "meta", textContent: "Deleted forever in " + days + " days" }),
-      el("div", { className: "row" }, restore, forever),
+      logoTile(r),
+      el(
+        "div",
+        { className: "reel-body" },
+        titleEl(r),
+        el("div", { className: "meta", textContent: "Deleted forever in " + days + " days" }),
+        el("div", { className: "row" }, restore, forever),
+      ),
     ),
   );
   return li;
@@ -256,7 +270,7 @@ function emptyText(view, q, p) {
 
 async function loadList(view, append = false) {
   const q = $("q").value.trim(),
-    p = $("platform").value,
+    p = platformFilter,
     untitled = $("show").value === "untitled",
     minRating = Number($("minRating").value) || 0,
     review = $("review").value;
@@ -766,6 +780,8 @@ $("add").onsubmit = (e) => {
       $("title").value = "";
       addBoxes.node.replaceWith((addBoxes = textBoxes(el)).node);
       $("addBoxes").hidden = true;
+      $("add").classList.remove("open");
+      $("addToggle").setAttribute("aria-expanded", "false");
       if (fields) return summariseNew(j.id, "summary", fields, savedText);
       if (j.platform === "youtube") return summariseNew(j.id, "youtube", null, savedText);
       if (location.hash === "#/" || location.hash === "") loadList("library");
@@ -789,7 +805,22 @@ $("find").onsubmit = (e) => {
   say("");
   loadList("library");
 };
-$("platform").onchange = () => loadList("library");
+// Platform buttons (T54): one is pressed at a time; the logos come from icons.js.
+const chips = [...document.querySelectorAll(".chips [data-platform]")];
+for (const b of chips) {
+  if (b.dataset.platform) b.append(platformIcon(b.dataset.platform));
+  b.onclick = () => {
+    platformFilter = b.dataset.platform;
+    chips.forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    loadList("library");
+  };
+}
+// Phone only (CSS shows the + button under 640 px): open and close the "save a reel" box.
+$("addToggle").onclick = () => {
+  const open = $("add").classList.toggle("open");
+  $("addToggle").setAttribute("aria-expanded", String(open));
+  if (open) $("url").focus();
+};
 $("show").onchange = () => loadList("library");
 $("minRating").onchange = () => loadList("library");
 $("review").onchange = () => loadList("library");

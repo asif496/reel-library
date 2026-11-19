@@ -18,12 +18,21 @@ Rule: components never hard-code a colour (not even `#fff`); they use a token. T
 | `--surface` | #ffffff | #1e1e1e | rows, cards, inputs |
 | `--line` | #dddddd | #333333 | borders, dividers |
 | `--text` | #1a1a1a | #eeeeee | main text |
-| `--text-muted` | #666666 | #9a9a9a | dates, platform, demo titles, help text |
+| `--text-muted` | #666666 | #a3a3a3 | dates, platform, demo titles, help text |
 | `--accent` | #c2410c | #fb923c | primary buttons, links, focus ring, selected tab, stars |
 | `--on-accent` | #ffffff | #141414 | text on an accent background |
 | `--success` | #1f7a4d | #5fd39a | "Saved", "verified" status |
 | `--danger` | #b3261e | #ff8a80 | Delete, errors, quota used up |
 | `--warn-bg` | #fff4e5 | #3a2a14 | low-confidence transcript banner, quota near limit |
+| `--glass` | white 70% | #262626 55% | frosted panels: save box, search, list card, platform buttons (T54) |
+| `--glass-strong` | white 82% | #262626 78% | phone bottom tab bar, pressed logo button |
+| `--glass-line` | black 6% | white 9% | glass panel border |
+| `--hairline` | black 7% | white 8% | line between rows inside the list card |
+| `--shadow-soft` | 0 8px 30px black 6% | 0 8px 30px black 35% | glass panels only |
+| `--serif` | Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif | same | H1 only (phone's own fonts, no download) |
+
+Exceptions to "no hard-coded colour" (T54): platform logos keep their own brand colours (`icons.js`), and the logo tile behind them is always white so the logos read in dark mode too.
+Glass (owner request 20 Nov 2026): the page background stays plain `--bg` (the owner turned down a coloured glow); glass panels use `backdrop-filter: blur(20px)` with a solid `--surface` fallback.
 
 Contrast checked: `--accent` on white 5.2:1, `--on-accent` on dark accent 8.1:1, `--text-muted` on `--bg` above 4.5:1 in both modes.
 
@@ -32,7 +41,7 @@ Font stack: `system-ui, "Noto Sans Bengali", "Nirmala UI", sans-serif` (no web-f
 
 | Style | Size / line height | Weight |
 |---|---|---|
-| H1 (screen title) | 24 / 32 px | 600 |
+| H1 (screen title, `--serif`) | 40 / 48 px | 400 |
 | H2 (section) | 18 / 26 px | 600 |
 | H3 (part of a section, e.g. Summary, Transcript) | 15 / 24 px | 600 |
 | Body | 15 / 24 px | 400 |
@@ -40,8 +49,8 @@ Font stack: `system-ui, "Noto Sans Bengali", "Nirmala UI", sans-serif` (no web-f
 
 ## Spacing, radius, shadow
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48 px. Nothing else.
-- Radius: inputs and buttons 6 px; rows/cards 8 px; tag pills 999 px.
-- Shadow: none. Surfaces are separated by a 1 px `--line` border.
+- Radius: inputs and buttons 6 px; rows/cards 8 px; tag pills, platform buttons and tabs 999 px; glass panels 14-22 px; logo tile 12 px.
+- Shadow: only `--shadow-soft` on glass panels and the orange + button. Other surfaces are separated by a 1 px `--line` border.
 
 ## Components
 All interactive elements: min height 44 px, visible focus ring `2px solid var(--accent)` with 2 px offset, `disabled` = 50% opacity + no pointer.
@@ -50,13 +59,15 @@ All interactive elements: min height 44 px, visible focus ring `2px solid var(--
 |---|---|---|
 | Button | `primary` (accent bg, `--on-accent` text), `plain` (transparent, accent text, line border), `danger` (transparent, danger text). One size. Label is a verb. | hover: bg 8% darker / tinted; loading: label becomes "Saving…" and button disabled; disabled |
 | Input / textarea / select | Label above (Small, `--text-muted`), field, then help or error text below (Small). Error text in `--danger` and field border `--danger`. | default, focus, error, disabled |
-| Reel row (list) | One line title (2 lines max, ellipsis), below it Small meta: platform · author · date saved · stars · status; tags as pills. Whole row taps to detail. No embed. | default, hover/pressed (`--surface` tinted), selected (bulk, later) |
+| Reel row (list) | Platform logo in a white 40 px tile on the left; title (500, 2 lines max, ellipsis); below it one Small line: platform · author · date saved, stars, status (text only); tags as pills. Rows sit in one glass list card, split by `--hairline`. Whole row taps to detail. No embed. | default, hover/pressed (accent tint), selected (bulk, later) |
+| Platform buttons (T54) | "All" (text) + 4 logo-only round buttons (`aria-label` = platform name, `aria-pressed`), one pressed at a time; replace the Platform select. Then a "Filters" button (`<details>`) that opens Show / Rating / Status in a glass panel. | pressed: All = `--text` fill; logo = ring in `--text` |
+| Add button (phone) | Round 48 px `--accent` "+" next to the H1, under 640 px only; opens/closes the save box (`aria-expanded`); turns into × when open. | open, closed |
 | Demo title | Shown when a reel has no title: `--text-muted`, italic, plus a small "auto" pill, e.g. *Instagram reel · saved 12 Mar 2025* | — |
 | Reel detail | Embed (max width 340 px, height 600 px), then title, tags, stars, status, notes, collections, Explain section | loading (grey box where embed goes), error ("Could not load the player. Open on <platform>" link) |
 | Tag pill | Small, `--line` border, `--text-muted` text | removable (× button) in edit mode |
 | Star rating | 5 star buttons in `--accent`; 0 = none | focus per star; keyboard left/right |
 | Status badge | to review (muted), reviewed (accent), verified (success) | — |
-| Tabs | Library / Trash / Collections / Quota; selected = accent bg | — |
+| Tabs | Library / Collections / Trash / Quota in a glass pill at the top right; selected = `--text` fill. Under 640 px: a floating glass bar at the bottom with an icon above each label; selected = accent text on an accent tint | — |
 | Message line | One line under the header for results ("Saved.", "Already in the library.") | success, error, neutral |
 | Low-confidence banner | `--warn-bg` box above a transcript: "Backup engine used. This transcript may have mistakes." | — |
 | Explain section (T33, `explain.js`; parts and boxes T51) | Under the reel details, top border. Order: Summary, Explanation (H3 + paragraph) and Key points (H3 + bulleted list, `.points`) in English; "Show in Bangla" / "Hide Bangla" button, then the same three parts in Bangla (`lang="bn"`, headings সারাংশ / ব্যাখ্যা / মূল তথ্য); suggested title card (`--surface`, "Use this title" / "Edit title"), Transcript (H3, banner if low confidence, one card per line: `[mm:ss]`, text, "edited", Edit button; edit = textarea + "Save line" / "Cancel"), "Summarise again", then "Explain from YouTube" (YouTube reels only; primary when there is nothing yet), "Upload audio", "Change the reel's text" (opens the 3 boxes when text exists; shown open when there is none): Caption, What they say, Text on screen (label above, help below each) + "Summarise". The Add form shows the same 3 boxes below the link only for Facebook/Instagram/TikTok links (`.add-boxes`, full width). | progress in a muted live line: "Uploading… 45%", "Transcribing…", "Writing summary…"; errors in the message line (quota with reset time, too big, not audio, no speech, AI did not answer) |
@@ -70,9 +81,10 @@ Empty states (each one sentence + one action):
 - Collection empty: "No reels here yet. Open a reel and add it to this collection."
 
 ## Layout
-- Mobile first. One column, max content width 720 px, side padding 16 px.
+- Mobile first. One column, max content width 880 px, side padding 16 px.
 - Breakpoint 600 px: below it, form fields stack full width; above it, add-link field and button share one row.
-- Header: H1 "Reel Library", then tabs, then search + filters, then the list.
+- Breakpoint 640 px (T54): below it, the save box hides behind the + button and the tabs move to the bottom bar (page gets 112 px bottom padding).
+- Header: H1 "Reel Library" with tabs (and the + button on a phone), then the save box, then search, platform buttons + Filters, then the list.
 
 ## Accessibility
 - Text contrast at least 4.5:1 (checked for every token pair above).

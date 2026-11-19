@@ -13,6 +13,16 @@
     <script type="module" src="styleguide.js"></script>
   </head>
   <body>
+    <svg class="defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#FEDA75" />
+          <stop offset="0.35" stop-color="#FA7E1E" />
+          <stop offset="0.65" stop-color="#D62976" />
+          <stop offset="1" stop-color="#962FBF" />
+        </linearGradient>
+      </defs>
+    </svg>
     <main>
       <h1>Styleguide</h1>
       <p class="meta">
@@ -35,7 +45,7 @@
       </ul>
 
       <h2>Typography</h2>
-      <p class="sg-h1">H1 screen title 24/32 600 · রিল লাইব্রেরি</p>
+      <p class="sg-h1">H1 screen title serif 40/48 400 · রিল লাইব্রেরি</p>
       <p class="sg-h2">H2 section 18/26 600 · সংক্ষিপ্ত বিবরণ</p>
       <p>Body 15/24 400 · The quick brown fox. বাংলা লেখা সহজে পড়া যায়।</p>
       <p class="meta">Small 13/20 400 · meta, tags, help · ছোট লেখা</p>
@@ -87,33 +97,89 @@
       <p class="msg" data-kind="error">Could not save. This reel may have been deleted.</p>
       <p class="msg">Already in the library.</p>
 
+      <h2>Platform logos and buttons (T54)</h2>
+      <div class="chips" role="group" aria-label="Example platform buttons">
+        <button type="button" class="chip-btn" aria-pressed="true">All</button>
+        <button
+          type="button"
+          class="chip-btn icon-only"
+          data-logo="facebook"
+          aria-pressed="false"
+          aria-label="Facebook"
+        ></button>
+        <button
+          type="button"
+          class="chip-btn icon-only"
+          data-logo="instagram"
+          aria-pressed="true"
+          aria-label="Instagram"
+        ></button>
+        <button
+          type="button"
+          class="chip-btn icon-only"
+          data-logo="youtube"
+          aria-pressed="false"
+          aria-label="YouTube"
+        ></button>
+        <button
+          type="button"
+          class="chip-btn icon-only"
+          data-logo="tiktok"
+          aria-pressed="false"
+          aria-label="TikTok"
+        ></button>
+      </div>
+
+      <h2>Glass panel (T54)</h2>
+      <div class="glass add"><span class="meta">Frosted white panel: --glass, --glass-line, --shadow-soft</span></div>
+
       <h2>Reel rows</h2>
-      <ul class="list">
+      <ul class="list glass">
         <li>
           <a class="reel" href="#"
-            ><span class="reel-title"
-              >A reel with a long title that wraps to a second line and then stops with an ellipsis so rows stay compact
-              on a phone screen</span
-            >
-            <div class="meta">Facebook · saved 11/11/2026</div>
-            <div class="badges"><span class="stars-text">★★★★☆</span><span class="status reviewed">Reviewed</span></div>
-            <div class="tags"><span class="tag">cooking</span><span class="tag">রান্না</span></div></a
+            ><span class="logo" data-logo="facebook"></span
+            ><span class="reel-body"
+              ><span class="reel-title"
+                >A reel with a long title that wraps to a second line and then stops with an ellipsis so rows stay
+                compact on a phone screen</span
+              ><span class="meta-line"
+                ><span class="meta">Facebook · saved 11/11/2026</span><span class="stars-text">★★★★☆</span
+                ><span class="status reviewed">Reviewed</span></span
+              ><span class="tags"><span class="tag">cooking</span><span class="tag">রান্না</span></span></span
+            ></a
           >
         </li>
         <li>
           <a class="reel" href="#"
-            ><span class="reel-title untitled"><span class="auto">auto</span> Instagram reel · saved 12 Mar 2025</span>
-            <div class="meta">Instagram · saved 3/12/2025</div>
-            <div class="badges"><span class="status to_review">To review</span></div></a
+            ><span class="logo" data-logo="instagram"></span
+            ><span class="reel-body"
+              ><span class="reel-title untitled"><span class="auto">auto</span> Instagram reel · saved 12 Mar 2025</span
+              ><span class="meta-line"
+                ><span class="meta">Instagram · saved 3/12/2025</span
+                ><span class="status to_review">To review</span></span
+              ></span
+            ></a
           >
         </li>
         <li>
           <a class="reel" href="#"
-            ><span class="reel-title">Verified reel</span>
-            <div class="meta">YouTube · Author · saved 1/2/2026</div>
-            <div class="badges">
-              <span class="stars-text">★★★★★</span><span class="status verified">Verified</span>
-            </div></a
+            ><span class="logo" data-logo="youtube"></span
+            ><span class="reel-body"
+              ><span class="reel-title">Verified reel</span
+              ><span class="meta-line"
+                ><span class="meta">YouTube · Author · saved 1/2/2026</span><span class="stars-text">★★★★★</span
+                ><span class="status verified">Verified</span></span
+              ></span
+            ></a
+          >
+        </li>
+        <li>
+          <a class="reel" href="#"
+            ><span class="logo" data-logo="tiktok"></span
+            ><span class="reel-body"
+              ><span class="reel-title">TikTok reel</span
+              ><span class="meta-line"><span class="meta">TikTok · saved 1/2/2026</span></span></span
+            ></a
           >
         </li>
         <li class="empty">No reels yet. Paste a link above to save your first one.</li>

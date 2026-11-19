@@ -1,5 +1,5 @@
 # Plan: Reel Library
-Status: approved | Last updated: 2026-11-19 (T51)
+Status: approved | Last updated: 2026-11-20 (T54)
 
 Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`, history only). Rules: keep IDs forever; status is `todo`, `doing`, `done` or `cut`; a task is done only when docs/TESTING.md "Definition of done" is met. Run with `/softwaredevelopment build next` (first `todo` whose dependencies are `done`).
 
@@ -67,6 +67,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T51 | Summary in 3 parts (summary, explanation, key points), Bangla on request; 3 typed boxes for Facebook/Instagram/TikTok (Add form + reel page); YouTube automatic from the link (Gemini reads it, first 5 min), migration 0006 (owner request 19 Nov 2026, US-8b) | F4 | T33 | done (live `482e5c50`; phone check passed 19 Nov 2026) |
 | T52 | Gemini "busy" (503) retry: wait 2 s, try once more, only if the extra request passes the quota guard (counted in `quota_ledger` and `analysis_runs.units_used`); owner request 19 Nov 2026 after 3 busy answers on 18 Nov | F4 | T51 | done (live `32507c34`) |
 | T53 | Trash: "Delete forever" per reel and "Empty Trash" (two taps, tombstone kept, same cascade as the 30-day purge); `DELETE /v1/reels/:id/forever`, `POST /v1/trash/empty` (up to 200 per call) (owner request 19 Nov 2026) | F3 | T19 | done (live `b8abf25d`) |
+| T54 | New Library look: serif title, glass panels on white, platform logos on rows and filter buttons (`icons.js`), Filters panel, phone + button and bottom tab bar; styleguide updated (owner request 20 Nov 2026, design https://claude.ai/artifact/DUksBHj89PahoB485j1Axk) | F2 | T19, T26 | doing (built, local check passed; not deployed) |
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next

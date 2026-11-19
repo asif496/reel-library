@@ -13,8 +13,111 @@
     <script type="module" src="app.js"></script>
   </head>
   <body>
+    <!-- Instagram logo gradient, shared by every Instagram icon (icons.js). -->
+    <svg class="defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#FEDA75" />
+          <stop offset="0.35" stop-color="#FA7E1E" />
+          <stop offset="0.65" stop-color="#D62976" />
+          <stop offset="1" stop-color="#962FBF" />
+        </linearGradient>
+      </defs>
+    </svg>
     <main>
-      <h1>Reel Library</h1>
+      <header class="top">
+        <h1>Reel Library</h1>
+        <div id="topActions" class="top-actions" hidden>
+          <nav class="tabs glass" aria-label="Sections">
+            <a id="tabLib" href="#/">
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 5h16M4 12h16M4 19h10" />
+              </svg>
+              Library
+            </a>
+            <a id="tabCols" href="#/collections">
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              </svg>
+              Collections
+            </a>
+            <a id="tabTrash" href="#/trash">
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+              </svg>
+              Trash
+            </a>
+            <a id="tabQuota" href="#/quota">
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 18a8 8 0 1 1 16 0" />
+                <path d="m12 18 4-5" />
+              </svg>
+              Quota
+            </a>
+          </nav>
+          <button
+            id="addToggle"
+            class="fab"
+            type="button"
+            aria-label="Add a reel"
+            aria-expanded="false"
+            aria-controls="add"
+          >
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+      </header>
 
       <form id="login" class="stack" hidden>
         <label class="field">
@@ -25,7 +128,7 @@
       </form>
 
       <div id="app" hidden>
-        <form id="add" class="add">
+        <form id="add" class="add glass">
           <label class="field grow">
             <span class="label">Reel link</span>
             <input id="url" type="url" inputmode="url" placeholder="Paste a reel link" required />
@@ -39,67 +142,119 @@
             <p class="help">Optional: fill these and the summary is made when you save.</p>
           </div>
         </form>
-
-        <nav class="tabs" aria-label="Sections">
-          <a id="tabLib" href="#/">Library</a>
-          <a id="tabTrash" href="#/trash">Trash</a>
-          <a id="tabCols" href="#/collections">Collections</a>
-          <a id="tabQuota" href="#/quota">Quota</a>
-        </nav>
       </div>
 
       <p id="msg" class="msg" aria-live="polite"></p>
 
       <section id="listView" hidden>
         <form id="find" class="find" role="search">
-          <label class="field grow">
-            <span class="label">Search</span>
-            <input id="q" type="search" placeholder="Title, notes, tags (Bangla or English)" />
-          </label>
-          <label class="field">
-            <span class="label">Platform</span>
-            <select id="platform">
-              <option value="">All platforms</option>
-              <option value="facebook">Facebook</option>
-              <option value="instagram">Instagram</option>
-              <option value="youtube">YouTube</option>
-              <option value="tiktok">TikTok</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="label">Show</span>
-            <select id="show">
-              <option value="">All reels</option>
-              <option value="untitled">Untitled only</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="label">Rating</span>
-            <select id="minRating">
-              <option value="">Any rating</option>
-              <option value="5">★★★★★</option>
-              <option value="4">★★★★ and up</option>
-              <option value="3">★★★ and up</option>
-              <option value="2">★★ and up</option>
-              <option value="1">★ and up</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="label">Status</span>
-            <select id="review">
-              <option value="">Any status</option>
-              <option value="to_review">To review</option>
-              <option value="reviewed">Reviewed</option>
-              <option value="verified">Verified</option>
-              <option value="none">No status</option>
-            </select>
-          </label>
-          <button class="plain">Search</button>
+          <div class="search-row">
+            <label class="search glass">
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="sr-only">Search</span>
+              <input id="q" type="search" placeholder="Search titles, notes, tags (Bangla or English)" />
+            </label>
+            <button class="plain">Search</button>
+          </div>
+          <div class="chips-row">
+            <div class="chips" role="group" aria-label="Platform">
+              <button type="button" class="chip-btn" data-platform="" aria-pressed="true">All</button>
+              <button
+                type="button"
+                class="chip-btn icon-only"
+                data-platform="facebook"
+                aria-pressed="false"
+                aria-label="Facebook"
+              ></button>
+              <button
+                type="button"
+                class="chip-btn icon-only"
+                data-platform="instagram"
+                aria-pressed="false"
+                aria-label="Instagram"
+              ></button>
+              <button
+                type="button"
+                class="chip-btn icon-only"
+                data-platform="youtube"
+                aria-pressed="false"
+                aria-label="YouTube"
+              ></button>
+              <button
+                type="button"
+                class="chip-btn icon-only"
+                data-platform="tiktok"
+                aria-pressed="false"
+                aria-label="TikTok"
+              ></button>
+            </div>
+            <details class="filters" id="filters">
+              <summary class="chip-btn glass">
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                >
+                  <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                  <circle cx="16" cy="7" r="2" />
+                  <circle cx="10" cy="17" r="2" />
+                </svg>
+                Filters
+              </summary>
+              <div class="filters-panel glass">
+                <label class="field">
+                  <span class="label">Show</span>
+                  <select id="show">
+                    <option value="">All reels</option>
+                    <option value="untitled">Untitled only</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="label">Rating</span>
+                  <select id="minRating">
+                    <option value="">Any rating</option>
+                    <option value="5">★★★★★</option>
+                    <option value="4">★★★★ and up</option>
+                    <option value="3">★★★ and up</option>
+                    <option value="2">★★ and up</option>
+                    <option value="1">★ and up</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="label">Status</span>
+                  <select id="review">
+                    <option value="">Any status</option>
+                    <option value="to_review">To review</option>
+                    <option value="reviewed">Reviewed</option>
+                    <option value="verified">Verified</option>
+                    <option value="none">No status</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </div>
         </form>
         <div id="trashBar" class="row" hidden>
           <button class="danger" id="emptyTrash" type="button">Empty Trash</button>
         </div>
-        <ul id="list" class="list"></ul>
+        <ul id="list" class="list glass"></ul>
         <button class="plain" id="more" type="button" hidden>Load more</button>
       </section>
 

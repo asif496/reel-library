@@ -184,7 +184,17 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 ### Findings
 - Gemini can answer 503 when busy (3 times on 18 Nov; fixed by T52, live).
 
-## Start here next session (Day 7)
+## Day 7: 20 Nov 2026 (T54 new Library look)
+
+### Done
+- Gate 2 question asked; the owner asked for a minimalist, elegant Library screen instead. Design made on a canvas (https://claude.ai/artifact/DUksBHj89PahoB485j1Axk, phone + computer frames), then platform logos and glass added at the owner's request; the owner then asked to keep the plain white background (no coloured glow).
+- **T54 built** (not deployed): `icons.js` (4 platform logos, inline SVG via `createElementNS`), `index.html` (serif H1, tabs + phone "+" in the header, search with icon, logo platform buttons replacing the Platform select, Rating/Status/Show inside a "Filters" `<details>`), `styles.css` (glass tokens, list card with hairlines, logo tile, bottom glass tab bar under 640 px), `app.js` (`platformFilter`, logo tile on library/collection/trash rows, + toggle closes after save), `sw.js` cache `reel-shell-v5` + `/icons.js`, styleguide (logos, platform buttons, glass panel, new rows). DESIGN_SYSTEM, ARCHITECTURE decision log, PLAN (T54) updated.
+- Checks: `npm test` **146 pass (64 + 82)**, both type checks clean, Prettier clean on all changed files (`format:check` still flags two untracked files not in this change: `.vscode/settings.json`, `spikes/ig-oembed.mjs`). Local Chrome check (dark mode, plus phone rules and light mode switched on in the page): platform buttons filter correctly, Filters panel, untitled filter 13/13, 2-letter Bangla search, Load more, + opens/closes the save box, Trash rows with logos, reel page with player; no control under 44 px, no horizontal scroll, no console or CSP errors. Not checked: a real phone (window resize did not apply; needs deploy).
+
+## Start here next session (Day 8)
+0. **T54**: ask the owner before deploying (`npx wrangler deploy`, no migration), wait for 10/10 requests on the new code, run the smoke checklist, then the owner checks it on the phone (logos, glass, bottom tabs, + button, light and dark).
+
+## Earlier "start here" (Day 7)
 0. T51 and T53 confirmed on the phone by the owner (19 Nov 2026: "all good on the phone, summaries work"; US-8b ticked). Gate 3 scoring is paused; restart it only when the owner is ready.
 1. **T35 Gate 3 in progress** (started 18 Nov 2026): the owner runs Explain on 10 real reels and scores each (transcript, summary, Bangla, title: good / small mistakes / wrong). When done, list the reels summarised since 18 Nov with a read-only D1 query (`summaries` joined to `analysis_runs` for engine, retries and low confidence), add the owner's scores, and record both in `docs/limits.md`. Pass bar (owner agreed 18 Nov 2026): at least 9 of 10 reels with no "wrong" transcript or summary = v1 done.
 2. **T28 Gate 2**: one week of daily use; fix what hurts.

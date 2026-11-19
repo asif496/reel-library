@@ -54,9 +54,10 @@
   color: var(--text-muted);
 }
 .sg-h1 {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
+  font-family: var(--serif);
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 400;
   margin: 0 0 8px;
 }
 .sg-h2 {
