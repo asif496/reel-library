@@ -208,8 +208,11 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - Owner saw the glass frames on the canvas (new row "Glassmorphism · Warm stone": Glass, GlassDark, GlassPhone, GlassPhoneDark; earlier frames kept), liked them, asked for "more glassy" with a CSS recipe (16% fill, blur 9px, 30% edge, inset glow, top/left light lines). Applied to the canvas frames and the app (`--glass*` tokens, `::before`/`::after` edge lines on `.glass`, `.reel-card`, `.chip-btn`; slide-in card uses `--glass-strong`; dark mode uses a faint inner glow); `sw.js` v9. Tests 146 pass; local Chrome light + dark: glow and edges visible, no errors.
 
+- **T57 live** (owner OK, "deploy and save everything"): commit `5691c4f`, deployed `97489989` (no migration); new code on 10/10 at once (`sw.js` v9, page with `.orbs`, `blur(9px)` in CSS). Live smoke passed: all page files 200; CSP on `/`; health OK; no token 401; login without `X-Reel` 403; reel detail 200; search English + 2-letter Bangla 200; re-add 409; untitled 82. No live data changed.
+
 ## Start here next session (Day 8)
 0. **T57**: owner checks phone + PC (light and dark). Then mark T57 done.
+1. Then back to Gate 2 (anything slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
 1. Then back to Gate 2 (ask what felt slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
 
 ## Earlier "start here" (Day 7)

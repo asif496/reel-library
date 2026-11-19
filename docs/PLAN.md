@@ -70,7 +70,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T54 | New Library look: serif title, glass panels on white, platform logos on rows and filter buttons (`icons.js`), Filters panel, phone + button and bottom tab bar; styleguide updated (owner request 20 Nov 2026, design https://claude.ai/artifact/DUksBHj89PahoB485j1Axk) | F2 | T19, T26 | done (live `10175ac0`; phone + PC check passed 20 Nov 2026) |
 | T55 | Light/dark button (light by default, choice kept per device, `theme.js`); save bar with Title shown after a link is typed; search without a visible button; Filters on the platform row (icon-only on a phone); short dates (owner request 20 Nov 2026) | F2 | T54 | done (live `c1888aab`; phone + PC check passed 20 Nov 2026) |
 | T56 | Reel opens on the right (wide) / slides in (phone); tabs Reel · Summary · Transcript · বাংলা, notes/collections/delete behind Edit; deeper look with a Look menu (light/dark + 3 light backgrounds to try) (owner request 20 Nov 2026) | F2, F4 | T55 | done (live `d7f964b8`; owner: "all good", Warm stone chosen 20 Nov 2026) |
-| T57 | Glassmorphism: blurred colour shapes behind see-through glass cards (light + dark), Warm stone only, one-tap light/dark button (owner request 20 Nov 2026) | F2 | T56 | doing (built, local check passed; not deployed) |
+| T57 | Glassmorphism: blurred colour shapes behind see-through glass cards (light + dark), Warm stone only, one-tap light/dark button (owner request 20 Nov 2026) | F2 | T56 | doing (live `97489989`; owner phone + PC check pending) |
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
 
 ## Next
