@@ -1,54 +1,45 @@
-// Look (T55, T56): light by default on every device, dark on request, and in light mode one of three page
-// backgrounds (cool grey, warm stone, misty blue) for the owner to try. Choices are kept per device in
-// localStorage. Classic script loaded in <head>, so the look is set before the page paints (no flash).
+// Light/dark (T55, T57): light by default on every device; the round header button switches light/dark in
+// one tap and the choice is kept per device in localStorage. The page background is always Warm stone
+// (owner's choice, 20 Nov 2026). Classic script loaded in <head>, so the theme is set before the page paints.
 (function () {
-  var THEME_KEY = "reel-theme";
-  var BG_KEY = "reel-bg";
-  var BGS = ["grey", "stone", "mist"];
+  var KEY = "reel-theme";
   var root = document.documentElement;
 
-  function get(key) {
+  function saved() {
     try {
-      return localStorage.getItem(key);
+      return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
     } catch (e) {
-      return null; // storage blocked: defaults
-    }
-  }
-  function put(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch (e) {
-      // not saved; it still applies for this visit
+      return "light"; // storage blocked: stay light
     }
   }
 
-  function apply(theme, bg) {
-    root.dataset.theme = theme === "dark" ? "dark" : "light";
-    root.dataset.bg = BGS.indexOf(bg) >= 0 ? bg : "grey";
-    var b = document.querySelectorAll("[data-theme-set]");
-    for (var i = 0; i < b.length; i++)
-      b[i].setAttribute("aria-pressed", String(b[i].getAttribute("data-theme-set") === root.dataset.theme));
-    var s = document.querySelectorAll("[data-bg-set]");
-    for (var j = 0; j < s.length; j++)
-      s[j].setAttribute("aria-pressed", String(s[j].getAttribute("data-bg-set") === root.dataset.bg));
+  function apply(theme) {
+    root.dataset.theme = theme;
+    var buttons = document.querySelectorAll(".theme-btn");
+    for (var i = 0; i < buttons.length; i++)
+      buttons[i].setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    var set = document.querySelectorAll("[data-theme-set]");
+    for (var j = 0; j < set.length; j++)
+      set[j].setAttribute("aria-pressed", String(set[j].getAttribute("data-theme-set") === theme));
   }
 
-  apply(get(THEME_KEY), get(BG_KEY));
+  function choose(theme) {
+    try {
+      localStorage.setItem(KEY, theme);
+    } catch (e) {
+      // not saved; it still switches for this visit
+    }
+    apply(theme);
+  }
+
+  apply(saved());
   document.addEventListener("DOMContentLoaded", function () {
-    apply(root.dataset.theme, root.dataset.bg);
+    apply(root.dataset.theme);
     document.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("[data-theme-set], [data-bg-set]");
-      if (t && t.hasAttribute("data-theme-set")) {
-        put(THEME_KEY, t.getAttribute("data-theme-set"));
-        apply(t.getAttribute("data-theme-set"), root.dataset.bg);
-      } else if (t) {
-        put(BG_KEY, t.getAttribute("data-bg-set"));
-        if (root.dataset.theme === "dark") put(THEME_KEY, "light"); // a background is a light-mode choice
-        apply(root.dataset.theme === "dark" ? "light" : root.dataset.theme, t.getAttribute("data-bg-set"));
-      }
-      // Close the Look menu when tapping outside it.
-      var look = document.querySelectorAll("details.look[open]");
-      for (var k = 0; k < look.length; k++) if (!look[k].contains(e.target)) look[k].open = false;
+      var t = e.target.closest && e.target.closest(".theme-btn, [data-theme-set]");
+      if (!t) return;
+      if (t.hasAttribute("data-theme-set")) choose(t.getAttribute("data-theme-set"));
+      else choose(root.dataset.theme === "dark" ? "light" : "dark");
     });
   });
 })();

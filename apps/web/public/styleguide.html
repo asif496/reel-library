@@ -14,6 +14,9 @@
     <script type="module" src="styleguide.js"></script>
   </head>
   <body>
+    <div class="orbs" aria-hidden="true">
+      <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+    </div>
     <svg class="defs" width="0" height="0" aria-hidden="true">
       <defs>
         <linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0">
@@ -27,21 +30,12 @@
     <main>
       <h1>Styleguide</h1>
       <p class="meta">
-        Every token and component in docs/DESIGN_SYSTEM.md. Values below are the ones in use now; use the Look buttons
-        to see the dark set and the three light backgrounds. <a href="/">Back to the library</a>
+        Every token and component in docs/DESIGN_SYSTEM.md. Values below are the ones in use now; use the Light / Dark
+        buttons to see both sets. <a href="/">Back to the library</a>
       </p>
       <div class="look-row" role="group" aria-label="Look">
         <button type="button" class="chip-btn" data-theme-set="light" aria-pressed="true">Light</button>
         <button type="button" class="chip-btn" data-theme-set="dark" aria-pressed="false">Dark</button>
-        <button type="button" class="chip-btn" data-bg-set="grey" aria-pressed="true">
-          <span class="dot dot-grey"></span>Cool grey
-        </button>
-        <button type="button" class="chip-btn" data-bg-set="stone" aria-pressed="false">
-          <span class="dot dot-stone"></span>Warm stone
-        </button>
-        <button type="button" class="chip-btn" data-bg-set="mist" aria-pressed="false">
-          <span class="dot dot-mist"></span>Misty blue
-        </button>
       </div>
 
       <h2>Open-reel tabs (T56)</h2>

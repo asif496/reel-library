@@ -16,7 +16,7 @@ Theme (T55, owner request 20 Nov 2026): the app opens in **light** on every devi
 
 | Token | Light | Dark | Use for |
 |---|---|---|---|
-| `--bg` | #eceef2 (cool grey; Look menu: #f1efea warm stone, #e8edf4 misty blue) | #0c0d10 | page background (tinted so white cards show depth, T56) |
+| `--bg` | #f1efea (Warm stone, owner choice 20 Nov 2026) | #0c0d10 | page background behind the colour shapes |
 | `--surface` | #ffffff | #1d1e23 | inputs, plain surfaces |
 | `--line` | #dddddd | #333333 | borders, dividers |
 | `--text` | #1a1a1a | #eeeeee | main text |
@@ -26,9 +26,13 @@ Theme (T55, owner request 20 Nov 2026): the app opens in **light** on every devi
 | `--success` | #1f7a4d | #5fd39a | "Saved", "verified" status |
 | `--danger` | #b3261e | #ff8a80 | Delete, errors, quota used up |
 | `--warn-bg` | #fff4e5 | #3a2a14 | low-confidence transcript banner, quota near limit |
-| `--glass` | #ffffff | #17181c | cards: save bar, search, list card, open reel, platform buttons (solid since T56) |
-| `--glass-strong` | white 82% | #262626 78% | phone bottom tab bar, pressed logo button |
-| `--glass-line` | black 6% | white 9% | glass panel border |
+| `--glass` | white 16% | white 8% | see-through cards (T57): save bar, search, platform buttons, list card, open reel, tabs, bottom bar |
+| `--glass-strong` | white 75% | #1c1d22 72% | sticky card head, selected tab, phone bottom bar |
+| `--glass-line` | white 30% | white 16% | bright 1 px glass edge |
+| `--glass-highlight` | inset top white 50%, bottom 10%, inner glow 10px 5px white 50% | top 25%, bottom 6%, inner glow white 5% | the glass edge and inner glow (owner's recipe) |
+| `--glass-shine` / `--glass-shine-low` | white 80% / 30% | white 45% / 15% | light lines on the top and left edges (`::before` / `::after`) |
+| `--glass-blur` | blur(9px) saturate(160%) | same | backdrop filter on every glass surface |
+| `--orb-1/2/3` | #fdba74 / #c4b5fd / #93c5fd at 75% | #f97316 / #7c3aed / #2563eb at 45% | the three blurred colour shapes behind the page |
 | `--hairline` | black 7% | white 8% | line between rows inside the list card |
 | `--shadow-soft` | 0 1px 2px + 0 12px 32px, ink 4-8% | top highlight + 0 12px 32px black 45% | cards |
 | `--shadow-lg` | 0 24px 60px ink 12% | top highlight + 0 24px 60px black 55% | the open-reel card, Look panel |
@@ -37,7 +41,7 @@ Theme (T55, owner request 20 Nov 2026): the app opens in **light** on every devi
 | `--serif` | Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif | same | H1 only (phone's own fonts, no download) |
 
 Exceptions to "no hard-coded colour" (T54): platform logos keep their own brand colours (`icons.js`), and the logo tile behind them is always white so the logos read in dark mode too.
-Depth (T56, owner request 20 Nov 2026): no coloured glow (owner turned it down); instead a tinted page with solid cards and layered shadows. Look menu (header): Light / Dark and, for light mode, Cool grey / Warm stone / Misty blue, kept per device (`reel-theme`, `reel-bg`); the owner will pick one tone after trying them.
+Glass (T57, owner request 20 Nov 2026, from the owner's glassmorphism examples): three large blurred colour shapes (`.orbs`, fixed, `aria-hidden`, slow 36-48 s drift, still when reduced motion is asked) sit behind the content column; every card is see-through (`--glass` + `--glass-blur`), with a bright 1 px edge, a top highlight and a soft shadow; small glass pills (tabs, platform buttons) sit on glass cards. Logo tiles stay solid white. Solid `--surface` fallback where backdrop blur is not supported. Background: Warm stone only (Cool grey and Misty blue removed). One round header button switches light/dark. Owner's glass recipe (20 Nov 2026): thin 16% fill, 9 px blur, 30% white edge, inner glow, light lines on the top and left edges; menus, the phone bottom bar and the slide-in reel card use the thicker `--glass-strong` so text over the list stays clear.
 
 Contrast checked: `--accent` on white 5.2:1, `--on-accent` on dark accent 8.1:1, `--text-muted` on `--bg` above 4.5:1 in both modes.
 

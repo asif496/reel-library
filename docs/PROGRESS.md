@@ -203,8 +203,13 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T56 live** (owner OK, "deploy and save everything"): commit `4c8c18d`, deployed `d7f964b8` (no migration); new code on 10/10 at once (`sw.js` v7, page with the Look menu, `explainTabs` in `explain.js`). Live smoke passed: all page files 200; CSP on `/`; health OK; no token 401; login without `X-Reel` 403; reel detail, transcript and summary 200; search English + 2-letter Bangla 200; re-add 409; untitled 82. No live data changed.
 
+- Owner: T56 "all good"; keep **Warm stone**, remove the other two; asked for a real glassmorphism effect (3 example images: blurred colour shapes behind see-through frosted cards, bright edges, crisp text).
+- **T57 built** (not deployed): `.orbs` layer (orange / violet / blue, blur 70px, slow drift, reduced-motion off) placed behind the content column (phone positions separate); glass tokens (`--glass` white 55% / white 6%, `--glass-blur` blur(24px) saturate(160%), bright edge, top highlight); glass on header tabs, theme button, save bar, search, platform buttons, list card, open-reel card (sticky head frosted), tabs; Warm stone `#f1efea` only; Look menu replaced by the one-tap theme button (`theme.js` also handles the styleguide Light/Dark buttons); orbs on share page and styleguide; `sw.js` v8. `npm test` 146 pass, Prettier clean. Local Chrome: colours visible through the list card, save bar and open-reel card in light and dark; small grey text readable over the brightest colour (zoom check); theme button toggles and is kept; no horizontal scroll; share page has the shapes; no console/CSP errors.
+
+- Owner saw the glass frames on the canvas (new row "Glassmorphism · Warm stone": Glass, GlassDark, GlassPhone, GlassPhoneDark; earlier frames kept), liked them, asked for "more glassy" with a CSS recipe (16% fill, blur 9px, 30% edge, inset glow, top/left light lines). Applied to the canvas frames and the app (`--glass*` tokens, `::before`/`::after` edge lines on `.glass`, `.reel-card`, `.chip-btn`; slide-in card uses `--glass-strong`; dark mode uses a faint inner glow); `sw.js` v9. Tests 146 pass; local Chrome light + dark: glow and edges visible, no errors.
+
 ## Start here next session (Day 8)
-0. **T56 check**: the owner tries it on phone + PC (open a reel, the 4 tabs, Edit) and picks one background (then keep or remove the other two, owner's call). Then mark T56 done.
+0. **T57**: owner checks phone + PC (light and dark). Then mark T57 done.
 1. Then back to Gate 2 (ask what felt slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
 
 ## Earlier "start here" (Day 7)
