@@ -193,8 +193,11 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T54 live** (owner OK, "deploy and save everything"): commit `4fbd113`, deployed `10175ac0` (no migration). New code on 10/10 requests at once (`sw.js` v5 and the new page). Live smoke passed: `/`, `icons.js`, `styles.css`, `app.js`, `/styleguide`, `/share` 200; CSP header on `/`; health OK; `/v1/reels` without token 401; login without `X-Reel` 403; list 200 with cursor; platform filter returns only that platform (4 platforms); search English + 2-letter Bangla 200; re-add 409; untitled 82 (same as before). No live data changed.
 
+- Owner's first look at T54 (screenshots): "80% looks old". Cause: the phone and computer are in dark mode, so the app showed its dark set; the design is light. Owner asked for a dark/light toggle.
+- **T55 built**: `theme.js` (light by default, sun/moon button, `localStorage` `reel-theme`), dark tokens moved to `:root[data-theme="dark"]`; save bar (link icon + "Save reel", Title appears once a link is typed); search with no visible button; Filters on the platform row (icon-only on a phone, floating panel on a computer); dates "19 Nov"; share page and styleguide follow the theme; `sw.js` cache `reel-shell-v6` + `/theme.js`. `npm test` 146 pass, type checks clean, Prettier clean on changed files. Local Chrome (computer in dark mode): opens light, toggle to dark and back, reload keeps the choice, Title box behaviour, Enter search ("2 found"), Filters panel, phone width (platform row fits on one line), share page and styleguide light; no control under 44 px, no console/CSP errors.
+
 ## Start here next session (Day 8)
-0. **T54 phone check**: the owner opens the app on the phone (close and reopen it if the old look shows) and checks logos, white glass look, + button, bottom tabs, light and dark. Then mark T54 done in PLAN.md.
+0. **T55 deploy** (ask the owner first; no migration), then **phone check** of T54 + T55: the app should open light; try the moon button, logos, + button, bottom tabs. Then mark T54 and T55 done in PLAN.md.
 1. Then back to Gate 2 (ask what felt slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
 
 ## Earlier "start here" (Day 7)

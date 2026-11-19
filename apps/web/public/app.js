@@ -86,8 +86,16 @@ function titleEl(r, tag = "span") {
   );
 }
 
+/** "19 Nov", or "12 Mar 2025" when not this year (T55). */
+function shortDate(sec) {
+  const d = new Date(sec * 1000);
+  const opts = { day: "numeric", month: "short" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-GB", opts);
+}
+
 function metaText(r) {
-  const when = new Date(r.created_at * 1000).toLocaleDateString();
+  const when = shortDate(r.created_at);
   return [platformName(r.platform), r.author, "saved " + when].filter(Boolean).join(" · ");
 }
 
@@ -741,7 +749,10 @@ function needsBoxes(link) {
     return false;
   }
 }
-$("url").oninput = () => ($("addBoxes").hidden = !needsBoxes($("url").value));
+$("url").oninput = () => {
+  $("addBoxes").hidden = !needsBoxes($("url").value);
+  $("titleField").hidden = !$("url").value.trim(); // Title shows once a link is typed (T55)
+};
 
 /** Right after saving: make the summary (from the boxes, or for YouTube by reading the video), then open
  *  the reel. `path` = "summary" (body = the boxes) or "youtube" (no body). */
@@ -780,6 +791,7 @@ $("add").onsubmit = (e) => {
       $("title").value = "";
       addBoxes.node.replaceWith((addBoxes = textBoxes(el)).node);
       $("addBoxes").hidden = true;
+      $("titleField").hidden = true;
       $("add").classList.remove("open");
       $("addToggle").setAttribute("aria-expanded", "false");
       if (fields) return summariseNew(j.id, "summary", fields, savedText);

@@ -10,7 +10,9 @@ Applies to every screen in docs/PRD.md section 7. The page is plain HTML + CSS +
 4. Honest states: auto-made or low-confidence content always looks different from what the user typed.
 
 ## Colour tokens
-Rule: components never hard-code a colour (not even `#fff`); they use a token. Tokens are CSS variables defined once in `:root`, with dark values under `@media (prefers-color-scheme: dark)`.
+Rule: components never hard-code a colour (not even `#fff`); they use a token. Tokens are CSS variables defined once in `:root`, with dark values under `:root[data-theme="dark"]`.
+
+Theme (T55, owner request 20 Nov 2026): the app opens in **light** on every device, whatever the phone's setting. The round sun/moon button in the header (`.theme-btn`, `theme.js` loaded in `<head>` so there is no flash) switches light/dark; the choice is kept per device in `localStorage` (`reel-theme`). Library, share page and styleguide all follow it.
 
 | Token | Light | Dark | Use for |
 |---|---|---|---|
@@ -84,7 +86,7 @@ Empty states (each one sentence + one action):
 - Mobile first. One column, max content width 880 px, side padding 16 px.
 - Breakpoint 600 px: below it, form fields stack full width; above it, add-link field and button share one row.
 - Breakpoint 640 px (T54): below it, the save box hides behind the + button and the tabs move to the bottom bar (page gets 112 px bottom padding).
-- Header: H1 "Reel Library" with tabs (and the + button on a phone), then the save box, then search, platform buttons + Filters, then the list.
+- Header: H1 "Reel Library" with tabs (and the + button on a phone) and the theme button, then the save bar (link + "Save reel"; Title and the 3 boxes appear once a link is typed), then search (Enter searches, no visible button), platform buttons + Filters (one row from 900 px; Filters is icon-only on a phone), then the list. Dates in rows: "19 Nov" (year added when not this year).
 
 ## Accessibility
 - Text contrast at least 4.5:1 (checked for every token pair above).

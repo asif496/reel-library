@@ -1,13 +1,14 @@
 <!doctype html>
 <!-- Styleguide (T26): every token and component from docs/DESIGN_SYSTEM.md, for visual checks.
-     Static and data-free (no API calls), so it is public like styles.css. Switch the device to dark mode
-     to see the dark values. -->
+     Static and data-free (no API calls), so it is public like styles.css. The theme button switches
+     light/dark (theme.js, same choice as the Library). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Reel Library · Styleguide</title>
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="styleguide.css" />
     <script type="module" src="styleguide.js"></script>
@@ -26,9 +27,41 @@
     <main>
       <h1>Styleguide</h1>
       <p class="meta">
-        Every token and component in docs/DESIGN_SYSTEM.md. Values below are the ones in use now; switch the device to
-        dark mode to see the dark set. <a href="/">Back to the library</a>
+        Every token and component in docs/DESIGN_SYSTEM.md. Values below are the ones in use now; use the theme button
+        to see the dark set. <a href="/">Back to the library</a>
       </p>
+      <button class="theme-btn glass" type="button" aria-label="Switch to dark mode">
+        <svg
+          class="i-moon"
+          aria-hidden="true"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+        </svg>
+        <svg
+          class="i-sun"
+          aria-hidden="true"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </svg>
+      </button>
 
       <h2>Colour tokens</h2>
       <ul class="swatches" id="swatches">

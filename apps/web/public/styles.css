@@ -1,7 +1,7 @@
 /* Reel Library styles. Every value comes from docs/DESIGN_SYSTEM.md: colours only via the tokens below,
    spacing only 4/8/12/16/24/32/48 px, 44 px tap targets, one focus ring. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #fafafa;
   --surface: #ffffff;
   --line: #dddddd;
@@ -20,24 +20,24 @@
   --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.06);
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "Noto Serif Bengali", serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141414;
-    --surface: #1e1e1e;
-    --line: #333333;
-    --text: #eeeeee;
-    --text-muted: #a3a3a3;
-    --accent: #fb923c;
-    --on-accent: #141414;
-    --success: #5fd39a;
-    --danger: #ff8a80;
-    --warn-bg: #3a2a14;
-    --glass: rgba(38, 38, 38, 0.55);
-    --glass-strong: rgba(38, 38, 38, 0.78);
-    --glass-line: rgba(255, 255, 255, 0.09);
-    --hairline: rgba(255, 255, 255, 0.08);
-    --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.35);
-  }
+/* Dark only when the owner picks it with the theme button (T55, theme.js); light is the default. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141414;
+  --surface: #1e1e1e;
+  --line: #333333;
+  --text: #eeeeee;
+  --text-muted: #a3a3a3;
+  --accent: #fb923c;
+  --on-accent: #141414;
+  --success: #5fd39a;
+  --danger: #ff8a80;
+  --warn-bg: #3a2a14;
+  --glass: rgba(38, 38, 38, 0.55);
+  --glass-strong: rgba(38, 38, 38, 0.78);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
 * {
@@ -185,8 +185,35 @@ button:disabled {
   margin: 16px 0;
 }
 .add {
-  padding: 12px;
+  padding: 8px;
   border-radius: 18px;
+}
+/* Save bar (T55): link icon + borderless field inside the glass bar; Title shows once a link is typed. */
+.link-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  color: var(--text-muted);
+}
+.link-field input {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+}
+.link-field input:focus-visible {
+  outline: none;
+}
+.link-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.add .primary {
+  border-radius: 12px;
+}
+.add #titleField {
+  padding: 0 8px;
 }
 @media (min-width: 600px) {
   .add {
@@ -221,10 +248,31 @@ button:disabled {
   gap: 16px;
   margin: 0 0 24px;
 }
+.top > h1 {
+  margin-right: auto;
+}
 .top-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* Light/dark button (T55): shows a moon in light mode, a sun in dark mode. */
+.theme-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.theme-btn .i-sun,
+:root[data-theme="dark"] .theme-btn .i-moon {
+  display: none;
+}
+:root[data-theme="dark"] .theme-btn .i-sun {
+  display: block;
 }
 .tabs {
   display: flex;
@@ -500,6 +548,52 @@ a.reel:active {
 @media (min-width: 641px) {
   .filters[open] {
     flex: 0 1 auto;
+  }
+}
+/* Computer: search, platform buttons and Filters on one row, like the design (T55). */
+@media (min-width: 900px) {
+  .find {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .search-row {
+    flex: 1;
+  }
+  .chips-row {
+    flex-wrap: nowrap;
+  }
+  .filters-panel {
+    position: absolute;
+    right: 0;
+    z-index: 5;
+    width: 520px;
+    background: var(--glass-strong);
+  }
+  .filters {
+    position: relative;
+  }
+}
+/* Phone: Filters becomes a round icon button so it fits on the platform row. */
+@media (max-width: 640px) {
+  .chips-row {
+    flex-wrap: nowrap;
+  }
+  .chips-row:has(.filters[open]) {
+    flex-wrap: wrap;
+  }
+  .filters summary {
+    padding: 0;
+  }
+  .filters-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .chips {
+    flex-wrap: nowrap;
   }
 }
 .tags {
