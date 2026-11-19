@@ -118,38 +118,59 @@
             </svg>
           </button>
         </div>
-        <button class="theme-btn glass" type="button" aria-label="Switch to dark mode">
-          <svg
-            class="i-moon"
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
-          </svg>
-          <svg
-            class="i-sun"
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-          >
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-            />
-          </svg>
-        </button>
+        <details class="look" id="look">
+          <summary class="theme-btn glass" aria-label="Look: light or dark, and background">
+            <svg
+              class="i-moon"
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+            </svg>
+            <svg
+              class="i-sun"
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              />
+            </svg>
+          </summary>
+          <div class="look-panel glass">
+            <p class="label">Mode</p>
+            <div class="look-row">
+              <button type="button" class="chip-btn" data-theme-set="light" aria-pressed="true">Light</button>
+              <button type="button" class="chip-btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+            </div>
+            <p class="label">Background (light mode)</p>
+            <div class="look-row">
+              <button type="button" class="chip-btn" data-bg-set="grey" aria-pressed="true">
+                <span class="dot dot-grey"></span>Cool grey
+              </button>
+              <button type="button" class="chip-btn" data-bg-set="stone" aria-pressed="false">
+                <span class="dot dot-stone"></span>Warm stone
+              </button>
+              <button type="button" class="chip-btn" data-bg-set="mist" aria-pressed="false">
+                <span class="dot dot-mist"></span>Misty blue
+              </button>
+            </div>
+          </div>
+        </details>
       </header>
 
       <form id="login" class="stack" hidden>
@@ -193,62 +214,11 @@
 
       <p id="msg" class="msg" aria-live="polite"></p>
 
-      <section id="listView" hidden>
-        <form id="find" class="find" role="search">
-          <div class="search-row">
-            <label class="search glass">
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <span class="sr-only">Search</span>
-              <input id="q" type="search" placeholder="Search titles, notes, tags (Bangla or English)" />
-            </label>
-            <button class="sr-only">Search</button>
-          </div>
-          <div class="chips-row">
-            <div class="chips" role="group" aria-label="Platform">
-              <button type="button" class="chip-btn" data-platform="" aria-pressed="true">All</button>
-              <button
-                type="button"
-                class="chip-btn icon-only"
-                data-platform="facebook"
-                aria-pressed="false"
-                aria-label="Facebook"
-              ></button>
-              <button
-                type="button"
-                class="chip-btn icon-only"
-                data-platform="instagram"
-                aria-pressed="false"
-                aria-label="Instagram"
-              ></button>
-              <button
-                type="button"
-                class="chip-btn icon-only"
-                data-platform="youtube"
-                aria-pressed="false"
-                aria-label="YouTube"
-              ></button>
-              <button
-                type="button"
-                class="chip-btn icon-only"
-                data-platform="tiktok"
-                aria-pressed="false"
-                aria-label="TikTok"
-              ></button>
-            </div>
-            <details class="filters" id="filters">
-              <summary class="chip-btn glass">
+      <div class="workspace">
+        <section id="listView" hidden>
+          <form id="find" class="find" role="search">
+            <div class="search-row">
+              <label class="search glass">
                 <svg
                   aria-hidden="true"
                   width="18"
@@ -259,55 +229,108 @@
                   stroke-width="1.8"
                   stroke-linecap="round"
                 >
-                  <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-                  <circle cx="16" cy="7" r="2" />
-                  <circle cx="10" cy="17" r="2" />
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
                 </svg>
-                <span class="filters-text">Filters</span>
-              </summary>
-              <div class="filters-panel glass">
-                <label class="field">
-                  <span class="label">Show</span>
-                  <select id="show">
-                    <option value="">All reels</option>
-                    <option value="untitled">Untitled only</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span class="label">Rating</span>
-                  <select id="minRating">
-                    <option value="">Any rating</option>
-                    <option value="5">★★★★★</option>
-                    <option value="4">★★★★ and up</option>
-                    <option value="3">★★★ and up</option>
-                    <option value="2">★★ and up</option>
-                    <option value="1">★ and up</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span class="label">Status</span>
-                  <select id="review">
-                    <option value="">Any status</option>
-                    <option value="to_review">To review</option>
-                    <option value="reviewed">Reviewed</option>
-                    <option value="verified">Verified</option>
-                    <option value="none">No status</option>
-                  </select>
-                </label>
+                <span class="sr-only">Search</span>
+                <input id="q" type="search" placeholder="Search titles, notes, tags (Bangla or English)" />
+              </label>
+              <button class="sr-only">Search</button>
+            </div>
+            <div class="chips-row">
+              <div class="chips" role="group" aria-label="Platform">
+                <button type="button" class="chip-btn" data-platform="" aria-pressed="true">All</button>
+                <button
+                  type="button"
+                  class="chip-btn icon-only"
+                  data-platform="facebook"
+                  aria-pressed="false"
+                  aria-label="Facebook"
+                ></button>
+                <button
+                  type="button"
+                  class="chip-btn icon-only"
+                  data-platform="instagram"
+                  aria-pressed="false"
+                  aria-label="Instagram"
+                ></button>
+                <button
+                  type="button"
+                  class="chip-btn icon-only"
+                  data-platform="youtube"
+                  aria-pressed="false"
+                  aria-label="YouTube"
+                ></button>
+                <button
+                  type="button"
+                  class="chip-btn icon-only"
+                  data-platform="tiktok"
+                  aria-pressed="false"
+                  aria-label="TikTok"
+                ></button>
               </div>
-            </details>
+              <details class="filters" id="filters">
+                <summary class="chip-btn glass">
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                  >
+                    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="10" cy="17" r="2" />
+                  </svg>
+                  <span class="filters-text">Filters</span>
+                </summary>
+                <div class="filters-panel glass">
+                  <label class="field">
+                    <span class="label">Show</span>
+                    <select id="show">
+                      <option value="">All reels</option>
+                      <option value="untitled">Untitled only</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="label">Rating</span>
+                    <select id="minRating">
+                      <option value="">Any rating</option>
+                      <option value="5">★★★★★</option>
+                      <option value="4">★★★★ and up</option>
+                      <option value="3">★★★ and up</option>
+                      <option value="2">★★ and up</option>
+                      <option value="1">★ and up</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="label">Status</span>
+                    <select id="review">
+                      <option value="">Any status</option>
+                      <option value="to_review">To review</option>
+                      <option value="reviewed">Reviewed</option>
+                      <option value="verified">Verified</option>
+                      <option value="none">No status</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+            </div>
+          </form>
+          <div id="trashBar" class="row" hidden>
+            <button class="danger" id="emptyTrash" type="button">Empty Trash</button>
           </div>
-        </form>
-        <div id="trashBar" class="row" hidden>
-          <button class="danger" id="emptyTrash" type="button">Empty Trash</button>
-        </div>
-        <ul id="list" class="list glass"></ul>
-        <button class="plain" id="more" type="button" hidden>Load more</button>
-      </section>
+          <ul id="list" class="list glass"></ul>
+          <button class="plain" id="more" type="button" hidden>Load more</button>
+        </section>
 
-      <section id="detailView" class="detail" hidden></section>
+        <section id="collectionsView" hidden></section>
 
-      <section id="collectionsView" hidden></section>
+        <section id="detailView" class="reel-card" aria-label="Open reel" hidden></section>
+      </div>
 
       <section id="quotaView" hidden></section>
     </main>

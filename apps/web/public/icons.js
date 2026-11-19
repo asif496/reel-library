@@ -35,6 +35,28 @@ const SHAPES = {
   ],
 };
 
+/** Small line icons for the open-reel card (T56): "close" (×) and "back" (‹). Decorative; buttons carry the label. */
+export function uiIcon(name, size = 18) {
+  const svg = document.createElementNS(NS, "svg");
+  const attrs = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": 2,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+    class: "i-" + name,
+  };
+  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, String(v));
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", name === "back" ? "m15 18-6-6 6-6" : "M6 6l12 12M18 6 6 18");
+  svg.append(path);
+  return svg;
+}
+
 /** The platform's logo as an <svg> (decorative: the platform name is always written next to it). */
 export function platformIcon(platform, size = 22) {
   const svg = document.createElementNS(NS, "svg");

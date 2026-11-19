@@ -2,8 +2,8 @@
 // Plain ES module, no framework. Third-party and user text goes in via textContent, never innerHTML.
 // Screens use hash routes: #/ library, #/trash, #/reel/<id> detail (static files need no server routing).
 
-import { errorText, explainSection, textBoxes } from "./explain.js";
-import { platformIcon } from "./icons.js";
+import { errorText, explainTabs, textBoxes } from "./explain.js";
+import { platformIcon, uiIcon } from "./icons.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -176,13 +176,17 @@ function reviewSelect(r, onSave) {
   return field("Review status", s);
 }
 
-/** Save one change from the detail screen and redraw it. */
+/** Save one change (stars, status) from the open reel. Returns the updated reel, or null. */
 async function quickSave(r, change) {
   const res = await api("/v1/reels/" + encodeURIComponent(r.id), { method: "PATCH", body: JSON.stringify(change) });
-  if (!usable(res)) return;
-  if (!res.ok) return say("Could not save. This reel may have been deleted.", "error");
-  renderDetail(await res.json());
+  if (!usable(res)) return null;
+  if (!res.ok) {
+    say("Could not save. This reel may have been deleted.", "error");
+    return null;
+  }
+  needReload = true;
   say("Saved.", "success");
+  return res.json();
 }
 
 const CONFIRM_MS = 4000;
@@ -304,6 +308,7 @@ async function loadList(view, append = false) {
   if (q && review && view !== "trash")
     reels = reels.filter((x) => (review === "none" ? !x.review_status : x.review_status === review));
   cursor = j.next_cursor || null;
+  if (!append) listShows = view;
   $("more").hidden = !cursor || !!q || view === "trash";
   $("trashBar").hidden = view !== "trash" || !reels.length;
   const items = reels.map(view === "trash" ? trashRow : row);
@@ -311,103 +316,197 @@ async function loadList(view, append = false) {
   $("list").replaceChildren(
     ...(items.length ? items : [el("li", { className: "empty", textContent: emptyText(view, q, p) })]),
   );
+  markOpenRow(openId);
   if (q && reels.length) say(reels.length + " found.");
   else if (untitled && !q && reels.length) say("Untitled reels: open one and add a title.");
 }
 
-// ---- Reel detail screen --------------------------------------------------------------------------
+// ---- Open reel (T56): a card beside the list (wide) or a sheet sliding in from the right (narrow) -------
 
-async function showDetail(id) {
+const TABS = [
+  ["reel", "Reel"],
+  ["summary", "Summary"],
+  ["transcript", "Transcript"],
+  ["bangla", "বাংলা"],
+];
+let lastTab = "reel"; // the tab shown when the next reel opens
+let openedFromList = false; // true = closing goes back in history, so the list keeps its place
+let needReload = false; // something changed in the card: reload the list when it closes
+let paneHash = "#/"; // the list shown beside an open reel (library or a collection)
+
+function closeReel() {
+  if (openedFromList) history.back();
+  else location.hash = paneHash;
+}
+
+/** Outline the open reel's row in the list beside it (none when `id` is null). */
+function markOpenRow(id) {
+  for (const a of document.querySelectorAll("a.reel[aria-current]")) a.removeAttribute("aria-current");
+  if (!id) return;
+  const href = "#/reel/" + encodeURIComponent(id);
+  for (const a of document.querySelectorAll("a.reel")) if (a.getAttribute("href") === href) a.ariaCurrent = "true";
+}
+
+let openId = null; // the reel shown in the card
+
+async function showDetail(id, mode = "") {
   const box = $("detailView");
-  box.replaceChildren(el("p", { className: "meta", textContent: "Loading…" }));
+  openId = id;
+  markOpenRow(id);
+  box.replaceChildren(cardHead(null), el("p", { className: "meta pad", textContent: "Loading…" }));
   const res = await api("/v1/reels/" + encodeURIComponent(id));
   if (!usable(res)) return;
   if (res.status === 404) {
-    box.replaceChildren(backLink(), el("p", { className: "empty", textContent: "This reel is not in the library." }));
+    box.replaceChildren(
+      cardHead(null),
+      el("p", { className: "empty pad", textContent: "This reel is not in the library." }),
+    );
     return;
   }
-  renderDetail(await res.json());
+  renderDetail(await res.json(), mode);
 }
 
-const backLink = () => el("a", { className: "back", href: "#/", textContent: "← Back to library" });
-
-function renderDetail(r) {
-  const box = $("detailView");
-  const parts = [backLink()];
-  const src = embedSrc(r);
-  if (src)
-    parts.push(
-      el(
-        "div",
-        { className: "player" },
-        el("iframe", {
-          src,
-          title: platformName(r.platform) + " player",
-          loading: "lazy",
-          allowFullscreen: true,
-          referrerPolicy: "strict-origin-when-cross-origin",
-        }),
-      ),
-    );
-  parts.push(
-    el("a", {
-      href: r.canonical_url,
-      target: "_blank",
-      rel: "noopener noreferrer",
-      textContent: "Open on " + platformName(r.platform),
-    }),
-    titleEl(r, "h2"),
-    el("div", { className: "meta", textContent: metaText(r) }),
-    tagsEl(r.tags),
-    ...(r.deleted_at
-      ? [badges(r)]
-      : [
-          el(
-            "div",
-            { className: "stack organize" },
-            el(
-              "div",
-              { className: "field" },
-              el("span", { className: "label", textContent: "Rating" }),
-              starRating(r, (ch) => quickSave(r, ch)),
-            ),
-            reviewSelect(r, (ch) => quickSave(r, ch)),
-          ),
-        ]),
-    r.notes
-      ? el("p", { className: "notes", textContent: r.notes })
-      : el("p", { className: "notes meta", textContent: "No private notes." }),
-    ...(r.deleted_at ? [] : [reelCollections(r)]),
+/** Top line of the card: (‹ on a phone) logo · saved date · "Open on …" · action button · ×. */
+function cardHead(r, action) {
+  const close = el("button", { type: "button", className: "icon-btn card-close", ariaLabel: "Close" });
+  close.append(uiIcon("back"), uiIcon("close"));
+  close.onclick = closeReel;
+  if (!r) return el("div", { className: "card-head" }, close);
+  const open = el("a", {
+    href: r.canonical_url,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    textContent: "Open on " + platformName(r.platform),
+  });
+  const meta = el(
+    "span",
+    { className: "meta card-meta" },
+    platformName(r.platform) + " · saved " + shortDate(r.created_at) + " · ",
+    open,
   );
-  if (!r.deleted_at) parts.push(explainSection(r, { el, api, busy, usable, say, reload: () => showDetail(r.id) }));
+  return el("div", { className: "card-head" }, close, logoTile(r), meta, ...(action ? [action] : []));
+}
 
-  const bar = el("div", { className: "row" });
+/** The player, built only while the Reel tab is shown (leaving the tab removes it, so the video stops). */
+function playerEl(r) {
+  const src = embedSrc(r);
+  if (!src) return el("p", { className: "meta", textContent: "No player for this link. Use “Open on …” above." });
+  return el(
+    "div",
+    { className: "player" },
+    el("iframe", {
+      src,
+      title: platformName(r.platform) + " player",
+      loading: "lazy",
+      allowFullscreen: true,
+      referrerPolicy: "strict-origin-when-cross-origin",
+    }),
+  );
+}
+
+/** Stars and status under the title; redrawn in place after a save (the player keeps playing). */
+function organizeEl(r) {
+  const box = el("div", { className: "card-organize" });
+  const save = async (ch) => {
+    const updated = await quickSave(r, ch);
+    if (updated) box.replaceWith(organizeEl(Object.assign(r, updated)));
+  };
+  const status = reviewSelect(r, save);
+  status.classList.add("compact");
+  box.append(starRating(r, save), status);
+  return box;
+}
+
+/** Reel / Summary / Transcript / বাংলা tabs (role=tablist; left/right arrow keys move between tabs). */
+function tabsEl(r) {
+  const ex = explainTabs(r, {
+    el,
+    api,
+    busy,
+    usable,
+    say,
+    reload: () => {
+      needReload = true;
+      showDetail(r.id);
+    },
+  });
+  const reelPane = el("div", { className: "stack" });
+  const panes = { reel: reelPane, summary: ex.summary, transcript: ex.transcript, bangla: ex.bangla };
+  const list = el("div", { className: "seg-tabs", role: "tablist", ariaLabel: "Parts of this reel" });
+  const panels = {};
+  const buttons = TABS.map(([key, label], i) => {
+    const b = el("button", { type: "button", role: "tab", className: "seg-tab", id: "tab-" + key, textContent: label });
+    if (key === "bangla") b.lang = "bn";
+    b.setAttribute("aria-controls", "pane-" + key);
+    panels[key] = el("div", { role: "tabpanel", id: "pane-" + key, className: "pane" }, panes[key]);
+    panels[key].setAttribute("aria-labelledby", "tab-" + key);
+    b.onclick = () => show(key);
+    b.onkeydown = (e) => {
+      const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1;
+      if (to < 0 || to >= TABS.length) return;
+      e.preventDefault();
+      show(TABS[to][0]);
+      buttons[to].focus();
+    };
+    return b;
+  });
+  function show(key) {
+    lastTab = key;
+    TABS.forEach(([k], i) => {
+      buttons[i].ariaSelected = String(k === key);
+      buttons[i].tabIndex = k === key ? 0 : -1;
+      panels[k].hidden = k !== key;
+    });
+    reelPane.replaceChildren(...(key === "reel" ? [playerEl(r), tagsEl(r.tags)] : []));
+  }
+  list.append(...buttons);
+  show(lastTab);
+  return [ex.status, list, ...Object.values(panels)];
+}
+
+function renderDetail(r, mode = "") {
+  const box = $("detailView");
+  const title = titleEl(r, "h2");
+  title.classList.add("card-title");
+  title.tabIndex = -1;
+  let action;
   if (r.deleted_at) {
-    const restore = el("button", { className: "plain", type: "button", textContent: "Restore" });
-    restore.onclick = () =>
-      busy(restore, "Restoring…", async () => {
+    action = el("button", { className: "plain small", type: "button", textContent: "Restore" });
+    action.onclick = () =>
+      busy(action, "Restoring…", async () => {
         const res = await api("/v1/reels/" + encodeURIComponent(r.id) + "/restore", { method: "POST" });
         if (!usable(res)) return;
+        needReload = true;
         say("Restored.", "success");
         showDetail(r.id);
       });
-    bar.append(el("span", { className: "meta", textContent: "In Trash." }), restore);
   } else {
-    const edit = el("button", { className: "plain", type: "button", textContent: "Edit" });
-    const del = el("button", { className: "danger", type: "button", textContent: "Delete" });
-    edit.onclick = () => box.replaceChildren(backLink(), editForm(r));
-    del.onclick = () =>
-      busy(del, "Deleting…", async () => {
-        const res = await api("/v1/reels/" + encodeURIComponent(r.id), { method: "DELETE" });
-        if (!usable(res)) return;
-        say("Moved to Trash (kept 30 days).", "success");
-        keepMsg = true;
-        location.hash = "#/";
-      });
-    bar.append(edit, del);
+    const editing = mode === "edit";
+    action = el("button", { className: "plain small", type: "button", textContent: editing ? "Done" : "Edit" });
+    action.onclick = () => renderDetail(r, editing ? "" : "edit");
   }
-  parts.push(bar);
-  box.replaceChildren(...parts);
+  const body = el("div", { className: "card-body stack" }, title);
+  if (r.deleted_at) body.append(badges(r), el("p", { className: "meta", textContent: "In Trash." }), playerEl(r));
+  else if (mode === "edit") body.append(...editView(r));
+  else body.append(organizeEl(r), ...tabsEl(r));
+  box.replaceChildren(cardHead(r, action), body);
+  if (!mode) title.focus({ preventScroll: true });
+}
+
+/** Behind the Edit button: title, tags and notes form, collections, Delete. */
+function editView(r) {
+  const del = el("button", { className: "danger", type: "button", textContent: "Delete reel" });
+  del.onclick = () =>
+    busy(del, "Deleting…", async () => {
+      const res = await api("/v1/reels/" + encodeURIComponent(r.id), { method: "DELETE" });
+      if (!usable(res)) return;
+      needReload = true;
+      openedFromList = false; // the list must reload, so go to it instead of back
+      say("Moved to Trash (kept 30 days).", "success");
+      keepMsg = true;
+      closeReel();
+    });
+  return [editForm(r), reelCollections(r), el("div", { className: "row" }, del)];
 }
 
 function field(labelText, input, help) {
@@ -441,6 +540,7 @@ function editForm(r) {
       });
       if (!usable(res)) return;
       if (!res.ok) return say("Could not save. This reel may have been deleted.", "error");
+      needReload = true;
       renderDetail(await res.json());
       say("Saved.", "success");
     });
@@ -644,6 +744,7 @@ async function showCollection(id) {
       ...(items.length ? items : [emptyLi("No reels here yet. Open a reel and add it to this collection.")]),
     ),
   );
+  markOpenRow(openId);
 }
 
 /** "Collections" block on the reel detail screen: chips (open / remove) and an "add" select. */
@@ -661,7 +762,8 @@ function reelCollections(r) {
       const res = await api(colPath(c.id, r.id), { method: "DELETE" });
       if (!usable(res)) return;
       say("Removed from “" + c.name + "”.", "success");
-      showDetail(r.id);
+      needReload = true;
+      showDetail(r.id, "edit");
     };
     const link = el("a", { href: "#/collection/" + encodeURIComponent(c.id), textContent: c.name });
     chips.append(el("span", { className: "tag chip" }, link, x));
@@ -674,7 +776,8 @@ function reelCollections(r) {
     const res = await api(colPath(pick.value, r.id), { method: "PUT" });
     if (!usable(res)) return;
     say("Added to “" + name + "”.", "success");
-    showDetail(r.id);
+    needReload = true;
+    showDetail(r.id, "edit");
   };
   api("/v1/collections").then(async (res) => {
     if (!res.ok) return;
@@ -700,27 +803,64 @@ function reelCollections(r) {
 
 const VIEWS = { "#/trash": "trash", "#/quota": "quota", "#/collections": "collections" };
 
+let prevView = "";
+let listShows = ""; // what #list holds now: "library" or "trash"
+
 function route() {
   const h = location.hash;
   const detail = /^#\/reel\/(.+)$/.exec(h);
   const col = /^#\/collection\/(.+)$/.exec(h);
   const view = detail ? "detail" : col ? "collection" : VIEWS[h] || "library";
+  if (view === "library" || view === "collection") paneHash = h || "#/";
+  const paneCol = /^#\/collection\/(.+)$/.exec(paneHash);
+  const reelOpen = view === "detail";
+  // While a reel is open, the list it was opened from stays beside it (wide) or under it (narrow).
+  const shown = reelOpen ? (paneCol ? "collection" : "library") : view;
   const setTab = (a, on) => (on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  setTab($("tabLib"), view === "library");
-  setTab($("tabTrash"), view === "trash");
-  setTab($("tabCols"), view === "collections" || view === "collection");
-  setTab($("tabQuota"), view === "quota");
-  $("listView").hidden = view !== "library" && view !== "trash";
-  $("detailView").hidden = view !== "detail";
+  setTab($("tabLib"), shown === "library");
+  setTab($("tabTrash"), shown === "trash");
+  setTab($("tabCols"), shown === "collections" || shown === "collection");
+  setTab($("tabQuota"), shown === "quota");
+  document.body.classList.toggle("reel-open", reelOpen);
+  $("listView").hidden = shown !== "library" && shown !== "trash";
+  $("detailView").hidden = !reelOpen;
   $("quotaView").hidden = view !== "quota";
-  $("collectionsView").hidden = view !== "collections" && view !== "collection";
-  $("find").hidden = view === "trash";
-  if (detail) return showDetail(decodeURIComponent(detail[1]));
+  $("collectionsView").hidden = shown !== "collections" && shown !== "collection";
+  $("find").hidden = shown === "trash";
+  const from = prevView;
+  prevView = view;
+  if (reelOpen) {
+    if (from !== "detail") openedFromList = from === "library" || from === "collection";
+    if (shown === "library" && listShows !== "library") loadList("library");
+    if (shown === "collection" && !$("collectionsView").children.length) showCollection(decodeURIComponent(paneCol[1]));
+    return showDetail(decodeURIComponent(detail[1]));
+  }
+  $("detailView").replaceChildren(); // stops a playing video
+  openId = null;
+  markOpenRow(null);
+  // Back from a reel with nothing changed: keep the list as it was (scroll, "Load more" pages).
+  const keep = from === "detail" && !needReload;
+  needReload = false;
+  if (keep && view === "library" && listShows === "library") return;
+  if (keep && view === "collection" && $("collectionsView").children.length) return;
   if (col) return showCollection(decodeURIComponent(col[1]));
   if (view === "collections") return showCollections();
   if (view === "quota") return showQuota();
   return loadList(view);
 }
+
+// Opening another reel while one is open replaces it in history, so "close" still goes back to the list.
+document.addEventListener("click", (e) => {
+  // Tapping the dimmed list behind the slide-in card (narrow screens) closes the card.
+  if (e.target === document.body && document.body.classList.contains("reel-open")) return closeReel();
+  const a = e.target.closest && e.target.closest("a.reel");
+  if (!a || !document.body.classList.contains("reel-open") || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  location.replace(a.href);
+});
+$("detailView").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeReel();
+});
 
 $("login").onsubmit = async (e) => {
   e.preventDefault();

@@ -16,8 +16,8 @@ Theme (T55, owner request 20 Nov 2026): the app opens in **light** on every devi
 
 | Token | Light | Dark | Use for |
 |---|---|---|---|
-| `--bg` | #fafafa | #141414 | page background |
-| `--surface` | #ffffff | #1e1e1e | rows, cards, inputs |
+| `--bg` | #eceef2 (cool grey; Look menu: #f1efea warm stone, #e8edf4 misty blue) | #0c0d10 | page background (tinted so white cards show depth, T56) |
+| `--surface` | #ffffff | #1d1e23 | inputs, plain surfaces |
 | `--line` | #dddddd | #333333 | borders, dividers |
 | `--text` | #1a1a1a | #eeeeee | main text |
 | `--text-muted` | #666666 | #a3a3a3 | dates, platform, demo titles, help text |
@@ -26,15 +26,18 @@ Theme (T55, owner request 20 Nov 2026): the app opens in **light** on every devi
 | `--success` | #1f7a4d | #5fd39a | "Saved", "verified" status |
 | `--danger` | #b3261e | #ff8a80 | Delete, errors, quota used up |
 | `--warn-bg` | #fff4e5 | #3a2a14 | low-confidence transcript banner, quota near limit |
-| `--glass` | white 70% | #262626 55% | frosted panels: save box, search, list card, platform buttons (T54) |
+| `--glass` | #ffffff | #17181c | cards: save bar, search, list card, open reel, platform buttons (solid since T56) |
 | `--glass-strong` | white 82% | #262626 78% | phone bottom tab bar, pressed logo button |
 | `--glass-line` | black 6% | white 9% | glass panel border |
 | `--hairline` | black 7% | white 8% | line between rows inside the list card |
-| `--shadow-soft` | 0 8px 30px black 6% | 0 8px 30px black 35% | glass panels only |
+| `--shadow-soft` | 0 1px 2px + 0 12px 32px, ink 4-8% | top highlight + 0 12px 32px black 45% | cards |
+| `--shadow-lg` | 0 24px 60px ink 12% | top highlight + 0 24px 60px black 55% | the open-reel card, Look panel |
+| `--soft` | #f4f5f7 | #1f2025 | tab track, quiet boxes |
+| `--player-bg` | #e4e6ea | #0f1013 | player placeholder |
 | `--serif` | Iowan Old Style, Palatino Linotype, Georgia, Noto Serif, serif | same | H1 only (phone's own fonts, no download) |
 
 Exceptions to "no hard-coded colour" (T54): platform logos keep their own brand colours (`icons.js`), and the logo tile behind them is always white so the logos read in dark mode too.
-Glass (owner request 20 Nov 2026): the page background stays plain `--bg` (the owner turned down a coloured glow); glass panels use `backdrop-filter: blur(20px)` with a solid `--surface` fallback.
+Depth (T56, owner request 20 Nov 2026): no coloured glow (owner turned it down); instead a tinted page with solid cards and layered shadows. Look menu (header): Light / Dark and, for light mode, Cool grey / Warm stone / Misty blue, kept per device (`reel-theme`, `reel-bg`); the owner will pick one tone after trying them.
 
 Contrast checked: `--accent` on white 5.2:1, `--on-accent` on dark accent 8.1:1, `--text-muted` on `--bg` above 4.5:1 in both modes.
 
@@ -69,6 +72,7 @@ All interactive elements: min height 44 px, visible focus ring `2px solid var(--
 | Tag pill | Small, `--line` border, `--text-muted` text | removable (× button) in edit mode |
 | Star rating | 5 star buttons in `--accent`; 0 = none | focus per star; keyboard left/right |
 | Status badge | to review (muted), reviewed (accent), verified (success) | — |
+| Open reel (T56) | Wide (1100 px+): list 500 px on the left, the reel card on the right (sticky, scrolls inside), open row outlined in accent. Narrow: the card slides in from the right over a dimmed list (‹ back; tap outside or Escape closes). Card: head (close, logo, platform · saved date · Open on …, Edit/Done or Restore), serif title, stars + status, then tabs Reel · Summary · Transcript · বাংলা (`role=tablist`, arrow keys). Reel = player (removed when leaving the tab so the video stops) + tags. Summary = English parts, suggested title, Summarise again / YouTube / Upload audio / Change the reel's text. Transcript = lines with Edit, low-confidence banner. বাংলা = Bangla parts or "Translate to Bangla". Edit = title/tags/notes form, collections, Delete reel. | loading, not found, in Trash, edit |
 | Tabs | Library / Collections / Trash / Quota in a glass pill at the top right; selected = `--text` fill. Under 640 px: a floating glass bar at the bottom with an icon above each label; selected = accent text on an accent tint | — |
 | Message line | One line under the header for results ("Saved.", "Already in the library.") | success, error, neutral |
 | Low-confidence banner | `--warn-bg` box above a transcript: "Backup engine used. This transcript may have mistakes." | — |

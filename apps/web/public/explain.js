@@ -1,6 +1,6 @@
 // Explain section on the reel detail screen (F4, US-8, US-4b; T33, parts T51): the reel's text (caption, text on
 // screen, spoken words typed or from uploaded audio) -> summary, explanation, key points and a title suggestion.
-// Bangla only when the owner taps "Show in Bangla". Lines of the transcript can be corrected one by one.
+// Bangla only when the owner taps "Translate to Bangla" in the বাংলা tab. Transcript lines can be corrected one by one.
 // Text from the server (transcripts, summaries) goes in via textContent only, never innerHTML.
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // same cap as the server (PRD F4)
@@ -120,18 +120,20 @@ function sendFile(path, file, type, onProgress) {
 }
 
 /**
- * Build the Explain section for reel `r`. `ui` = the page helpers from app.js: { el, api, busy, usable, say, reload }.
- * Returns the element at once and fills it when the transcript and summary have loaded.
+ * The Explain parts of the open reel (T56): one shared state filling three tab panes. `ui` = the page helpers
+ * from app.js: { el, api, busy, usable, say, reload }. Returns { status, summary, transcript, bangla } at once
+ * (status = the progress line above the tabs) and fills the panes when the transcript and summary have loaded.
  */
-export function explainSection(r, ui) {
+export function explainTabs(r, ui) {
   const { el, api, usable, say } = ui;
   const base = "/v1/reels/" + encodeURIComponent(r.id);
-  const box = el("section", { className: "explain stack" }, el("h2", { textContent: "Explain" }));
-  const status = el("p", { className: "meta", textContent: "Loading…" });
+  const status = el("p", { className: "meta explain-status", textContent: "Loading…" });
   status.setAttribute("aria-live", "polite");
-  const body = el("div", { className: "stack" });
-  box.append(status, body);
-  let state = { segments: [], low: false, summary: null, bangla: false };
+  const summaryPane = el("div", { className: "stack" });
+  const transcriptPane = el("div", { className: "stack" });
+  const banglaPane = el("div", { className: "stack" });
+  const hint = (text) => el("p", { className: "meta", textContent: text });
+  let state = { segments: [], low: false, summary: null };
 
   const fail = (res, j) => {
     status.textContent = "";
@@ -147,7 +149,6 @@ export function explainSection(r, ui) {
       segments: tj.segments || [],
       low: !!tj.low_confidence,
       summary: s.ok ? await s.json() : null,
-      bangla: false,
     };
     status.textContent = "";
     render();
@@ -265,31 +266,31 @@ export function explainSection(r, ui) {
     );
   }
 
-  function summaryBlock() {
+  /** বাংলা tab: the saved Bangla parts, or a button that translates the English summary once. */
+  function banglaBlock() {
     const s = state.summary;
-    if (!s) return [];
-    const out = [parts(s, "en")];
-    const bnBtn = el("button", {
-      className: "plain",
-      type: "button",
-      textContent: state.bangla ? "Hide Bangla" : "Show in Bangla",
-    });
-    bnBtn.onclick = () => {
-      if (state.bangla || s.has_bangla) {
-        state.bangla = !state.bangla;
-        return render();
-      }
+    if (!s) return [hint("No summary yet. Make one in the Summary tab first.")];
+    if (s.has_bangla) return [parts(s, "bn")];
+    const bnBtn = el("button", { className: "primary", type: "button", textContent: "Translate to Bangla" });
+    bnBtn.onclick = () =>
       ui.busy(bnBtn, "Translating…", async () => {
         const res = await api(base + "/summary/bangla", { method: "POST" });
         const j = await res.json().catch(() => null);
         if (!res.ok) return fail(res, j);
         state.summary = j;
-        state.bangla = true;
         render();
       });
-    };
-    out.push(el("div", { className: "row" }, bnBtn));
-    if (state.bangla && s.has_bangla) out.push(parts(s, "bn"));
+    return [
+      hint("The summary is in English. Translate it once; the Bangla copy is saved."),
+      el("div", { className: "row" }, bnBtn),
+    ];
+  }
+
+  /** Summary tab: English parts and the suggested-title card. */
+  function summaryBlock() {
+    const s = state.summary;
+    if (!s) return [];
+    const out = [parts(s, "en")];
     const t = s.title_suggestion;
     if (t && t !== r.title) {
       const use = el("button", { className: "plain", type: "button", textContent: "Use this title" });
@@ -368,25 +369,33 @@ export function explainSection(r, ui) {
   }
 
   function render() {
-    const parts = [...summaryBlock()];
+    const sum = [...summaryBlock()];
     const hasText = state.segments.length || r.caption || r.screen_text;
     if (hasText) {
       const again = el("button", { className: "plain", type: "button", textContent: "Summarise again" });
       again.onclick = () => ui.busy(again, "Working…", () => summarise());
-      parts.push(el("div", { className: "row" }, again));
+      sum.push(el("div", { className: "row" }, again));
     }
-    if (state.segments.length)
-      parts.push(
-        el("h3", { textContent: "Transcript" }),
-        ...(state.low
-          ? [el("div", { className: "banner", textContent: "Backup engine used. This transcript may have mistakes." })]
-          : []),
-        el("ol", { className: "segs" }, ...state.segments.map(lineEl)),
-      );
-    parts.push(...inputs());
-    body.replaceChildren(...parts);
+    sum.push(...inputs());
+    summaryPane.replaceChildren(...sum);
+    transcriptPane.replaceChildren(
+      ...(state.segments.length
+        ? [
+            ...(state.low
+              ? [
+                  el("div", {
+                    className: "banner",
+                    textContent: "Backup engine used. This transcript may have mistakes.",
+                  }),
+                ]
+              : []),
+            el("ol", { className: "segs" }, ...state.segments.map(lineEl)),
+          ]
+        : [hint("No transcript yet. Upload the reel's audio or type what they say in the Summary tab.")]),
+    );
+    banglaPane.replaceChildren(...banglaBlock());
   }
 
   load();
-  return box;
+  return { status, summary: summaryPane, transcript: transcriptPane, bangla: banglaPane };
 }

@@ -1,7 +1,7 @@
 // Service worker (T27): lets the page open without a network and makes the app installable.
 // Page files are fetched network-first (a deploy shows at once) with the last copy as the offline fallback.
 // API calls (/v1/*) are never cached: library data is never stored in the browser.
-const CACHE = "reel-shell-v6";
+const CACHE = "reel-shell-v7";
 const SHELL = [
   "/",
   "/app.js",

@@ -2,42 +2,56 @@
    spacing only 4/8/12/16/24/32/48 px, 44 px tap targets, one focus ring. */
 :root {
   color-scheme: light;
-  --bg: #fafafa;
+  /* Deeper look (T56): a tinted page with white cards that float on a soft layered shadow. */
+  --bg: #eceef2;
   --surface: #ffffff;
-  --line: #dddddd;
-  --text: #1a1a1a;
-  --text-muted: #666666;
+  --line: #d9dbe0;
+  --text: #18181b;
+  --text-muted: #5f5f67;
   --accent: #c2410c;
   --on-accent: #ffffff;
   --success: #1f7a4d;
   --danger: #b3261e;
   --warn-bg: #fff4e5;
-  /* Glass look (T54): frosted white panels on the plain white page (owner: no coloured glow). */
-  --glass: rgba(255, 255, 255, 0.7);
-  --glass-strong: rgba(255, 255, 255, 0.82);
-  --glass-line: rgba(0, 0, 0, 0.06);
-  --hairline: rgba(0, 0, 0, 0.07);
-  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --glass: #ffffff;
+  --glass-strong: rgba(255, 255, 255, 0.9);
+  --glass-line: rgba(16, 24, 40, 0.06);
+  --hairline: rgba(16, 24, 40, 0.06);
+  --soft: #f4f5f7;
+  --player-bg: #e4e6ea;
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 1px 2px rgba(16, 24, 40, 0.05), 0 24px 60px rgba(16, 24, 40, 0.12);
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "Noto Serif Bengali", serif;
 }
-/* Dark only when the owner picks it with the theme button (T55, theme.js); light is the default. */
+/* Light-mode backgrounds to try (Look menu, theme.js); grey is the default. */
+:root[data-bg="stone"] {
+  --bg: #f1efea;
+}
+:root[data-bg="mist"] {
+  --bg: #e8edf4;
+}
+/* Dark only when the owner picks it in the Look menu; light is the default. Placed after the
+   backgrounds so dark always wins. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141414;
-  --surface: #1e1e1e;
-  --line: #333333;
-  --text: #eeeeee;
-  --text-muted: #a3a3a3;
+  --bg: #0c0d10;
+  --surface: #1d1e23;
+  --line: #2c2d33;
+  --text: #ededed;
+  --text-muted: #a1a1aa;
   --accent: #fb923c;
   --on-accent: #141414;
   --success: #5fd39a;
   --danger: #ff8a80;
   --warn-bg: #3a2a14;
-  --glass: rgba(38, 38, 38, 0.55);
-  --glass-strong: rgba(38, 38, 38, 0.78);
-  --glass-line: rgba(255, 255, 255, 0.09);
-  --hairline: rgba(255, 255, 255, 0.08);
-  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.35);
+  --glass: #17181c;
+  --glass-strong: rgba(23, 24, 28, 0.9);
+  --glass-line: rgba(255, 255, 255, 0.07);
+  --hairline: rgba(255, 255, 255, 0.06);
+  --soft: #1f2025;
+  --player-bg: #0f1013;
+  --shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 * {
@@ -644,7 +658,7 @@ a.reel:active {
   overflow-wrap: anywhere;
   margin: 8px 0 0;
 }
-.detail .meta {
+.reel-card .meta {
   overflow-wrap: anywhere;
 }
 
@@ -842,4 +856,287 @@ a.reel:active {
 }
 .add-boxes .help {
   margin: 0;
+}
+
+/* ---- Look menu (T56): light/dark and the three light backgrounds ------------------------------- */
+.look {
+  position: relative;
+}
+.look summary {
+  list-style: none;
+  cursor: pointer;
+}
+.look summary::-webkit-details-marker {
+  display: none;
+}
+.look-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: 300px;
+  padding: 16px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.look-panel .label {
+  margin: 0;
+}
+.look-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.look-row .chip-btn {
+  padding: 0 14px;
+  font-size: 14px;
+}
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+}
+/* The three tones being chosen (their own colours, shown as swatches). */
+.dot-grey {
+  background: #eceef2;
+}
+.dot-stone {
+  background: #f1efea;
+}
+.dot-mist {
+  background: #e8edf4;
+}
+
+/* ---- Workspace: list + open reel (T56) --------------------------------------------------------- */
+a.reel[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.reel-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-lg);
+  border-radius: 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.card-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--glass);
+  border-bottom: 1px solid var(--hairline);
+}
+.card-meta {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-head .logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button.small {
+  border-radius: 999px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.card-body {
+  padding: 20px 24px 32px;
+}
+.pad {
+  padding: 16px 24px;
+}
+.card-title {
+  font-family: var(--serif);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 400;
+  margin: 0;
+  outline: none;
+}
+.card-title.untitled {
+  font-size: 24px;
+  line-height: 32px;
+}
+.card-organize {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.field.compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.field.compact select {
+  width: auto;
+  border-radius: 999px;
+}
+.seg-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--soft);
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.seg-tab {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.seg-tab[aria-selected="true"] {
+  background: var(--glass);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: var(--shadow-soft);
+}
+.pane .parts p,
+.pane .summary {
+  line-height: 26px;
+}
+.reel-card .player {
+  max-width: 340px;
+  height: 600px;
+  margin: 0;
+  border-radius: 18px;
+  background: var(--player-bg);
+}
+.reel-card .explain-status:empty {
+  display: none;
+}
+.card-close .i-back {
+  display: none;
+}
+
+/* Wide screens: the list on the left, the open reel on the right (sticky, scrolls on its own). */
+@media (min-width: 1100px) {
+  body.reel-open main {
+    max-width: 1440px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  body.reel-open .workspace {
+    display: grid;
+    grid-template-columns: 500px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  body.reel-open .workspace > section {
+    grid-row: 1;
+  }
+  body.reel-open #detailView {
+    grid-column: 2;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+  }
+  body.reel-open .find {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body.reel-open .chips-row {
+    flex-wrap: wrap;
+  }
+  body.reel-open .filters-panel {
+    width: 440px;
+  }
+}
+
+/* Narrow screens: the open reel slides in from the right as a card over the list. */
+@media (max-width: 1099px) {
+  body.reel-open {
+    overflow: hidden;
+  }
+  #detailView {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: min(680px, calc(100% - 14px));
+    border-radius: 26px 0 0 26px;
+    animation: slide-in 0.28s ease-out;
+  }
+  body.reel-open::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgba(0, 0, 0, 0.25);
+  }
+  .card-close .i-back {
+    display: block;
+  }
+  .card-close .i-close {
+    display: none;
+  }
+  .card-body {
+    padding: 16px 16px 32px;
+  }
+  .card-title {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .reel-card .player {
+    max-width: 100%;
+    height: 70vh;
+  }
+  /* Messages show above the card while it is open. */
+  body.reel-open .msg:not(:empty) {
+    position: fixed;
+    z-index: 40;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--glass);
+    box-shadow: var(--shadow-lg);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #detailView {
+    animation: none;
+  }
 }
