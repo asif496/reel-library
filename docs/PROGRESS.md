@@ -215,9 +215,13 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - Owner: T57 glass look and T58 Instagram import "all good" (20 Nov 2026); both marked done.
 
+- GitHub: no remote yet and `gh` is not installed. Secret scan of all 87 tracked files and the full history: clean (`.env`, `.dev.vars`, `data/`, `chat.txt`, audio are git-ignored). Owner will create an empty **Private** repo later (no README/.gitignore/license) and paste its HTTPS URL.
+
 ## Start here next session (Day 8)
-0. T54-T58 done and confirmed by the owner.
-1. Then back to Gate 2 (anything slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
+0. T54-T58 done and confirmed by the owner (20 Nov 2026).
+1. **Push to GitHub**: owner pastes the empty private repo HTTPS URL -> `git branch -m master main`, `git remote add origin <url>`, `git push -u origin main` (the owner signs in to GitHub in the window that opens; never type a password for them).
+2. **Gate 3 (T35)**: ask the owner whether to restart it (10 real reels; score transcript, English summary, Bangla, title as good / small mistakes / wrong; pass = 9 of 10 with no wrong transcript or summary). Tip: the 60 imported Instagram reels already have captions, so Summarise needs no typing. Scores are matched read-only in D1 and recorded in `docs/limits.md`.
+3. If not Gate 3: next `todo` from PLAN.md (T36 Export JSON + CSV + local backup), or T50 when the owner has a Groq key.
 
 ## Earlier "start here" (Day 7)
 0. T51 and T53 confirmed on the phone by the owner (19 Nov 2026: "all good on the phone, summaries work"; US-8b ticked). Gate 3 scoring is paused; restart it only when the owner is ready.
