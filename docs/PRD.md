@@ -59,6 +59,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 **US-3 (F1):** As the owner, I want to import my WhatsApp chat so that old links are not lost.
 - [x] Given an exported chat, when I run the import, then only reel links are kept (adult, piracy, non-reel links skipped), duplicates and purged reels are skipped, and the run prints counts only.
 - [x] Re-running the import adds 0 reels and writes 0 rows.
+- [x] (T58, 20 Nov 2026) Given my Instagram data download (one DM chat, saved posts, saved collections), when I run `npm run import:instagram` then `npm run import:send -- live --file data/instagram-import.json`, then each reel is added once with its Instagram date, its caption (saved and searchable) and a title from the caption's first real line; reels already saved get an empty title/caption filled (never overwritten); my Instagram collections are created and filled. Nothing goes to an AI.
 
 **US-4 (F2):** As the owner, I want to search my library so that I find a reel in under 30 s.
 - [x] Given a word of 3+ characters in a title, note or tag, when I search, then matching reels are listed.

@@ -75,11 +75,13 @@ app.post("/v1/reels", async (c) => {
 
 // Bulk import (chat export). Up to IMPORT_MAX_ITEMS links per call; replies with counts only, never links.
 app.post("/v1/import", async (c) => {
-  const body = await c.req.json<{ items?: ImportItem[] }>().catch(() => ({}) as { items?: ImportItem[] });
+  type Body = { items?: ImportItem[]; source?: string };
+  const body = await c.req.json<Body>().catch(() => ({}) as Body);
   const items = Array.isArray(body.items) ? body.items : [];
   if (!items.length) return c.json({ error: "no_items" }, 400);
   if (items.length > IMPORT_MAX_ITEMS) return c.json({ error: "too_many_items", max: IMPORT_MAX_ITEMS }, 400);
-  return c.json(await importReels(c.env.DB, items));
+  const source = body.source === "instagram" ? "import_instagram" : "import_chat"; // T58
+  return c.json(await importReels(c.env.DB, items, source));
 });
 
 app.route("/v1", quota); // GET /v1/quota (read only)

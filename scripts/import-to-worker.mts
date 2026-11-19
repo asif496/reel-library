@@ -45,9 +45,17 @@ function toUnix(s: string | null): number | undefined {
   return Date.UTC(year, Number(mo) - 1, Number(d), hour - 6, Number(mi), Number(sec ?? 0)) / 1000;
 }
 
+// --file data/instagram-import.json (T58): items with title, caption and collection names. Default: chat import.
+const fileIdx = process.argv.indexOf("--file");
+const file = resolve(root, fileIdx > 0 ? process.argv[fileIdx + 1] : "data/chat-import.json");
 type Reel = { canonicalUrl: string; firstSeen: string | null };
-const { reels } = JSON.parse(readFileSync(resolve(root, "data/chat-import.json"), "utf8")) as { reels: Reel[] };
-let queue = reels.slice(0, limit).map((r) => ({ url: r.canonicalUrl, createdAt: toUnix(r.firstSeen) }));
+type Item = { url: string; createdAt?: number; title?: string; caption?: string; collections?: string[] };
+const data = JSON.parse(readFileSync(file, "utf8")) as { reels?: Reel[]; items?: Item[] };
+const source = data.items ? "instagram" : undefined;
+let queue: Item[] = data.items
+  ? data.items.slice(0, limit)
+  : (data.reels ?? []).slice(0, limit).map((r) => ({ url: r.canonicalUrl, createdAt: toUnix(r.firstSeen) }));
+const reelIdsByCollection = new Map<string, Set<string>>();
 console.log(`Target: ${target}. Reels to send: ${queue.length} (batches of ${batchSize}).`);
 
 const total = {
@@ -56,6 +64,7 @@ const total = {
   invalid: 0,
   unresolved: 0,
   withTitle: 0,
+  filled: 0,
   rowsWritten: 0,
   retried: 0,
   failedBatches: 0,
@@ -68,7 +77,10 @@ while (queue.length) {
   const r = await fetch(`${base}/v1/import`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ items: batch }),
+    body: JSON.stringify({
+      source,
+      items: batch.map(({ url, createdAt, title, caption }) => ({ url, createdAt, title, caption })),
+    }),
   }).catch((e: Error) => ({ ok: false, status: 0, statusText: e.message }) as Response);
   if (!r.ok) {
     total.failedBatches++;
@@ -76,9 +88,18 @@ while (queue.length) {
     if (r.status === 401 || total.failedBatches >= 3) break;
     continue;
   }
-  const rep = (await r.json()) as Omit<typeof total, "retried" | "failedBatches"> & { retry: number[] };
-  for (const k of ["added", "duplicates", "invalid", "unresolved", "withTitle", "rowsWritten"] as const)
-    total[k] += rep[k];
+  const rep = (await r.json()) as Omit<typeof total, "retried" | "failedBatches"> & {
+    retry: number[];
+    ids?: (string | null)[];
+  };
+  for (const k of ["added", "duplicates", "invalid", "unresolved", "withTitle", "filled", "rowsWritten"] as const)
+    total[k] += rep[k] ?? 0;
+  batch.forEach((it, i) => {
+    const id = rep.ids?.[i];
+    if (!id) return;
+    for (const name of it.collections ?? [])
+      reelIdsByCollection.set(name, (reelIdsByCollection.get(name) ?? new Set()).add(id));
+  });
   if (rep.retry.length) {
     total.retried += rep.retry.length;
     queue = [...rep.retry.map((i) => batch[i]), ...queue];
@@ -88,3 +109,30 @@ while (queue.length) {
   );
 }
 console.log("Totals:", total);
+
+// Collections (T58): find or create each one by name, then add its reels (adding twice is harmless).
+if (reelIdsByCollection.size) {
+  const call = (method: string, path: string, body?: unknown) =>
+    fetch(`${base}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const list = (await (await call("GET", "/v1/collections")).json()) as {
+    collections: { id: string; name: string }[];
+  };
+  for (const [name, ids] of reelIdsByCollection) {
+    let col = list.collections.find((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (!col) {
+      const res = await call("POST", "/v1/collections", { name: name.trim() });
+      col = (await res.json()) as { id: string; name: string };
+      console.log(`collection created (HTTP ${res.status})`);
+    }
+    const codes: Record<number, number> = {};
+    for (const id of ids) {
+      const res = await call("PUT", `/v1/collections/${encodeURIComponent(col.id)}/reels/${encodeURIComponent(id)}`);
+      codes[res.status] = (codes[res.status] ?? 0) + 1;
+    }
+    console.log(`collection "${name.trim()}": ${ids.size} reels, answers`, codes);
+  }
+}

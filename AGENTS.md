@@ -17,6 +17,7 @@ Reel Library is a personal, $0/month library for saving, finding, organizing and
 - Deploy: `cd apps/worker && npx wrangler deploy` (only after tests + types pass; then run the smoke checklist in docs/TESTING.md)
 - Logs: `cd apps/worker && npx wrangler tail`
 - Chat import: `npm run import:chat -- path/to/chat.txt`, then `npm run import:send -- local|live`
+- Instagram import (T58): `npm run import:instagram -- <path/to/your_instagram_activity> --chat <inbox folder>`, then `npm run import:send -- local|live --file data/instagram-import.json`
 - Transcription eval (spends Gemini quota; use a test reel): `npm run eval:transcribe -- live|local <reelId> [--backup]`
 
 ## Read before you work

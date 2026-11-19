@@ -234,6 +234,67 @@ describe("import", () => {
     expect((await call("POST", "/v1/import", { items: [] })).status).toBe(400);
   });
 
+  it("T58: saves a given title and caption (searchable) and returns the reel ids", async () => {
+    const r = await call("POST", "/v1/import", {
+      source: "instagram",
+      items: [
+        {
+          url: "https://www.instagram.com/reel/T58AAA1/",
+          title: "  Free   NASA course  ",
+          caption: "Free NASA course for students\n#nasa zebrafinch",
+          createdAt: 1767225600,
+        },
+        { url: "https://www.instagram.com/reel/T58AAA1/?igsh=x" }, // same reel twice in one batch
+        { url: "not a link" },
+      ],
+    });
+    expect(r.json).toMatchObject({ added: 1, duplicates: 1, invalid: 1, withTitle: 1, filled: 0 });
+    const id = r.json.ids[0];
+    expect(typeof id).toBe("string");
+    expect(r.json.ids).toEqual([id, id, null]);
+    const row = await env.DB.prepare("SELECT title, caption, source, created_at FROM reels WHERE id = ?")
+      .bind(id)
+      .first();
+    expect(row).toEqual({
+      title: "Free NASA course",
+      caption: "Free NASA course for students\n#nasa zebrafinch",
+      source: "import_instagram",
+      created_at: 1767225600,
+    });
+    const s = await call("GET", "/v1/search?q=zebrafinch");
+    expect(s.json.reels.map((x: { id: string }) => x.id)).toEqual([id]);
+  });
+
+  it("T58: fills an empty title/caption on a reel already saved, never overwrites", async () => {
+    const empty = await addReel("https://www.instagram.com/reel/T58BBB1/"); // Instagram gives no title
+    const titled = await addReel("https://www.instagram.com/reel/T58BBB2/");
+    await call("PATCH", "/v1/reels/" + titled, { title: "My own title" });
+    const r = await call("POST", "/v1/import", {
+      items: [
+        { url: "https://www.instagram.com/reel/T58BBB1/", title: "From export", caption: "otterkettle words" },
+        { url: "https://www.instagram.com/reel/T58BBB2/", title: "Should not replace" },
+      ],
+    });
+    expect(r.json).toMatchObject({ added: 0, duplicates: 2, filled: 1 });
+    expect(r.json.ids).toEqual([empty, titled]);
+    const a = await env.DB.prepare("SELECT title, caption FROM reels WHERE id = ?").bind(empty).first();
+    expect(a).toEqual({ title: "From export", caption: "otterkettle words" });
+    const b = await env.DB.prepare("SELECT title FROM reels WHERE id = ?").bind(titled).first();
+    expect(b).toEqual({ title: "My own title" });
+    const s = await call("GET", "/v1/search?q=otterkettle");
+    expect(s.json.reels.map((x: { id: string }) => x.id)).toEqual([empty]);
+  });
+
+  it("T58: trims an over-long title and caption", async () => {
+    const r = await call("POST", "/v1/import", {
+      items: [{ url: "https://www.instagram.com/reel/T58CCC1/", title: "t".repeat(400), caption: "c".repeat(6000) }],
+    });
+    const row = await env.DB.prepare("SELECT length(title) AS t, length(caption) AS c FROM reels WHERE id = ?")
+      .bind(r.json.ids[0])
+      .first();
+    expect(row).toEqual({ t: 300, c: 5000 });
+  });
+
   it("skips reels that were purged (tombstone)", async () => {
     await env.DB.prepare(
       "INSERT INTO tombstones (entity_type, entity_id, dedupe_key, deleted_at) VALUES ('reel', 'old', 'instagram:GONE01', 1)",

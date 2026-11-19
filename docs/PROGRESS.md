@@ -210,10 +210,11 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T57 live** (owner OK, "deploy and save everything"): commit `5691c4f`, deployed `97489989` (no migration); new code on 10/10 at once (`sw.js` v9, page with `.orbs`, `blur(9px)` in CSS). Live smoke passed: all page files 200; CSP on `/`; health OK; no token 401; login without `X-Reel` 403; reel detail 200; search English + 2-letter Bangla 200; re-add 409; untitled 82. No live data changed.
 
+- **T58 Instagram import built**: `scripts/import-instagram.ts` reads the DM chat, saved posts and saved collections from the Instagram download (post link, caption, date; creators' profile links ignored) -> `data/instagram-import.json` (64 reels: 63 Instagram + 1 YouTube; 62 with caption, 51 with a title from the caption; collections learning 4, Business 2). `POST /v1/import` takes optional `title`/`caption` and `source: "instagram"` (`import_instagram`), fills empty title/caption on reels already saved (never overwrites), returns `ids`; `import-to-worker.mts --file` sends them and fills collections. 3 new tests (`npm test` 149 pass), type check clean. Local run: 64 added, re-run 0 added / 64 duplicates, caption words searchable, collections filled; a first local run showed 15 saved posts dated today (reader bug, fixed: each saved post now keeps its own date; local test rows cleared and re-imported, all 64 dated).
+
 ## Start here next session (Day 8)
 0. **T57**: owner checks phone + PC (light and dark). Then mark T57 done.
 1. Then back to Gate 2 (anything slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
-1. Then back to Gate 2 (ask what felt slow, wrong or missing) and Gate 3 (restart scoring when the owner is ready).
 
 ## Earlier "start here" (Day 7)
 0. T51 and T53 confirmed on the phone by the owner (19 Nov 2026: "all good on the phone, summaries work"; US-8b ticked). Gate 3 scoring is paused; restart it only when the owner is ready.
