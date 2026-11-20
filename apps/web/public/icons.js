@@ -52,10 +52,12 @@ export function uiIcon(name, size = 18) {
   };
   for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, String(v));
   const path = document.createElementNS(NS, "path");
-  path.setAttribute("d", name === "back" ? "m15 18-6-6 6-6" : "M6 6l12 12M18 6 6 18");
+  path.setAttribute("d", UI_PATHS[name] || UI_PATHS.close);
   svg.append(path);
   return svg;
 }
+
+const UI_PATHS = { back: "m15 18-6-6 6-6", close: "M6 6l12 12M18 6 6 18", check: "M4 12.5l5 5L20 6.5" };
 
 /** The platform's logo as an <svg> (decorative: the platform name is always written next to it). */
 export function platformIcon(platform, size = 22) {

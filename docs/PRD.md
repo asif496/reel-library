@@ -34,13 +34,13 @@ Non-goals (v1):
 | F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone; "Delete forever" and "Empty Trash" (T53) | P0 | built |
 | F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, or type the reel's text in 3 boxes (caption, what they say, text on screen) -> Bangla transcript with timestamps -> summary (2-3 sentences), explanation of the core idea and up to 6 key points in English, Bangla on request; transcript editable. YouTube: automatic from the link when saved one by one (T51) | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33), summary parts + boxes + YouTube (T51); Gate 3 pending |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
-| F6 | Export JSON + CSV and a local backup script | P1 | not started |
-| F7 | Bulk actions (tag, add to collection, delete many) | P1 | not started |
-| F8 | Browser extension (MV3) or bookmarklet sending the current URL | P1 | not started |
+| F6 | Export JSON + CSV and a local backup script | P1 | live 21 Nov 2026 (T36) |
+| F7 | Bulk actions (tag, add to collection, delete many) | P1 | live 21 Nov 2026 (T37) |
+| F8 | Bookmark button sending the current URL (owner chose it over an MV3 extension) | P1 | live 21 Nov 2026 (T38) |
 | F9 | Find information + fact-check: <=3 claims and <=3 searches per reel, evidence quotes with links, labels, confidence band, golden-set runner | P2 (v2) | schema + 10 golden claims only |
 | F10 | Local faster-whisper worker (offline or private files, or when Gemini quota is used up) | P2 | moved to optional on 10 Nov 2026 |
-| F11 | Personal MCP route so an AI assistant can search the library | P2 | not started |
-| F12 | Smart collections, semantic search | P2 | not started |
+| F11 | Personal MCP route so Claude Code can search the library (read only) | P2 | live 21 Nov 2026 (T46) |
+| F12 | Smart collections, search by meaning | P2 | live 21 Nov 2026 (T47) |
 | F13 | iPhone Shortcut capture | cut | Android only (decided 18 Nov 2026) |
 
 Sign-in (one owner token, cookie for the page) is required by every feature and is specified in docs/SECURITY.md rather than as a feature.
@@ -96,6 +96,23 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] Bangla is hidden; "Show in Bangla" translates all three parts once and keeps them; "Hide Bangla" hides them. (API and screen T51; phone check 19 Nov 2026.)
 - [x] For a Facebook, Instagram or TikTok link, the Add form shows 3 optional boxes (Caption, What they say, Text on screen); if any is filled, the summary is made right after saving and the reel opens. The same boxes are on the reel page ("Change the reel's text"). Lines with no letters (counters, digits) are dropped from "What they say". (API and screen T51; phone check 19 Nov 2026.)
 - [x] When I save a public YouTube link one at a time (Add form or share sheet), Gemini reads the first 5 minutes from the link and the summary appears by itself; older YouTube reels have an "Explain from YouTube" button; chat imports never run it. A private or removed video says so in plain words. (API and screen T51; phone check 19 Nov 2026.)
+
+**US-10 (F6, T36):** As the owner, I want my own copy of the library so that nothing is lost if Cloudflare loses it.
+- [ ] On the More screen, "Download backup (JSON)" and "Download spreadsheet (CSV)" save every reel (Trash included) with notes, tags, collections, summary and transcript; the CSV opens in Excel with Bangla readable. (Built; owner check after deploy.)
+- [x] `npm run backup -- live` saves `data/backups/reel-library-<date>.json` and `.csv` (git-ignored) and prints counts only.
+
+**US-11 (F7, T37):** As the owner, I want to act on many reels at once.
+- [ ] "Select" on the Library list; tapping rows ticks them; the bar adds a tag, adds them to a collection or moves them to Trash (two taps). Restore still works one by one. (Built; owner check after deploy.)
+
+**US-12 (F8, T38):** As the owner, I want to save a reel from my computer browser in one click.
+- [ ] After dragging "Save to Reel Library" (More screen) to the bookmarks bar, clicking it on a reel page opens a small window that says "Saved" / "Already saved" and closes. (Built; owner check after deploy.)
+
+**US-13 (F12, T47):** As the owner, I want lists that fill themselves and a search that understands meaning.
+- [ ] A smart list (platform, stars, status, tag, untitled) shows every matching reel without adding them by hand, and updates by itself.
+- [ ] With "Meaning" on, searching "money tips" finds a reel about saving cash. Only title, caption, text on screen, summary and transcript are used, never notes, tags, ratings, status or collections.
+
+**US-14 (F11, T46):** As the owner, I want to ask Claude Code about my saved reels.
+- [ ] After a one-time setup, Claude Code can search (words or meaning), read a reel's summary and transcript, and list recent reels. It cannot change anything, and never sees notes, tags, ratings, status or collections.
 
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
 - [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.

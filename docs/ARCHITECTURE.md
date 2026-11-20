@@ -1,5 +1,5 @@
 # Architecture: Reel Library
-Status: approved | Last updated: 2026-11-19 (T51)
+Status: approved | Last updated: 2026-11-21 (T36-T38, T46, T47)
 
 One Cloudflare Worker serves the web page, the API and the daily job, with one D1 database. AI and search are outside free services called only from the Worker. Built for one user and $0 (docs/PRD.md, docs/limits.md).
 
@@ -12,7 +12,8 @@ One Cloudflare Worker serves the web page, the API and the daily job, with one D
 | Search | SQLite FTS5 with `trigram` tokenizer + LIKE for terms under 3 characters | `unicode61` broke Bangla words into fragments (false matches); trigram is correct |
 | Web page | Plain HTML + CSS + vanilla JS files in `apps/web/public/`, served by the same Worker as static assets; PWA manifest + service worker for the Android share sheet | No framework or build step, one deploy, same address (decided 2026-11-18) |
 | Shared logic | `packages/shared` (TypeScript, imported by the Worker and by scripts) | URL rules and the chat classifier must be identical everywhere |
-| Scheduled jobs | Cron Trigger `0 3 * * *` (1 of 5 free) | Purges Trash after 30 days |
+| Scheduled jobs | Cron Triggers `0 3 * * *` and `15 * * * *` (2 of 5 free) | Purges Trash after 30 days; hourly meaning fingerprints (T47) |
+| Search by meaning | Workers AI `@cf/baai/bge-m3` (1,024 dims, multilingual) + Vectorize index `reel-meaning` (cosine), Free plan | Same Cloudflare account, no card; limits in `docs/limits.md` (T47) |
 | Login limit | Workers Rate Limiting binding `AUTH_LIMITER` (10 per 60 s) + in-memory backstop | Free; counts failures without writing to D1 |
 | Transcription | Gemini `gemini-3.5-flash-lite` (AI Studio Free, 500 requests/day) -> fallback Workers AI `@cf/openai/whisper-large-v3-turbo` | Gemini correct on 5/5 Bangla test clips; turbo 0/5 fully usable, so its output is flagged low confidence |
 | Summary + translation | Gemini Flash Lite -> fallback Groq `gpt-oss-120b` (8K tokens/min) | Free daily quotas; English summary first, then Bangla translation |
@@ -38,9 +39,15 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 |---|---|---|
 | `apps/worker/src/index.ts` | App setup, login/logout, auth middleware wiring, top-level routes, `scheduled()` | SQL, parsing, business rules |
 | `apps/worker/src/auth.ts` | Token check, cookie, CSRF header, failed-login limit | Anything else |
-| `apps/worker/src/library.ts` | Library routes: list, detail, PATCH, trash/restore, search, tags, purge | Network calls to platforms |
+| `apps/worker/src/library.ts` | Library routes: list, detail, PATCH, trash/restore, tags, purge | Network calls to platforms |
+| `apps/worker/src/filters.ts` | The Library filter rules (`ruleFromQuery`, `cleanRule`, `ruleWhere`), shared by the list and smart lists (T47) | SQL built from values |
+| `apps/worker/src/search.ts` | `GET /v1/search`: words (FTS5 + LIKE) or `mode=meaning` (T47) | |
+| `apps/worker/src/export.ts` | `GET /v1/export` JSON/CSV pages (T36) | Writes |
+| `apps/worker/src/bulk.ts` | `POST /v1/reels/bulk` (T37) | |
+| `apps/worker/src/meaning.ts` | Meaning fingerprints: `reelText` allowlist, `embed` (quota first), `refreshMeaning` (Cron + `POST /v1/meaning/refresh`), `GET /v1/meaning` (T47) | Notes, tags, ratings, status, collections |
+| `apps/worker/src/mcp.ts` | `POST /v1/mcp`: read-only MCP server for Claude Code (T46) | Writes; private fields |
 | `apps/worker/src/reels.ts` | Add one reel (`addReel`: normalize, resolve, duplicate check, metadata, insert) and bulk import (D1 batch statements) | HTTP response shaping beyond the route |
-| `apps/worker/src/collections.ts` | Collection routes (T24): list, create, open, rename, delete, add/remove a reel | Reel edits (those stay in `library.ts`) |
+| `apps/worker/src/collections.ts` | Collection routes (T24): list, create, open, rename, delete, add/remove a reel; smart lists with a `rule` (T47) | Reel edits (those stay in `library.ts`) |
 | `apps/worker/src/meta.ts` | Short-link resolving; `ADAPTERS` table, one per platform with its `allowed` fields list (enforced by `pickAllowed`); `metaCost` (subrequests per link) | DB access |
 | `apps/worker/src/explain.ts` | Explain upload (T31): `POST /v1/reels/:id/explain` (upload -> transcript; `?engine=backup` forces Workers AI on a file up to 2 MB, for T34 measuring) | Provider calls outside `guardedCall` |
 | `apps/worker/src/transcript.ts` | `GET /v1/reels/:id/transcript`, `PATCH /v1/reels/:id/transcript/:seq` (correct one line, T33), `saveTranscript` (the only code that replaces a whole transcript + its search row) | Provider calls |
@@ -54,7 +61,7 @@ Local PC scripts (scripts/) -> /v1/import with the owner token
 | `scripts/` | Local CLI scripts run with tsx (chat import, send to Worker) | Code the Worker imports |
 | `spikes/` | Throwaway experiments, kept for reference | Anything production imports |
 | `eval/` | Golden claims and future eval runners | |
-| `apps/local-worker/`, `apps/extension/` | Empty; reserved for F10 and F8 | |
+| `apps/local-worker/`, `apps/extension/` | Empty; reserved for F10 (F8 became a bookmark button, T38) | |
 
 The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wrangler.jsonc`; `page.ts` removed in T19). Screens use hash routes: `#/` library, `#/trash`, `#/reel/<id>` detail.
 
@@ -121,6 +128,13 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-20: Glassmorphism (T57, owner request with example images): blurred colour shapes in one fixed `.orbs` layer behind see-through cards (`backdrop-filter`); Warm stone is the only light background, so the Look menu went back to a one-tap light/dark button. CSS only, no images.
 - 2026-11-20: Instagram data-download import (T58): an offline script reads the owner's DM chat, saved posts and saved collections (post link, caption, date only), `POST /v1/import` accepts optional `title`/`caption` and `source: "instagram"`, fills only empty titles/captions on reels already saved, and returns `ids` so the sender can fill collections through the normal collection routes. No schema change.
 - 2026-11-18: Transcription prompt `transcribe-v3` asks harder for the `LANG:` line; when it is still missing, the language is guessed from the text (Bengali script -> bn; at least 25% common English words -> en; else unknown, so the Bengali-script retry still runs), because Gemini left the line out in every T31 run (T34).
+- 2026-11-21: Export (T36) is paged (100 reels a request) and the browser or `scripts/backup.mts` joins the pages, because one big response could pass the 10 ms CPU limit; CSV cells starting with = + - @ get a leading ' (formula injection). Notes are exported: the file only reaches the owner.
+- 2026-11-21: Bulk actions (T37) bind the ids as one JSON array through `json_each`, max 100, because D1 allows 100 bound parameters per query.
+- 2026-11-21: Browser capture (T38) is a bookmark button that opens the existing share page, not an MV3 extension (owner choice): no new files to install or update, no server change.
+- 2026-11-21: Smart lists (T47) store a filter rule on `collections.rule` and run the same `filters.ts` code as the Library list, so a rule can never mean something the list filters do not.
+- 2026-11-21: Search by meaning (T47) uses Workers AI `bge-m3` fingerprints kept in Vectorize (owner approved both halves of T47). Embedding calls spend from the `workers_ai` quota (fail closed) but are not logged in `analysis_runs`: one call covers up to 50 reels and `analysis_runs.kind` would need another table rebuild. Fingerprints are made by an hourly Cron and on request, never on save, so saving stays fast. Only title, caption, text on screen, summary and transcript go in (`MeaningInput`).
+- 2026-11-21: Claude Code access (T46) is a hand-written MCP endpoint (JSON-RPC over HTTP, no SDK package) behind the owner token, read only, for Claude Code only (owner choice; claude.ai connectors would need OAuth). Tool results go to Anthropic, so they carry only what may leave (same allowlist as AI calls), and word search there runs on the title and transcript columns only.
+- 2026-11-21: The Worker's main module (`index.ts`) exports only the handler object; shared constants live in their own modules (`MEANING_CRON` in `meaning.ts`), because workerd refuses to start when the main module exports a plain value.
 
 ## Open questions
 - [x] Spike before F4 (T29, 18 Nov 2026): yes, a 19.3 MB upload streams to the Gemini Files API in 2-4 ms CPU (`docs/limits.md`). The 20 MB cap stays.

@@ -1,5 +1,5 @@
 # Security: Reel Library
-Status: approved | Last updated: 2026-11-19 (T51)
+Status: approved | Last updated: 2026-11-21 (T36-T38, T46, T47)
 
 The site is on the open internet (workers.dev) and holds private notes, so every rule here is enforced on the server. Read with docs/ARCHITECTURE.md and docs/DATABASE.md.
 
@@ -72,6 +72,11 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 - F4: uploads a 2 GB file or a renamed `.exe` -> rejected by size and first-bytes check before any call.
 - F4: a transcript contains instructions to the model -> treated as data; output schema-checked.
 - F5: two Explain clicks at once at the limit -> atomic `UPDATE ... WHERE used + n <= limit` lets only one through.
+- F6 (T36): the export holds private notes -> owner only (`requireOwner`), `cache-control: no-store`, files go to the owner's browser or `data/backups/` (git-ignored); CSV cells that start with = + - @ get a leading ' so a spreadsheet never runs them.
+- F7 (T37): a request with 10,000 ids or SQL in an id -> max 100 ids, each `[\w-]{1,64}`, bound as one JSON array through `json_each`.
+- F8 (T38): the bookmark only opens our own `/share` page with the current link; saving still needs the HttpOnly cookie, and the share page shows the link with `textContent`.
+- F11 (T46): the MCP endpoint is behind the owner token (Bearer), read only, and its results go to Anthropic through Claude Code: they carry only title, platform, link, author, date, caption, text on screen, summary and transcript; word search there runs on the title and transcript columns, so a note-only or tag-only word never reveals a reel. The token sits in the owner's local Claude Code settings; if that file leaks, rotate the token.
+- F12 (T47): search by meaning sends the reel's allowed text (never notes, tags, ratings, status, collections) and the owner's search words to Workers AI (Cloudflare) after the quota guard; fingerprints are stored in the owner's own Vectorize index.
 
 ## Gaps in the code today (to become plan tasks, highest risk first)
 1. Fixed 2026-11-18 (T16): `requireOwner` now runs on `/v1/*` with an explicit public list (`PUBLIC_PATHS` in `index.ts`).

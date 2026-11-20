@@ -1,7 +1,7 @@
 # Testing: Reel Library
 Status: approved | Last updated: 2026-11-18
 
-"Done" means the tests below pass, not "it should work". Today: `npm test` runs 121 tests (shared 64 + worker 57), all passing.
+"Done" means the tests below pass, not "it should work". Today (21 Nov 2026): `npm test` runs 177 tests (shared 64 + worker 113 in 6 files: `worker`, `export`, `bulk`, `smart`, `meaning`, `mcp`), all passing. New test files each get their own local D1.
 
 ## Layers
 | Layer | Tool | Covers | Command |
@@ -32,6 +32,8 @@ No browser end-to-end tool (e.g. Playwright) for now: it would be a new dependen
 - No real network: stub `fetch` with `vi.spyOn(globalThis, "fetch")` as `stubNetwork()` does; AI providers get recorded sample responses.
 - All tests in one file share one local D1 (no per-test reset with vitest 4 + pool 0.15): every test uses its own reel ids/URLs, and a fresh client IP (`10.0.0.<n>`) so the login limit never leaks between tests.
 - Test-only token lives in `apps/worker/vitest.config.ts`; never the real one.
+
+Fakes for providers: tests pass a fake `AI` and `VECTORIZE` in `env` (see `test/meaning.test.ts`); never the real services.
 
 ## Live smoke checklist (after each deploy, about 5 minutes)
 Wait until the new version answers every request before checking new routes: after `wrangler deploy` some requests still reach the old version for 4 to 13 minutes (T32, T33 deploys, 18 Nov 2026), even though `wrangler deployments status` already says 100%. Probe a new route until 10 of 10 answers come from the new code.

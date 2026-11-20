@@ -22,7 +22,13 @@ export const QUOTAS: readonly QuotaDef[] = [
     limit: 475,
     tz: "America/Los_Angeles",
   },
-  { provider: "workers_ai", unit: "neurons", label: "Workers AI (speech backup)", limit: 9_500, tz: "UTC" },
+  {
+    provider: "workers_ai",
+    unit: "neurons",
+    label: "Workers AI (speech backup, meaning search)",
+    limit: 9_500,
+    tz: "UTC",
+  },
   { provider: "groq_chat", unit: "requests", label: "Groq (summary backup)", limit: 950, tz: "UTC" },
   { provider: "groq_chat", unit: "tokens", label: "Groq tokens", limit: 190_000, tz: "UTC" },
 ];

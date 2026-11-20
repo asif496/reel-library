@@ -217,9 +217,36 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - GitHub: no remote yet and `gh` is not installed. Secret scan of all 87 tracked files and the full history: clean (`.env`, `.dev.vars`, `data/`, `chat.txt`, audio are git-ignored). Owner will create an empty **Private** repo later (no README/.gitignore/license) and paste its HTTPS URL.
 
-## Start here next session (Day 8)
+## Day 8: 21 Nov 2026 (GitHub; T36, T37, T38, T46, T47 built)
+
+### Done
+- **GitHub**: branch renamed `master` -> `main`, remote `origin` = the owner's private repo `asif496/reel-library`. My push could not open the sign-in window (no interactive terminal); the owner ran `git push -u origin main` in the VS Code terminal and signed in. Checked: `origin/main` = local `main` (`792c42d`, 58 commits). From now on commits go to `main`.
+- Gate 3 (T35): owner said **no** for now (tally still 0 of 10).
+- Owner asked for T36 plus 3 more; picked T37, T38, T46, T47 (all four). Choices: T47 both halves, T46 Claude Code only, T38 bookmark button. Plan approved (plan mode, more than 3 files).
+- **T36 export**: `src/export.ts` `GET /v1/export?format=json|csv` (pages of 100, Trash + notes + tags + collections + newest summary + transcript; CSV formula guard), `scripts/backup.mts` (`npm run backup -- live|local` -> `data/backups/reel-library-<local date>.json/.csv`, BOM for Excel), Backup buttons on the More screen (`more.js`). Quota tab renamed **More**.
+- **T37 select many**: `src/bulk.ts` `POST /v1/reels/bulk` (add_tag / add_to_collection / trash, max 100 ids via `json_each`), `bulk.js` (Select button, ticked rows, glass action bar above the phone tab bar).
+- **T38 bookmark**: "Save to Reel Library" bookmark on the More screen opens `/share?url=` in a small window named `reelsave`; `share.js` closes it 2 s after Saved / Already saved (4 s after a YouTube summary).
+- **T47 smart lists**: migration `0007_smart_meaning` (`collections.rule`, `reel_vectors`), `src/filters.ts` (list filters shared with smart lists), smart routes in `collections.ts`, `smart.js` form ("Make it a smart list"). Search moved to `src/search.ts`.
+- **T47 meaning search**: `src/meaning.ts` (`reelText` allowlist, `embed` with quota first, `refreshMeaning`, `GET /v1/meaning`, `POST /v1/meaning/refresh`), `GET /v1/search?mode=meaning`, hourly Cron `15 * * * *`, Meaning switch beside search, status line on More. Limits checked from Cloudflare docs and recorded in `limits.md` (Vectorize Free: 5M stored / 30M queried dims a month; bge-m3 1,075 neurons per M tokens). **Vectorize binding not yet in `wrangler.jsonc`**: the index does not exist yet (needs owner OK).
+- **T46 MCP**: `src/mcp.ts` `POST /v1/mcp` (initialize, ping, tools/list, tools/call: search_reels words|meaning, get_reel, recent_reels), read only, no notes/tags/ratings/status/collections; word search on title + transcript columns only.
+- Tests: 5 new files (export 5, bulk 6, smart 5, meaning 7, mcp 5); **`npm test` 177 pass (64 + 113)**, both type checks clean, Prettier clean (except the 2 untracked files). Bugs the tests found: smart-list tag " #food" kept its # (fixed); upsert from SELECT needs `WHERE true` (fixed).
+- Local check (migration 0007 local only; second local server on port 8788 with a throwaway token, because reading `.dev.vars` was refused): export JSON/CSV, backup script (88 reels, 2 in Trash), Select + Add tag on 2 reels (phone width), More screen, bookmark share page "Saved", smart list "Instagram" (64 reels, no Remove buttons), Meaning switch says "not switched on yet"; no console/CSP errors, no control under 44 px, no sideways scroll. Fixed during the check: `index.ts` may only export the handler (workerd refused `MEANING_CRON`), smart-list checkbox size, Workers AI quota label, backup file date (local, not UTC). Test data removed.
+
+### Findings
+- `cleanTags` (PATCH tags) keeps a "#" when the tag starts with a space (" #x"); the new `cleanRule` handles it. Small, not fixed (old behaviour, has tests).
+- The editing tools turn a written `﻿` escape into the invisible character; use `String.fromCharCode(0xfeff)`.
+
+- **Live** (owner: "yes to all 4"): Vectorize index `reel-meaning` created (1,024 dims, cosine) and bound as `VECTORIZE`; migration 0007 remote at **20:39 UTC 20 Nov** (= 02:39 21 Nov Bangladesh; Time Travel point); before/after: 425 reels in the library, 3 collections, 0 smart, 0 vectors. `npm audit --omit=dev`: 0. Deployed **`19c5d685`** (triggers `0 3 * * *` + `15 * * * *`); new code on 10/10 at once. Live smoke passed: page files 200, CSP, health, 401 without token on reels/export/meaning/mcp/bulk, login without `X-Reel` 403, list + cursor, platform filter, English + 2-letter Bangla search, untitled 90, re-add 409, export 425 reels in 5 pages + 3 collections, CSV header, MCP tools/list 3 + search_reels without private fields. Meaning index built: 346 ready, 79 no text, 112 neurons.
+- Binding the index made the test runtime add a remote-only Vectorize stand-in; the `mcp` and `meaning` test helpers now pass `VECTORIZE: undefined` (tests that need it pass the fake). No assertion changed.
+
+## Start here next session (Day 9)
+1. Owner: connect Claude Code (MCP, steps in chat) and drag the bookmark; try Backup, Select, smart list, Meaning.
+2. Owner checks T36-T38, T46, T47 on phone + PC; tick US-10 to US-14 in the PRD, mark the tasks done in PLAN.
+3. Then Gate 3 (T35) when the owner wants, or T50 when there is a Groq key.
+
+## Earlier "start here" (Day 8)
 0. T54-T58 done and confirmed by the owner (20 Nov 2026).
-1. **Push to GitHub**: owner pastes the empty private repo HTTPS URL -> `git branch -m master main`, `git remote add origin <url>`, `git push -u origin main` (the owner signs in to GitHub in the window that opens; never type a password for them).
+1. **Push to GitHub**: done 21 Nov 2026.
 2. **Gate 3 (T35)**: ask the owner whether to restart it (10 real reels; score transcript, English summary, Bangla, title as good / small mistakes / wrong; pass = 9 of 10 with no wrong transcript or summary). Tip: the 60 imported Instagram reels already have captions, so Summarise needs no typing. Scores are matched read-only in D1 and recorded in `docs/limits.md`.
 3. If not Gate 3: next `todo` from PLAN.md (T36 Export JSON + CSV + local backup), or T50 when the owner has a Groq key.
 

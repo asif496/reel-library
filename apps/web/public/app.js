@@ -4,6 +4,9 @@
 
 import { errorText, explainTabs, textBoxes } from "./explain.js";
 import { platformIcon, uiIcon } from "./icons.js";
+import { backupSection, bookmarkSection, meaningSection } from "./more.js";
+import { initBulk } from "./bulk.js";
+import { ruleFields, ruleText } from "./smart.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -280,6 +283,15 @@ function emptyText(view, q, p) {
   return "No reels yet. Paste a link above to save your first one.";
 }
 
+// Search by meaning (T47): the "Meaning" button next to search switches the search mode.
+const byMeaning = () => $("modeBtn").getAttribute("aria-pressed") === "true";
+function meaningError(status, j) {
+  if (status === 429 && j.resets_at)
+    return "Daily Workers AI limit reached. Search by words, or try again after " + timeText(j.resets_at) + ".";
+  if (status === 503) return "Search by meaning is not switched on yet. Search by words instead.";
+  return "Search by meaning is not available right now. Search by words instead.";
+}
+
 async function loadList(view, append = false) {
   const q = $("q").value.trim(),
     p = platformFilter,
@@ -288,7 +300,7 @@ async function loadList(view, append = false) {
     review = $("review").value;
   let path;
   if (view === "trash") path = "/v1/trash";
-  else if (q) path = "/v1/search?q=" + encodeURIComponent(q);
+  else if (q) path = "/v1/search?q=" + encodeURIComponent(q) + (byMeaning() ? "&mode=meaning" : "");
   else
     path =
       "/v1/reels?limit=" +
@@ -299,6 +311,10 @@ async function loadList(view, append = false) {
       (review ? "&review_status=" + encodeURIComponent(review) : "") +
       (append && cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
   const res = await api(path);
+  if (q && byMeaning() && (res.status === 429 || res.status === 503 || res.status === 502)) {
+    const j = await res.json().catch(() => ({}));
+    return say(meaningError(res.status, j), "error");
+  }
   if (!usable(res)) return;
   const j = await res.json();
   let reels = j.reels || [];
@@ -317,7 +333,7 @@ async function loadList(view, append = false) {
     ...(items.length ? items : [el("li", { className: "empty", textContent: emptyText(view, q, p) })]),
   );
   markOpenRow(openId);
-  if (q && reels.length) say(reels.length + " found.");
+  if (q && reels.length) say(reels.length + (byMeaning() ? " closest in meaning, best first." : " found."));
   else if (untitled && !q && reels.length) say("Untitled reels: open one and add a title.");
 }
 
@@ -591,12 +607,17 @@ async function showQuota() {
         "Free limit 500 MB. Does not reset.",
       ),
     );
+  const helpers = { el, api, usable, say, busy };
   box.replaceChildren(
+    el("h2", { textContent: "Free limits" }),
     el("p", {
       className: "meta",
       textContent: "Limits are kept at 95% of each free limit. A call past it is never sent.",
     }),
     el("ul", { className: "list" }, ...rows),
+    meaningSection(helpers),
+    backupSection(helpers),
+    bookmarkSection(helpers),
   );
 }
 
@@ -607,13 +628,14 @@ const colPath = (id, reelId) =>
 const COLLECTION_ERRORS = {
   invalid_name: "Give the collection a name of 1 to 60 characters.",
   duplicate_name: "A collection with that name already exists.",
+  invalid_rule: "Pick at least one smart-list filter, or close “Make it a smart list”.",
 };
 const plural = (n, one) => n + " " + one + (n === 1 ? "" : "s");
 const emptyLi = (text) => el("li", { className: "empty", textContent: text });
 
 /** Send a name to the API; shows the friendly error, returns the JSON on success. */
-async function sendName(path, method, name) {
-  const r = await api(path, { method, body: JSON.stringify({ name }) });
+async function sendName(path, method, name, rule) {
+  const r = await api(path, { method, body: JSON.stringify(rule === undefined ? { name } : { name, rule }) });
   if (r.status !== 400 && r.status !== 409 && !usable(r)) return null;
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -631,16 +653,20 @@ async function showCollections() {
   const { collections } = await res.json();
   const name = el("input", { maxLength: 60, required: true });
   const create = el("button", { className: "primary", textContent: "Create collection" });
+  const smart = ruleFields(el); // T47
   const form = el(
     "form",
     { className: "add" },
     el("label", { className: "field grow" }, el("span", { className: "label", textContent: "New collection" }), name),
     create,
+    smart.node,
   );
   form.onsubmit = (e) => {
     e.preventDefault();
     busy(create, "Creating…", async () => {
-      const j = await sendName("/v1/collections", "POST", name.value);
+      const rule = smart.read();
+      if (smart.node.open && !rule) return say(COLLECTION_ERRORS.invalid_rule, "error");
+      const j = await sendName("/v1/collections", "POST", name.value, rule || undefined);
       if (!j) return;
       say("Created “" + j.name + "”.", "success");
       showCollections();
@@ -654,7 +680,10 @@ async function showCollections() {
         "a",
         { className: "reel", href: "#/collection/" + encodeURIComponent(c.id) },
         el("span", { className: "reel-title", textContent: c.name }),
-        el("div", { className: "meta", textContent: plural(c.count, "reel") }),
+        el("div", {
+          className: "meta",
+          textContent: plural(c.count, "reel") + (c.rule ? " · smart: " + ruleText(c.rule) : ""),
+        }),
       ),
     ),
   );
@@ -722,6 +751,7 @@ async function showCollection(id) {
 
   const items = col.reels.map((r) => {
     const li = row(r);
+    if (col.rule) return li; // a smart list fills itself: nothing to remove by hand
     const remove = el("button", { className: "plain", type: "button", textContent: "Remove from collection" });
     remove.onclick = () =>
       busy(remove, "Removing…", async () => {
@@ -736,12 +766,24 @@ async function showCollection(id) {
   box.replaceChildren(
     back,
     el("h2", { textContent: col.name }),
-    el("div", { className: "meta", textContent: plural(col.reels.length, "reel") }),
+    el("div", {
+      className: "meta",
+      textContent:
+        plural(col.reels.length, "reel") + (col.rule ? " · smart list: " + ruleText(col.rule) + " (fills itself)" : ""),
+    }),
     bar,
     el(
       "ul",
       { className: "list" },
-      ...(items.length ? items : [emptyLi("No reels here yet. Open a reel and add it to this collection.")]),
+      ...(items.length
+        ? items
+        : [
+            emptyLi(
+              col.rule
+                ? "No reels match this smart list yet."
+                : "No reels here yet. Open a reel and add it to this collection.",
+            ),
+          ]),
     ),
   );
   markOpenRow(openId);
@@ -782,7 +824,7 @@ function reelCollections(r) {
   api("/v1/collections").then(async (res) => {
     if (!res.ok) return;
     const inIt = new Set(mine.map((c) => c.id));
-    const others = (await res.json()).collections.filter((c) => !inIt.has(c.id));
+    const others = (await res.json()).collections.filter((c) => !inIt.has(c.id) && !c.rule); // not smart lists
     const first = others.length ? "Add to a collection…" : "No other collections (create one in Collections)";
     pick.replaceChildren(
       el("option", { value: "", textContent: first }),
@@ -974,9 +1016,16 @@ $("addToggle").onclick = () => {
   if (open) $("url").focus();
 };
 $("show").onchange = () => loadList("library");
+$("modeBtn").onclick = () => {
+  const on = !byMeaning();
+  $("modeBtn").setAttribute("aria-pressed", String(on));
+  $("q").placeholder = on ? "Describe what you remember (any words)" : "Search titles, notes, tags (Bangla or English)";
+  if ($("q").value.trim()) loadList("library");
+};
 $("minRating").onchange = () => loadList("library");
 $("review").onchange = () => loadList("library");
 $("more").onclick = () => busy($("more"), "Loading…", () => loadList("library", true));
+initBulk({ el, api, usable, say, busy, confirmTap, icon: uiIcon, reload: () => loadList("library") }); // T37
 /** A link shared while signed out (share.js keeps it until it is saved). */
 function pendingShare() {
   try {

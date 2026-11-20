@@ -7,5 +7,7 @@ export type Bindings = {
   GEMINI_API_KEY?: string;
   /** Workers AI binding (added to wrangler.jsonc in T31). */
   AI?: import("./ai/workers-ai").AiRunner;
+  /** Vectorize index `reel-meaning` (T47): meaning fingerprints, id = reel id. Optional: search by words still works. */
+  VECTORIZE?: import("./meaning").VectorIndex;
 };
 export type Env = { Bindings: Bindings };

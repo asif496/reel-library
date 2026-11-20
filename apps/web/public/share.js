@@ -38,6 +38,10 @@ export function findLink(params) {
   return null;
 }
 
+// Opened by the "Save to Reel Library" bookmark on a computer (T38): close the small window once it is done.
+const fromBookmark = window.name === "reelsave";
+const closeSoon = (ms = 2000) => fromBookmark && setTimeout(() => window.close(), ms);
+
 let link = findLink(new URLSearchParams(location.search)) || store.get();
 history.replaceState(null, "", "/share"); // the shared link does not stay in the address bar or history
 
@@ -62,7 +66,11 @@ async function save() {
       $("open").hidden = false;
     }
     if (res.status === 201 && j.platform === "youtube" && id) return explainYouTube(id);
-    if (res.status === 201) return say("Saved.", "success");
+    if (res.status === 201) {
+      say("Saved.", "success");
+      return closeSoon();
+    }
+    if (!j.in_trash) closeSoon();
     return say(
       j.in_trash ? "Already saved, but it is in the Trash. Open Trash in the library to restore it." : "Already saved.",
       "success",
@@ -80,8 +88,13 @@ async function explainYouTube(id) {
   say("Saved. Reading the video for a summary… (up to a minute)", "success");
   const res = await api("/v1/reels/" + encodeURIComponent(id) + "/youtube", {});
   const j = await res.json().catch(() => ({}));
-  if (res.status === 201 && j.summary_en) return say("Saved. Summary ready: tap Open to read it.", "success");
-  if (res.status === 201) return say("Saved. No speech or text found in the video.", "success");
+  if (res.status === 201) {
+    say(
+      j.summary_en ? "Saved. Summary ready: tap Open to read it." : "Saved. No speech or text found in the video.",
+      "success",
+    );
+    return closeSoon(4000);
+  }
   if (j.error === "quota")
     return say("Saved. Daily AI limit reached; open the reel later and tap Explain from YouTube.", "error");
   say("Saved. The summary could not be made now; open the reel and tap Explain from YouTube.", "error");

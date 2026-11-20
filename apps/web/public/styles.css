@@ -1204,3 +1204,130 @@ button.small {
     animation: none;
   }
 }
+
+/* "More" screen sections under the free limits (T36+) */
+.more-section {
+  margin-top: 24px;
+}
+
+/* Select many (T37): ticked rows and the action bar */
+.select-btn svg {
+  display: none;
+}
+.select-btn[aria-pressed="true"] svg {
+  display: block;
+}
+#list.selecting a.reel {
+  cursor: pointer;
+}
+#list.selecting a.reel::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 9px;
+  border: 2px solid var(--text-muted);
+  border-radius: 6px;
+}
+#list.selecting a.reel[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+#list.selecting a.reel[aria-checked="true"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+.bulk-bar {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100% - 32px));
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 8px;
+}
+.bulk-bar .row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.bulk-bar input {
+  width: 9em;
+}
+.bulk-count {
+  flex: 1;
+  font-weight: 600;
+}
+body.bulk-on main {
+  padding-bottom: 180px;
+}
+@media (max-width: 640px) {
+  .select-btn {
+    padding: 0;
+  }
+  .select-btn svg {
+    display: block;
+  }
+  .select-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* Above the bottom tab bar */
+  .bulk-bar {
+    bottom: 92px;
+  }
+  body.bulk-on main {
+    padding-bottom: 260px;
+  }
+}
+
+/* Bookmark button to drag to the bookmarks bar (T38) */
+.bookmarklet {
+  text-decoration: none;
+  border: 1px solid var(--accent);
+  font-weight: 600;
+}
+.steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 4px;
+}
+
+/* Smart list fields on the New collection form (T47) */
+.smart-fields {
+  flex: 1 1 100%;
+}
+.smart-fields summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+/* "Meaning" search switch next to the search box (T47) */
+.mode-btn {
+  flex: none;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--accent);
+}

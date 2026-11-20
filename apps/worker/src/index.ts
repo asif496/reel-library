@@ -11,6 +11,11 @@ import { explain } from "./explain";
 import { summary } from "./summary";
 import { youtube } from "./youtube";
 import { transcript } from "./transcript";
+import { exporter } from "./export";
+import { bulk } from "./bulk";
+import { search } from "./search";
+import { MEANING_CRON, meaning, refreshMeaning } from "./meaning";
+import { mcp } from "./mcp";
 const app = new Hono<Env>();
 
 // Security headers on every Worker (API) response; the page files get theirs from apps/web/public/_headers (T20).
@@ -90,12 +95,27 @@ app.route("/v1", explain); // upload -> transcript (US-8)
 app.route("/v1", transcript); // read a transcript, correct one line (US-8, T33)
 app.route("/v1", summary); // transcript or pasted text -> English + Bangla summary, title suggestion (US-8, US-4b)
 app.route("/v1", youtube); // public YouTube link -> Gemini reads it -> transcript + summary (T51)
+app.route("/v1", exporter); // whole library as JSON or CSV pages, Trash and notes included (F6, T36)
+app.route("/v1", bulk); // many reels at once: tag, collection, Trash (F7, T37); before library's /reels/:id
+app.route("/v1", mcp); // read-only search for Claude Code (MCP, F11, T46)
+app.route("/v1", meaning); // meaning fingerprints: status + refresh now (T47)
+app.route("/v1", search); // GET /v1/search: words (and meaning, T47)
 app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth: the /v1/* middleware above)
 
 export default {
   fetch: app.fetch,
-  // Cron Trigger (wrangler.jsonc "triggers.crons"): daily purge of reels in the trash for 30+ days.
-  async scheduled(_event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+  // Cron Triggers (wrangler.jsonc "triggers.crons"): 03:00 UTC purge of reels 30+ days in the trash; every hour at
+  // :15 the meaning fingerprints of new or changed reels (T47; skipped when Workers AI or Vectorize is missing).
+  async scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+    if (event.cron === MEANING_CRON) {
+      if (env.AI && env.VECTORIZE)
+        ctx.waitUntil(
+          refreshMeaning(env)
+            .then((r) => console.log(`meaning: ${r.embedded} made, ${r.checked} checked, ${r.purged} purged`))
+            .catch((e) => console.log(`meaning: skipped (${e instanceof Error ? e.name : "error"})`)),
+        );
+      return;
+    }
     ctx.waitUntil(purgeTrash(env.DB).then((r) => console.log(`purge: ${r.purged} reels removed`)));
   },
 } satisfies ExportedHandler<Bindings>;

@@ -13,6 +13,7 @@
     "test": "npm test -w @reel/shared && npm test -w @reel/worker",
     "import:send": "tsx scripts/import-to-worker.mts",
     "eval:transcribe": "node scripts/eval-transcribe.mjs",
+    "backup": "tsx scripts/backup.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

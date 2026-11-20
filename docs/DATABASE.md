@@ -1,5 +1,5 @@
 # Database: Reel Library
-Status: approved | Last updated: 2026-11-19 (T51)
+Status: approved | Last updated: 2026-11-21 (T47)
 
 Cloudflare D1 `reel-db` (SQLite), binding `DB`. Schema source of truth: `apps/worker/migrations/`. Text and links only: no video, audio or images are ever stored (thumbnail URLs only).
 
@@ -87,6 +87,11 @@ Rules: every new `/v1` route is registered behind `requireOwner` in `index.ts`; 
 - `reels` gets `caption` and `screen_text`: typed by the owner (never fetched from a platform), at most 5,000 characters each, sent to the AI with the transcript, and added to the reel's `search_fts.transcript` text (`refreshSearchText`). The YouTube route fills `screen_text` from Gemini only when it is empty.
 - `source_segments.source` gets the value `youtube` (Gemini read the public link). No CHECK on this column, so no rebuild.
 - All ADD COLUMN without defaults: no existing row is rewritten.
+
+## Migration `0007_smart_meaning` (T47, written 2026-11-21)
+- `collections.rule` TEXT: a smart list's filter as JSON (`platform`, `tag`, `source`, `untitled`, `min_rating`, `review_status`), NULL = manual list. Checked by `cleanRule` in `src/filters.ts`; smart lists have no `collection_reels` rows and refuse add/remove (400 `smart_collection`).
+- `reel_vectors` (`reel_id` PK FK CASCADE, `text_hash`, `model`, `embedded_at`): one row per reel checked for search by meaning. The vector itself lives in Vectorize (`reel-meaning`, id = reel id). `text_hash = 'empty'` = the reel has no text to fingerprint yet. A purge removes the row (CASCADE) and the hourly job deletes the vector (tombstones of the last 2 days).
+- Rows written: the hourly job writes 1 row per reel it checks (at most 50 per run), only when the reel changed or has no row yet.
 
 ## Migrations
 - Every schema change is a new file `apps/worker/migrations/NNNN_short_name.sql` (4-digit sequence, the format wrangler uses). Never edit a migration that is applied, and never change the schema in the dashboard.

@@ -2,6 +2,7 @@
 // search, and the 30-day purge run by the Cron Trigger. Auth is applied in index.ts.
 import { Hono } from "hono";
 import type { Env } from "./env";
+import { REVIEW_STATUSES, ruleFromQuery, ruleWhere } from "./filters";
 
 export const library = new Hono<Env>();
 
@@ -10,8 +11,6 @@ export const LIST_COLS =
   "r.id, r.url, r.canonical_url, r.platform, r.platform_id, r.title, r.author, r.thumbnail_url, r.status, r.source, r.rating, r.review_status, r.created_at, r.updated_at";
 export const TAGS_SUB =
   "(SELECT group_concat(t.name, '\u001f') FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reel_id = r.id) AS tags";
-const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook", "other"];
-export const REVIEW_STATUSES = ["to_review", "reviewed", "verified"] as const;
 
 export type Row = Record<string, unknown> & { tags?: string | null };
 type Reel = Record<string, unknown> & {
@@ -50,25 +49,7 @@ export function cleanTags(input: unknown): string[] | null {
 //   &min_rating=1..5&review_status=to_review|reviewed|verified|none
 library.get("/reels", async (c) => {
   const limit = clampLimit(c.req.query("limit"));
-  const where = ["r.deleted_at IS NULL"];
-  const args: unknown[] = [];
-  const platform = c.req.query("platform");
-  if (platform && PLATFORMS.includes(platform)) (where.push("r.platform = ?"), args.push(platform));
-  const source = c.req.query("source");
-  if (source) (where.push("r.source = ?"), args.push(source.slice(0, 40)));
-  const tag = c.req.query("tag");
-  if (tag) {
-    where.push("r.id IN (SELECT rt.reel_id FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE t.name = ?)");
-    args.push(tag.slice(0, 40));
-  }
-  if (c.req.query("untitled") === "1") where.push("(r.title IS NULL OR trim(r.title) = '')"); // US-4b
-  const minRating = Number(c.req.query("min_rating"));
-  if (Number.isInteger(minRating) && minRating >= 1 && minRating <= 5)
-    (where.push("r.rating >= ?"), args.push(minRating));
-  const review = c.req.query("review_status");
-  if (review === "none") where.push("r.review_status IS NULL");
-  else if (REVIEW_STATUSES.includes(review as (typeof REVIEW_STATUSES)[number]))
-    (where.push("r.review_status = ?"), args.push(review));
+  const { where, args } = ruleWhere(ruleFromQuery((k) => c.req.query(k))); // filters.ts, shared with smart lists
   const cur = /^(\d{1,12})~([\w-]{1,64})$/.exec(c.req.query("cursor") ?? "");
   if (cur) (where.push("(r.created_at < ? OR (r.created_at = ? AND r.id < ?))"), args.push(+cur[1], +cur[1], cur[2]));
 
@@ -277,47 +258,9 @@ library.post("/trash/empty", async (c) => {
   return c.json({ ok: true, purged, left: left?.n ?? 0 });
 });
 
-// ---- Search -------------------------------------------------------------------------------------
+// ---- Search: moved to search.ts (T47); re-exported so older imports keep working ----------------
 
-/** Split a query into terms. Terms of 3+ code points use the FTS5 trigram index; shorter ones use LIKE. */
-export function searchPlan(q: string) {
-  const terms = q
-    .normalize("NFC")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 8)
-    .map((t) => t.slice(0, 100));
-  const long = terms.filter((t) => [...t].length >= 3);
-  const short = terms.filter((t) => [...t].length < 3);
-  const match = long.map((t) => `"${t.replace(/"/g, '""')}"`).join(" AND ");
-  return { match, short };
-}
-
-// GET /v1/search?q=...&limit=50
-library.get("/search", async (c) => {
-  const q = (c.req.query("q") ?? "").slice(0, 300);
-  const { match, short } = searchPlan(q);
-  if (!match && !short.length) return c.json({ reels: [] });
-  const limit = clampLimit(c.req.query("limit"));
-  const where = ["r.deleted_at IS NULL"];
-  const args: unknown[] = [];
-  if (match) (where.push("search_fts MATCH ?"), args.push(match));
-  for (const t of short) {
-    const like = `%${t.replace(/[\\%_]/g, (m) => "\\" + m)}%`;
-    where.push(
-      "(search_fts.title LIKE ? ESCAPE '\\' OR search_fts.notes LIKE ? ESCAPE '\\' OR search_fts.tags LIKE ? ESCAPE '\\' OR search_fts.transcript LIKE ? ESCAPE '\\')",
-    );
-    args.push(like, like, like, like);
-  }
-  const { results } = await c.env.DB.prepare(
-    `SELECT ${LIST_COLS}, ${TAGS_SUB} FROM search_fts JOIN reels r ON r.id = search_fts.reel_id
-     WHERE ${where.join(" AND ")} ORDER BY ${match ? "search_fts.rank" : "r.created_at DESC"} LIMIT ?`,
-  )
-    .bind(...args, limit)
-    .all<Row>();
-  return c.json({ reels: results.map(withTags) });
-});
+export { searchPlan } from "./search";
 
 // ---- Tags ---------------------------------------------------------------------------------------
 
