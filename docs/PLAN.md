@@ -50,9 +50,9 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | done |
 | T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | done |
 | T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality; pass = at least 9 of 10 with no "wrong" transcript or summary. v1 done | — | T33, T34 | doing |
-| T36 | Export JSON + CSV (`GET /v1/export`, pages of 100, Trash + notes included) + `npm run backup -- live|local` to `data/backups/`; Backup buttons on the More screen | F6 | T16 | live `19c5d685` (21 Nov 2026); owner check next |
-| T37 | Bulk actions: Select mode on the Library list -> add tag / add to collection / move to Trash (`POST /v1/reels/bulk`, max 100) | F7 | T24 | live `19c5d685` (21 Nov 2026); owner check next |
-| T38 | Bookmark button (owner chose it over an MV3 extension, 21 Nov 2026): opens `/share?url=` in a small window that closes after "Saved" | F8 | T16, T27 | live `19c5d685` (21 Nov 2026); owner check next |
+| T36 | Export JSON + CSV (`GET /v1/export`, pages of 100, Trash + notes included) + `npm run backup -- live|local` to `data/backups/`; Backup buttons on the More screen | F6 | T16 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
+| T37 | Bulk actions: Select mode on the Library list -> add tag / add to collection / move to Trash (`POST /v1/reels/bulk`, max 100) | F7 | T24 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
+| T38 | Bookmark button (owner chose it over an MV3 extension, 21 Nov 2026): opens `/share?url=` in a small window that closes after "Saved" | F8 | T16, T27 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T39 | Claim extraction (<=3 per reel, check-worthy, low-confidence flag) | F9 | T35 | todo |
 | T40 | Evidence clients: Fact Check API (English + original text), Wikipedia, Tavily basic; all via quota guard + `provider_cache` | F9 | T39 | todo |
 | T41 | Verdict: labels, confidence band, quote-in-source check, URLs only from retrieved set; evidence cards UI | F9 | T40 | todo |
@@ -60,8 +60,8 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T43 | Cron also deletes expired `provider_cache` rows | F9 | T40 | todo |
 | T44 | Test Groq Whisper on the Bangla clips (possible second fallback) | F4 | T34 | todo |
 | T45 | Local faster-whisper worker with job lease/heartbeat | F10 | T35 | todo |
-| T46 | Personal MCP route for Claude Code (`POST /v1/mcp`, read only: search_reels, get_reel, recent_reels; no notes/tags/ratings/collections) | F11 | T16 | live `19c5d685` (21 Nov 2026); owner check next |
-| T47 | Smart lists (`collections.rule`, Library filters) + search by meaning (Workers AI `bge-m3` fingerprints in Vectorize `reel-meaning`, hourly Cron, Meaning switch); migration 0007 | F12 | T24 | live `19c5d685` (21 Nov 2026); owner check next |
+| T46 | Personal MCP route for Claude Code (`POST /v1/mcp`, read only: search_reels, get_reel, recent_reels; no notes/tags/ratings/collections) | F11 | T16 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
+| T47 | Smart lists (`collections.rule`, Library filters) + search by meaning (Workers AI `bge-m3` fingerprints in Vectorize `reel-meaning`, hourly Cron, Meaning switch); migration 0007 | F12 | T24 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T48 | Upgrade to Node 22 LTS, then wrangler/vitest (clears dev-tool `npm audit` warnings; needs owner install) | — | — | todo |
 | T49 | iPhone Shortcut capture | F13 | — | cut |
 | T51 | Summary in 3 parts (summary, explanation, key points), Bangla on request; 3 typed boxes for Facebook/Instagram/TikTok (Add form + reel page); YouTube automatic from the link (Gemini reads it, first 5 min), migration 0006 (owner request 19 Nov 2026, US-8b) | F4 | T33 | done (live `482e5c50`; phone check passed 19 Nov 2026) |

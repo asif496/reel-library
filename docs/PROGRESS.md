@@ -239,10 +239,10 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - **Live** (owner: "yes to all 4"): Vectorize index `reel-meaning` created (1,024 dims, cosine) and bound as `VECTORIZE`; migration 0007 remote at **20:39 UTC 20 Nov** (= 02:39 21 Nov Bangladesh; Time Travel point); before/after: 425 reels in the library, 3 collections, 0 smart, 0 vectors. `npm audit --omit=dev`: 0. Deployed **`19c5d685`** (triggers `0 3 * * *` + `15 * * * *`); new code on 10/10 at once. Live smoke passed: page files 200, CSP, health, 401 without token on reels/export/meaning/mcp/bulk, login without `X-Reel` 403, list + cursor, platform filter, English + 2-letter Bangla search, untitled 90, re-add 409, export 425 reels in 5 pages + 3 collections, CSV header, MCP tools/list 3 + search_reels without private fields. Meaning index built: 346 ready, 79 no text, 112 neurons.
 - Binding the index made the test runtime add a remote-only Vectorize stand-in; the `mcp` and `meaning` test helpers now pass `VECTORIZE: undefined` (tests that need it pass the fake). No assertion changed.
 
+- Owner: T36, T37, T38, T46, T47 "all good" (21 Nov 2026); marked done in PLAN, US-10 to US-14 ticked in the PRD.
+
 ## Start here next session (Day 9)
-1. Owner: connect Claude Code (MCP, steps in chat) and drag the bookmark; try Backup, Select, smart list, Meaning.
-2. Owner checks T36-T38, T46, T47 on phone + PC; tick US-10 to US-14 in the PRD, mark the tasks done in PLAN.
-3. Then Gate 3 (T35) when the owner wants, or T50 when there is a Groq key.
+1. Gate 3 (T35) when the owner wants (tally 0 of 10), or T50 when there is a Groq key; T28 Gate 2 (a week of daily use) can run alongside. Other open tasks need the owner (T44, T48) or wait for Gate 3 (T39-T43, T45).
 
 ## Earlier "start here" (Day 8)
 0. T54-T58 done and confirmed by the owner (20 Nov 2026).
