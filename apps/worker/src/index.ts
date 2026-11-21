@@ -10,6 +10,8 @@ import { collections } from "./collections";
 import { explain } from "./explain";
 import { summary } from "./summary";
 import { claims } from "./claims";
+import { verify } from "./verify";
+import { purgeCache } from "./evidence/cache";
 import { youtube } from "./youtube";
 import { transcript } from "./transcript";
 import { exporter } from "./export";
@@ -96,6 +98,7 @@ app.route("/v1", explain); // upload -> transcript (US-8)
 app.route("/v1", transcript); // read a transcript, correct one line (US-8, T33)
 app.route("/v1", summary); // transcript or pasted text -> English + Bangla summary, title suggestion (US-8, US-4b)
 app.route("/v1", claims); // find up to 3 check-worthy claims, on tap (F9, T39)
+app.route("/v1", verify); // check a claim: evidence + verdict (F9, T40/T41)
 app.route("/v1", youtube); // public YouTube link -> Gemini reads it -> transcript + summary (T51)
 app.route("/v1", exporter); // whole library as JSON or CSV pages, Trash and notes included (F6, T36)
 app.route("/v1", bulk); // many reels at once: tag, collection, Trash (F7, T37); before library's /reels/:id
@@ -106,7 +109,8 @@ app.route("/v1", library); // list, detail, PATCH, trash, search, tags (auth: th
 
 export default {
   fetch: app.fetch,
-  // Cron Triggers (wrangler.jsonc "triggers.crons"): 03:00 UTC purge of reels 30+ days in the trash; every hour at
+  // Cron Triggers (wrangler.jsonc "triggers.crons"): 03:00 UTC purge of reels 30+ days in the trash and of expired
+  // search answers in provider_cache (T43); every hour at
   // :15 the meaning fingerprints of new or changed reels (T47; skipped when Workers AI or Vectorize is missing).
   async scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
     if (event.cron === MEANING_CRON) {
@@ -119,5 +123,6 @@ export default {
       return;
     }
     ctx.waitUntil(purgeTrash(env.DB).then((r) => console.log(`purge: ${r.purged} reels removed`)));
+    ctx.waitUntil(purgeCache(env.DB).then((n) => console.log(`cache: ${n} expired search answers removed`))); // T43
   },
 } satisfies ExportedHandler<Bindings>;

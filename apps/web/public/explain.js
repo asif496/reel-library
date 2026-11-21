@@ -143,7 +143,7 @@ export function explainTabs(r, ui) {
   };
 
   async function load() {
-    const [t, s, c] = await Promise.all([api(base + "/transcript"), api(base + "/summary"), api(base + "/claims")]);
+    const [t, s, c] = await Promise.all([api(base + "/transcript"), api(base + "/summary"), api(base + "/checks")]);
     if (!usable(t)) return;
     const tj = await t.json();
     state = {
@@ -371,6 +371,65 @@ export function explainTabs(r, ui) {
   }
 
   /** One claim: the reel's words, the English line when different, where it starts, a low-confidence pill. */
+  const LABEL_WORDS = {
+    supported: "Supported",
+    refuted: "Refuted",
+    misleading: "Misleading",
+    unverified: "Not verified",
+    opinion: "Opinion",
+    needs_context: "Needs context",
+  };
+  const STANCE_WORDS = { supports: "Supports", refutes: "Goes against", mixed: "Mixed", neutral: "Background" };
+  const FLAG_WORDS = {
+    single_source: "Only one source found.",
+    low_transcript_confidence: "The claim comes from a transcript line that may have mistakes.",
+  };
+  const SOURCE_WORDS = { factcheck_api: "Fact-check", wikipedia: "Wikipedia", tavily: "Web" };
+
+  /** One evidence card: who said it, the quote (checked to be in the source), a link to the source. */
+  function cardEl(e) {
+    const link = el("a", { textContent: e.title || e.url, target: "_blank", rel: "noopener noreferrer" });
+    if (/^https:\/\//.test(e.url)) link.href = e.url;
+    return el(
+      "li",
+      { className: "evidence" },
+      el("p", {
+        className: "meta",
+        textContent: [
+          SOURCE_WORDS[e.source_type],
+          e.publisher === SOURCE_WORDS[e.source_type] ? "" : e.publisher,
+          STANCE_WORDS[e.stance],
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }),
+      el("p", { className: "quote", textContent: "“" + e.quote + "”" }),
+      el("p", {}, link),
+    );
+  }
+
+  /** A saved verdict: label pill, confidence, summary, cautions, evidence cards. */
+  function verdictEl(v) {
+    const box = el(
+      "div",
+      { className: "verdict stack" },
+      el(
+        "div",
+        { className: "badges" },
+        el("span", { className: "label-pill", textContent: LABEL_WORDS[v.label] || v.label }),
+        el("span", { className: "meta", textContent: v.confidence_band + " confidence" }),
+      ),
+      el("p", { className: "summary", lang: "en", textContent: v.summary }),
+    );
+    box.querySelector(".label-pill").dataset.label = v.label;
+    for (const f of v.caution_flags || []) if (FLAG_WORDS[f]) box.append(hint(FLAG_WORDS[f]));
+    if (v.evidence.length) box.append(el("ul", { className: "cards" }, ...v.evidence.map(cardEl)));
+    else box.append(hint("No source said anything clear about this claim."));
+    return box;
+  }
+
+  /** One claim: the reel's words, the English line when different, where it starts, a low-confidence pill,
+   *  then its verdict (T41) and a Check / Check again button. */
   function claimEl(c) {
     const li = el("li", { className: "claim" }, el("p", { className: "summary", textContent: c.text }));
     if (c.text_en && c.text_en !== c.text)
@@ -380,10 +439,24 @@ export function explainTabs(r, ui) {
       marks.push(el("span", { className: "meta", textContent: "from " + clock(c.start_ms).slice(1, -1) }));
     if (c.low_confidence) marks.push(el("span", { className: "auto", textContent: "may have mistakes" }));
     if (marks.length) li.append(el("div", { className: "badges" }, ...marks));
+    if (c.verdict) li.append(verdictEl(c.verdict));
+    const btn = el("button", { className: "plain", type: "button", textContent: c.verdict ? "Check again" : "Check" });
+    btn.onclick = () =>
+      ui.busy(btn, "Checking…", async () => {
+        status.textContent = "Checking… (about 15 seconds)";
+        const res = await api("/v1/claims/" + encodeURIComponent(c.id) + "/check", { method: "POST" });
+        const j = await res.json().catch(() => null);
+        if (!res.ok) return fail(res, j);
+        status.textContent = "";
+        c.verdict = j.verdict;
+        render();
+      });
+    li.append(el("div", { className: "row" }, btn));
     return li;
   }
 
-  /** Claims tab (T39): up to 3 checkable claims, found only when the owner taps (1 AI request). */
+  /** Claims tab (T39, T41): up to 3 checkable claims, found only when the owner taps (1 AI request); each can be
+   *  checked on its own (1 AI request + free searches). */
   function claimsBlock() {
     const c = state.claims;
     const made = !!(c && c.made_at);
@@ -400,8 +473,9 @@ export function explainTabs(r, ui) {
         const res = await api(base + "/claims", { method: "POST" });
         const j = await res.json().catch(() => null);
         if (!res.ok) return fail(res, j);
+        const again = await api(base + "/checks"); // the new claims with their ids
         status.textContent = "";
-        state.claims = j;
+        state.claims = again.ok ? await again.json() : null;
         render();
       });
     const out = [];
@@ -410,7 +484,7 @@ export function explainTabs(r, ui) {
     else
       out.push(
         el("ol", { className: "points claims" }, ...c.claims.map(claimEl)),
-        hint("Checking claims comes later."),
+        hint("A check is a guide, not a final answer. Open the sources to read more."),
       );
     out.push(el("div", { className: "row" }, btn));
     return out;

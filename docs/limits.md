@@ -175,3 +175,10 @@ Pass = at least 9 of 10 reels with no "wrong" transcript (T) or summary (S). Als
 **Tally: 6 of 10 scored, 0 wrong** (22 Nov 2026). Rows 6 and 4b (the first 2 uploaded-audio transcripts, both Bangla) scored all good by the owner on 22 Nov; 4b re-scores reel 4 and does not add to the count. Still needed: 4 more reels explained and scored (at least 1 more from uploaded Bangla audio); Bangla to be made and checked on reels 2, 3, 5 (no new runs in live D1 as of 22 Nov).
 
 **Result: Gate 3 PASSED on 22 Nov 2026 on 6 of 10, 0 wrong** (owner's call: "Pass now on 6 of 10"; the remaining 4 reels and the Bangla on reels 2, 3, 5 were not done).
+
+## Claim checks (T40-T42, 22 Nov 2026)
+- **Guards** (quota_ledger, fail closed): Google Fact Check 2,000 requests/day UTC (the API itself: 300/min, no daily cap; ours is a fuse), Wikipedia 2,000 requests/day UTC (no key; polite fuse), Tavily 950 credits/**month** (95% of 1,000; only used once `TAVILY_API_KEY` is set).
+- **Cost of one Check**: 1 Gemini request (Groq if Gemini fails) + Fact Check 1-2 requests (key words of the English claim, plus the original text when it differs) + Wikipedia up to 3 (search + 2 page summaries) + 1 Tavily credit when on. Every search answer is cached 7 days (`provider_cache`): checking the same claim again makes no search call (measured locally: counters unchanged, 1.5 s).
+- Fact Check matches **key words**, not sentences: in the first local run all full-sentence queries returned nothing; with key words 2 of 5 test queries found published checks ("10% of brain", "okra water diabetes").
+- Wikipedia page summaries are only the lead section: specific numbers (e.g. the Padma Bridge length) are often not in them, so such claims come back "not verified" until Tavily is on.
+- **Golden set local runs** (34 claims in `eval/golden-claims.json`; Fact Check + Wikipedia only, no Tavily): g001-g005 before the key-word change 1 of 5 right (4 "not verified"); g005-g010 after it 5 of 6 right (g010 okra: "refuted" instead of "unsupported"). 0 flipped (true <-> false) in both. Full live run waits for the owner's OK (about 34 Gemini requests).

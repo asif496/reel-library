@@ -7,6 +7,10 @@ export type Bindings = {
   GEMINI_API_KEY?: string;
   /** Groq key (Cloudflare secret, T50): backup for the summary and Bangla translation. Optional. */
   GROQ_API_KEY?: string;
+  /** Google Fact Check Tools key (Cloudflare secret, T40): claim reviews. Optional: that source is skipped. */
+  FACT_CHECK_API_KEY?: string;
+  /** Tavily key (T40): web search, 1 basic credit per check. Optional: skipped until the owner adds one. */
+  TAVILY_API_KEY?: string;
   /** Workers AI binding (added to wrangler.jsonc in T31). */
   AI?: import("./ai/workers-ai").AiRunner;
   /** Vectorize index `reel-meaning` (T47): meaning fingerprints, id = reel id. Optional: search by words still works. */

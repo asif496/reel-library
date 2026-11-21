@@ -48,7 +48,11 @@ UPDATE quota_ledger SET used = used + ?, limit_value = ?, updated_at = unixepoch
 
 **claims** (T39): up to 3 per reel from `POST /v1/reels/:id/claims`; a new run deletes the reel's old claims and inserts the new ones in one batch. `segment_ids` = JSON ids of the transcript lines a claim comes from (null for caption/screen text), `start_ms` = first of those lines, `low_confidence` = 1 when a cited line is below 0.5 (or, with no lines named, when any transcript line is), `check_worthy` always 1 today. The time of the newest done `extract_claims` run tells "never looked" from "nothing to check".
 
-**jobs**, **provider_cache**, **verdicts**, **evidence**: created in `0001` for F9/F10; unused today. Evidence stores only quote, context, hash, URL and time, never whole pages.
+**verdicts** + **evidence** (T41): `POST /v1/claims/:id/check` deletes the claim's old verdict (its evidence goes by CASCADE) and inserts the new verdict and its cards in one batch. Evidence stores only the checked quote, about 120 characters of context each side, the quote's sha256, URL, title, publisher, stance and date, never whole pages. Migration `0008` (22 Nov 2026) re-created the then empty `evidence` table so `source_type` also allows `wikipedia`.
+
+**provider_cache** (T40): one row per search answer (`provider` = factcheck / wikipedia / tavily, `request_hash` = sha256 of the query), trimmed JSON only, `expires_at` = 7 days. A fresh hit costs no quota and no call; the 03:00 UTC Cron deletes expired rows (T43).
+
+**jobs**: created in `0001` for F10; unused today.
 
 ## Indexes and the query each serves
 | Index | Query |

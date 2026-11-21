@@ -961,6 +961,48 @@ a.reel:active {
 .claim .badges {
   margin-top: 4px;
 }
+/* Claim checks (T41): verdict, label pill, evidence cards */
+.verdict {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.label-pill {
+  display: inline-block;
+  font-size: 13px;
+  line-height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--text);
+}
+.label-pill[data-label="supported"] {
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+}
+.label-pill[data-label="refuted"],
+.label-pill[data-label="misleading"] {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.evidence + .evidence {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.evidence .quote {
+  font-style: italic;
+}
+.evidence a {
+  overflow-wrap: anywhere;
+}
 .add {
   flex-wrap: wrap;
 }

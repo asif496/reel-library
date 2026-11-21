@@ -115,9 +115,15 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] After a one-time setup, Claude Code can search (words or meaning), read a reel's summary and transcript, and list recent reels. It cannot change anything, and never sees notes, tags, ratings, status or collections.
 
 **US-15 (F9, T39):** As the owner, I want to see which statements in a reel could be checked, so I know what to fact-check later.
-- [ ] On the reel's Claims tab, "Find claims" picks at most 3 check-worthy claims (facts that could be true or false, not opinions, jokes or advice) from the caption, text on screen and transcript, in the reel's language with an English line. 1 AI request, only when I tap; summaries are unchanged.
-- [ ] Each claim shows where it starts in the transcript when known, and "may have mistakes" when it comes from a low-confidence transcript line. A reel with nothing to check says "No checkable claims in this reel."
-- [ ] "Find again" replaces the old claims. No verdict is shown yet ("Checking claims comes later"). Notes, tags, ratings, status and collections are never sent.
+- [x] On the reel's Claims tab, "Find claims" picks at most 3 check-worthy claims (facts that could be true or false, not opinions, jokes or advice) from the caption, text on screen and transcript, in the reel's language with an English line. 1 AI request, only when I tap; summaries are unchanged.
+- [x] Each claim shows where it starts in the transcript when known, and "may have mistakes" when it comes from a low-confidence transcript line. A reel with nothing to check says "No checkable claims in this reel."
+- [x] "Find again" replaces the old claims. Notes, tags, ratings, status and collections are never sent. (Owner: "all works", 22 Nov 2026.)
+
+**US-16 (F9, T40-T42):** As the owner, I want to check one claim and see what sources say, so I can judge it myself.
+- [ ] Each claim has a "Check" button (1 AI request plus free searches: Google Fact Check, Wikipedia; Tavily web search once its key is added). The answer shows a label in plain words (Supported, Refuted, Misleading, Not verified, Opinion, Needs context), low/medium/high confidence, a short summary, and evidence cards (who, a quote, a link).
+- [ ] Every quote is really in its source, and every link comes from a source that was searched, never from the AI. With no usable evidence the answer is "Not verified". One source only, or a claim from a shaky transcript line, never gets "high" confidence and says so.
+- [ ] "Check again" replaces the answer and reuses saved search answers (7 days). The page says a check is a guide, not a final answer, and never calls a reel real or fake.
+- [ ] `npm run eval:claims` runs the golden set (34 claims) and prints how many labels match.
 
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
 - [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.

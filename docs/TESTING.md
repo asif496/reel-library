@@ -1,7 +1,7 @@
 # Testing: Reel Library
 Status: approved | Last updated: 2026-11-18
 
-"Done" means the tests below pass, not "it should work". Today (22 Nov 2026): `npm test` runs 193 tests (shared 64 + worker 129 in 8 files: `worker`, `export`, `bulk`, `smart`, `meaning`, `mcp`, `groq`, `claims`), all passing. New test files each get their own local D1.
+"Done" means the tests below pass, not "it should work". Today (22 Nov 2026): `npm test` runs 210 tests (shared 64 + worker 146 in 10 files: `worker`, `export`, `bulk`, `smart`, `meaning`, `mcp`, `groq`, `claims`, `evidence`, `verify`), all passing. New test files each get their own local D1.
 
 ## Layers
 | Layer | Tool | Covers | Command |
@@ -11,7 +11,7 @@ Status: approved | Last updated: 2026-11-18
 | All | both above | | `npm test` (root) |
 | Types | `tsc` strict | | `npm run typecheck -w @reel/worker && npm run typecheck -w @reel/shared` |
 | Live smoke (manual) | browser + phone | P0 flows on the deployed Worker, after each deploy (checklist below) | — |
-| AI eval | `scripts/eval-transcribe.mjs` (T34); claims runner with F9 | transcript quality on the 5 test clips in `mp3/` + `untitled-file.mp3` (git-ignored); later the golden claims in `eval/golden-claims.json` | `npm run eval:transcribe` (F4), `npm run eval:claims` (F9) |
+| AI eval | `scripts/eval-transcribe.mjs` (T34); `scripts/eval-claims.mjs` (T42) | transcript quality on the 5 test clips in `mp3/` + `untitled-file.mp3` (git-ignored); claim-check labels on the 34 golden claims in `eval/golden-claims.json` (results to `data/eval/`, git-ignored) | `npm run eval:transcribe` (F4), `npm run eval:claims` (F9) |
 
 No browser end-to-end tool (e.g. Playwright) for now: it would be a new dependency for one user's screens. The live smoke checklist covers the P0 flows instead; revisit if it gets missed.
 

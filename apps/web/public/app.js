@@ -602,7 +602,12 @@ async function showQuota() {
       s.label,
       s.used.toLocaleString() + " / " + s.limit.toLocaleString() + " " + s.unit,
       s.used / s.limit,
-      (s.used >= s.limit ? "Used up for today. " : "") + "Resets " + timeText(s.resets_at) + " (your time).",
+      s.period === "month"
+        ? (s.used >= s.limit ? "Used up for this month. " : "") +
+            "Resets on " +
+            new Date(s.resets_at * 1000).toLocaleDateString([], { day: "numeric", month: "short" }) +
+            "."
+        : (s.used >= s.limit ? "Used up for today. " : "") + "Resets " + timeText(s.resets_at) + " (your time).",
     ),
   );
   if (q.db_size_bytes != null)

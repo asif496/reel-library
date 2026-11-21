@@ -1,5 +1,5 @@
 {
-  "about": "First 10 golden claims for the fact-check pipeline (Phase 4 golden set). Drafted by Claude on 10 Nov 2026, each source page fetched and checked that day. 'quote' is the supporting text from the source. 'check' = verified | partial (only part of the page was read) | unverified (page could not be fetched). User should skim and correct. Labels: true | false | misleading | unsupported.",
+  "about": "First 10 golden claims for the fact-check pipeline (Phase 4 golden set). Drafted by Claude on 10 Nov 2026, each source page fetched and checked that day. 'quote' is the supporting text from the source. 'check' = verified | partial (only part of the page was read) | unverified (page could not be fetched). User should skim and correct. Labels: true | false | misleading | unsupported. g011-g034 added by Claude on 22 Nov 2026 (T42): each quote copied word for word from the page, fetched that day; claims without claim_bn are English-only. The Bangladesh Wikipedia article was not used (it carried a notice that it may contain AI-written text).",
   "claims": [
     {
       "id": "g001",
@@ -99,6 +99,238 @@
       "answer": "WHO names no food cure; diabetes is treated with diet, physical activity and medication.",
       "source_url": "https://www.who.int/news-room/fact-sheets/detail/diabetes",
       "quote": "Diabetes can be treated with diet, physical activity and medication",
+      "check": "verified"
+    },
+    {
+      "id": "g011",
+      "claim_en": "The Great Wall of China is the only human-made structure you can see from space.",
+      "label": "false",
+      "answer": "Wikipedia's science-misconceptions list: it is not the only human-made object visible from space or the Moon.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "The Great Wall of China is not the only human-made object visible from space or from the Moon.",
+      "check": "verified"
+    },
+    {
+      "id": "g012",
+      "claim_bn": "বজ্রপাত কখনো একই জায়গায় দুবার পড়ে না।",
+      "claim_en": "Lightning never strikes the same place twice.",
+      "label": "false",
+      "answer": "Lightning can and often does strike the same place twice.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Lightning can, and often does, strike the same place twice.",
+      "check": "verified"
+    },
+    {
+      "id": "g013",
+      "claim_en": "Goldfish can only remember things for about three seconds.",
+      "label": "false",
+      "answer": "Goldfish memory lasts much longer than a few seconds.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "The memory span of goldfish is much longer than just a few seconds.",
+      "check": "verified"
+    },
+    {
+      "id": "g014",
+      "claim_bn": "বাদুড় চোখে দেখতে পায় না, এরা অন্ধ।",
+      "claim_en": "Bats are blind.",
+      "label": "false",
+      "answer": "Bats are not blind.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Bats are not blind.",
+      "check": "verified"
+    },
+    {
+      "id": "g015",
+      "claim_bn": "আঙুল ফোটালে হাতে বাত (আর্থ্রাইটিস) হয়।",
+      "claim_en": "Cracking your knuckles causes arthritis.",
+      "label": "false",
+      "answer": "Knuckle cracking does not cause osteoarthritis.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Cracking one's knuckles does not cause osteoarthritis.",
+      "check": "verified"
+    },
+    {
+      "id": "g016",
+      "claim_en": "Eating sugar makes children hyperactive.",
+      "label": "false",
+      "answer": "Sugar does not cause clinical hyperactivity in children.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Sugar does not cause clinical hyperactivity in children.",
+      "check": "verified"
+    },
+    {
+      "id": "g017",
+      "claim_bn": "টেস্টিং সল্ট (এমএসজি) শরীরের জন্য বিষ, খেলে অসুখ হয়।",
+      "claim_en": "MSG (tasting salt) is poison and makes you ill.",
+      "label": "false",
+      "answer": "Wikipedia's science-misconceptions list: MSG has not been proven to cause negative health effects.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Monosodium glutamate has not been proven to cause any negative health effects.",
+      "check": "verified"
+    },
+    {
+      "id": "g018",
+      "claim_bn": "সুস্থ থাকতে প্রতিদিন অবশ্যই আট গ্লাস পানি খেতে হবে।",
+      "claim_en": "You must drink eight glasses of water every day to stay healthy.",
+      "label": "false",
+      "answer": "Eight glasses (2-3 litres) a day is not needed to maintain health.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Drinking eight glasses (2–3 liters) of water a day is not needed to maintain health.",
+      "check": "verified"
+    },
+    {
+      "id": "g019",
+      "claim_bn": "গাজর খেলে অন্ধকারে সাধারণের চেয়ে বেশি ভালো দেখা যায়।",
+      "claim_en": "Eating carrots lets you see better than normal in the dark.",
+      "label": "misleading",
+      "answer": "Beta carotene helps only people short of vitamin A; it does not improve night vision beyond normal for people who get enough.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "The beta carotene in carrots does not enhance night vision beyond normal levels for people receiving an adequate amount",
+      "check": "verified"
+    },
+    {
+      "id": "g020",
+      "claim_bn": "টিকা দিলে শিশুদের অটিজম হয়।",
+      "claim_en": "Vaccines cause autism in children.",
+      "label": "false",
+      "answer": "Vaccines do not cause autism.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Vaccines do not cause autism.",
+      "check": "verified"
+    },
+    {
+      "id": "g021",
+      "claim_bn": "অ্যান্টিবায়োটিক খেলে করোনা ভালো হয়ে যায়।",
+      "claim_en": "Antibiotics cure COVID-19.",
+      "label": "false",
+      "answer": "WHO: antibiotics work only against bacteria, not viruses; they cannot prevent or treat COVID-19.",
+      "source_url": "https://www.who.int/emergencies/diseases/novel-coronavirus-2019/advice-for-public/myth-busters",
+      "quote": "Antibiotics work only against bacteria, not viruses.",
+      "check": "verified"
+    },
+    {
+      "id": "g022",
+      "claim_en": "Humans have only five senses.",
+      "label": "false",
+      "answer": "Humans have more than the commonly cited five senses.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Humans have more than the commonly cited five senses.",
+      "check": "verified"
+    },
+    {
+      "id": "g023",
+      "claim_bn": "ইউনেস্কো ২১ ফেব্রুয়ারিকে আন্তর্জাতিক মাতৃভাষা দিবস ঘোষণা করেছে।",
+      "claim_en": "UNESCO declared 21 February International Mother Language Day.",
+      "label": "true",
+      "answer": "Declared by UNESCO on 17 November 1999, in tribute to Bangladesh's Language Movement.",
+      "source_url": "https://en.wikipedia.org/wiki/International_Mother_Language_Day",
+      "quote": "21 February was declared to be International Mother Language Day by UNESCO on 17 November 1999.",
+      "check": "verified"
+    },
+    {
+      "id": "g024",
+      "claim_bn": "কক্সবাজার সমুদ্রসৈকত প্রায় ১২০ কিলোমিটার লম্বা।",
+      "claim_en": "Cox's Bazar sea beach is about 120 km long.",
+      "label": "true",
+      "answer": "Wikipedia gives 120 km in its Geography section (its Tourism section says 150 km unbroken).",
+      "source_url": "https://en.wikipedia.org/wiki/Cox%27s_Bazar",
+      "quote": "with a length of 120 km (75 mi) and is one of the longest natural sea beaches of South East Asia.",
+      "check": "verified"
+    },
+    {
+      "id": "g025",
+      "claim_bn": "ড. মুহাম্মদ ইউনূস ২০০৬ সালে নোবেল শান্তি পুরস্কার পান।",
+      "claim_en": "Muhammad Yunus won the Nobel Peace Prize in 2006.",
+      "label": "true",
+      "answer": "Awarded the Nobel Peace Prize in 2006 for microcredit / founding Grameen Bank.",
+      "source_url": "https://en.wikipedia.org/wiki/Muhammad_Yunus",
+      "quote": "Yunus pioneered the modern concept of microcredit and microfinance, for which he was awarded the Nobel Peace Prize in 2006.",
+      "check": "verified"
+    },
+    {
+      "id": "g026",
+      "claim_bn": "ডেঙ্গু ছড়ায় সংক্রমিত মশার কামড়ে।",
+      "claim_en": "Dengue spreads to people through the bite of infected mosquitoes.",
+      "label": "true",
+      "answer": "WHO: dengue is transmitted to humans through the bite of infected mosquitoes (mainly Aedes aegypti).",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue",
+      "quote": "which is transmitted to humans through the bite of infected mosquitoes.",
+      "check": "verified"
+    },
+    {
+      "id": "g027",
+      "claim_bn": "বাংলাদেশের জাতীয় ফুল গোলাপ।",
+      "claim_en": "The national flower of Bangladesh is the rose.",
+      "label": "false",
+      "answer": "The national flower is the water lily (shapla).",
+      "source_url": "https://en.wikipedia.org/wiki/National_symbols_of_Bangladesh",
+      "quote": "The water lily (Nymphaea nouchali) is the national flower of Bangladesh.",
+      "check": "verified"
+    },
+    {
+      "id": "g028",
+      "claim_bn": "ইলিশ বাংলাদেশের জাতীয় মাছ।",
+      "claim_en": "Hilsa (ilish) is the national fish of Bangladesh.",
+      "label": "true",
+      "answer": "The ilish (hilsa) is the national fish.",
+      "source_url": "https://en.wikipedia.org/wiki/National_symbols_of_Bangladesh",
+      "quote": "is the national fish of Bangladesh.",
+      "check": "verified"
+    },
+    {
+      "id": "g029",
+      "claim_en": "Your skin makes vitamin D when it is exposed to sunlight.",
+      "label": "true",
+      "answer": "With enough skin exposure to the UVB part of sunlight, the skin makes vitamin D (cholecalciferol).",
+      "source_url": "https://en.wikipedia.org/wiki/Vitamin_D",
+      "quote": "adequate skin exposure to the ultraviolet B (UVB) radiation component of sunlight there is synthesis of cholecalciferol",
+      "check": "verified"
+    },
+    {
+      "id": "g030",
+      "claim_bn": "কালোজিরা মৃত্যু ছাড়া সব রোগ সারায়।",
+      "claim_en": "Black seed (kalojira) cures every disease except death.",
+      "label": "unsupported",
+      "answer": "There is insufficient high-quality clinical evidence that the seeds or oil treat human diseases.",
+      "source_url": "https://en.wikipedia.org/wiki/Nigella_sativa",
+      "quote": "insufficient high-quality clinical evidence to indicate that consuming the seeds or oil can be used to treat human diseases.",
+      "check": "verified"
+    },
+    {
+      "id": "g031",
+      "claim_en": "Detox diets flush toxins out of your body.",
+      "label": "unsupported",
+      "answer": "A 2015 review: no compelling evidence that detox diets eliminate toxins.",
+      "source_url": "https://en.wikipedia.org/wiki/Detoxification_(alternative_medicine)",
+      "quote": "At present, there is no compelling evidence to support the use of detox diets for weight management or toxin elimination.",
+      "check": "verified"
+    },
+    {
+      "id": "g032",
+      "claim_bn": "বাংলাদেশ বিশ্বের দ্বিতীয় বৃহত্তম পোশাক রপ্তানিকারক দেশ।",
+      "claim_en": "Bangladesh is the world's second-largest clothing exporter.",
+      "label": "true",
+      "answer": "Bangladesh was the world's second-largest apparel exporter in 2024, behind China (WTO data).",
+      "source_url": "https://en.wikipedia.org/wiki/Textile_industry_in_Bangladesh",
+      "quote": "Bangladesh was the world's second-largest apparel exporter in 2024, behind China",
+      "check": "verified"
+    },
+    {
+      "id": "g033",
+      "claim_en": "Water boils at a lower temperature high up in the mountains.",
+      "label": "true",
+      "answer": "Lower pressure means a lower boiling point; water boils at 93.4 °C at 1,905 m.",
+      "source_url": "https://en.wikipedia.org/wiki/Boiling_point",
+      "quote": "but at 93.4 °C (200.1 °F) at 1,905 metres (6,250 ft) altitude.",
+      "check": "verified"
+    },
+    {
+      "id": "g034",
+      "claim_en": "Science has proven that breakfast is the most important meal of the day.",
+      "label": "unsupported",
+      "answer": "Commonly called the most important meal, but its status is contested and its effect on weight is unclear.",
+      "source_url": "https://en.wikipedia.org/wiki/Breakfast",
+      "quote": "some contest the positive implications of its \"most important\" status.",
       "check": "verified"
     }
   ]

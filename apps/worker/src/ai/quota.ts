@@ -8,10 +8,12 @@ export type QuotaDef = {
   provider: string;
   unit: string;
   label: string;
-  /** Guard limit per day (not the provider's full free limit). */
+  /** Guard limit per day, or per month when `period` is "month" (not the provider's full free limit). */
   limit: number;
   /** IANA time zone whose midnight starts the provider's day. */
   tz: string;
+  /** "month" = the counter starts again on the 1st (Tavily, T40). Default: every day. */
+  period?: "month";
 };
 
 export const QUOTAS: readonly QuotaDef[] = [
@@ -31,6 +33,11 @@ export const QUOTAS: readonly QuotaDef[] = [
   },
   { provider: "groq_chat", unit: "requests", label: "Groq (summary backup)", limit: 950, tz: "UTC" },
   { provider: "groq_chat", unit: "tokens", label: "Groq tokens", limit: 190_000, tz: "UTC" },
+  // Claim checks (T40). Fact Check has 300/min and no daily cap, Wikipedia needs no key: both limits are our own
+  // fuses against a loop. Tavily Free is 1,000 credits a month (basic search = 1 credit).
+  { provider: "factcheck", unit: "requests", label: "Google Fact Check", limit: 2_000, tz: "UTC" },
+  { provider: "wikipedia", unit: "requests", label: "Wikipedia", limit: 2_000, tz: "UTC" },
+  { provider: "tavily", unit: "credits", label: "Tavily web search (month)", limit: 950, tz: "UTC", period: "month" },
 ];
 
 export const D1_MAX_BYTES = 500 * 1024 * 1024;
@@ -58,16 +65,17 @@ function offsetMs(tz: string, ms: number) {
   return Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - Math.floor(ms / 1000) * 1000;
 }
 
-/** The provider's current day as `YYYY-MM-DD` (the `quota_ledger.period` value). */
+/** The provider's current day as `YYYY-MM-DD`, or month as `YYYY-MM` (the `quota_ledger.period` value). */
 export function periodKey(def: QuotaDef, now: number): string {
   const p = localParts(def.tz, now * 1000);
-  return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+  const month = `${p.y}-${String(p.m).padStart(2, "0")}`;
+  return def.period === "month" ? month : `${month}-${String(p.d).padStart(2, "0")}`;
 }
 
-/** Unix seconds of the provider's next midnight, i.e. when the counter starts again at 0. */
+/** Unix seconds of the provider's next midnight (or the 1st of next month), when the counter starts again at 0. */
 export function resetsAt(def: QuotaDef, now: number): number {
   const p = localParts(def.tz, now * 1000);
-  const nextLocalMidnight = Date.UTC(p.y, p.m - 1, p.d + 1);
+  const nextLocalMidnight = def.period === "month" ? Date.UTC(p.y, p.m, 1) : Date.UTC(p.y, p.m - 1, p.d + 1);
   const guess = nextLocalMidnight - offsetMs(def.tz, now * 1000);
   return (nextLocalMidnight - offsetMs(def.tz, guess)) / 1000; // second pass handles a DST change overnight
 }
@@ -119,6 +127,7 @@ export async function quotaStatus(db: D1Database, now = Math.floor(Date.now() / 
       used: used.get(`${d.provider}|${periodKey(d, now)}|${d.unit}`) ?? 0,
       limit: d.limit,
       resets_at: resetsAt(d, now),
+      period: d.period ?? "day",
     })),
     db_size_bytes: res.meta.size_after ?? null,
     db_max_bytes: D1_MAX_BYTES,

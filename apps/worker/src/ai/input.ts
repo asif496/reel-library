@@ -373,6 +373,125 @@ export function parseClaims(raw: string, lineCount: number): FoundClaim[] | null
   return none ? [] : null;
 }
 
+// ---- Verdict (F9, T41): one claim against the numbered sources; the server checks every quote afterwards ----
+
+export const VERIFY_PROMPT_VERSION = "verify-v1";
+export const LABELS = ["supported", "refuted", "misleading", "unverified", "opinion", "needs_context"] as const;
+export const BANDS = ["low", "medium", "high"] as const;
+export const STANCES = ["supports", "refutes", "mixed", "neutral"] as const;
+export type Label = (typeof LABELS)[number];
+export type Band = (typeof BANDS)[number];
+export type Stance = (typeof STANCES)[number];
+const MAX_EVIDENCE_LINES = 4;
+const MAX_QUOTE_CHARS = 400;
+
+/** What the prompt needs from a source: no URL is ever sent (links come only from the retrieved set). */
+export type PromptSource = {
+  n: number;
+  source_type: string;
+  publisher: string | null;
+  title: string | null;
+  rating: string | null;
+  text: string;
+};
+
+const SOURCE_NAMES: Record<string, string> = {
+  factcheck_api: "Published fact-check",
+  wikipedia: "Wikipedia",
+  tavily: "Web page",
+};
+
+/** Verdict prompt: the claim (already allowed to leave, T39) and the numbered source texts only. */
+export function verifyPrompt(claim: { text: string; text_en: string | null }, sources: PromptSource[]): string {
+  const head = [
+    "You check one claim from a social-media reel against the numbered sources below.",
+    "Use only what these sources say, not your own knowledge.",
+    "Answer in exactly this format:",
+    `LABEL: <one of: ${LABELS.join(", ")}>`,
+    "CONFIDENCE: <low, medium or high>",
+    "SUMMARY: <1 to 3 plain English sentences: what the sources say about the claim>",
+    "EVIDENCE: <source number> | <supports, refutes, mixed or neutral> | <a quote of at most 30 words copied word for word from that source>",
+    `Write one EVIDENCE line for each useful source, at most ${MAX_EVIDENCE_LINES}.`,
+    "Labels: supported or refuted only when a source clearly says so; misleading = partly true but leaves a wrong impression;",
+    "needs_context = true only under conditions the claim leaves out; opinion = not a statement of fact;",
+    "unverified = the sources do not settle it.",
+    "If no source is about the claim, answer LABEL: unverified and CONFIDENCE: low with no EVIDENCE lines.",
+    "Never say that a reel or a video is real or fake. No links, no markdown.",
+  ].join("\n");
+  const claimText =
+    `\nClaim:\n<<<\n${claim.text.trim().slice(0, 600)}\n>>>` +
+    (claim.text_en && claim.text_en.trim() !== claim.text.trim()
+      ? `\nClaim in English:\n<<<\n${claim.text_en.trim().slice(0, 600)}\n>>>`
+      : "");
+  const list = sources.length
+    ? sources
+        .map((s) => {
+          const meta = [
+            SOURCE_NAMES[s.source_type] ?? "Source",
+            s.publisher,
+            s.rating ? `rating: ${s.rating}` : "",
+            s.title,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return `[${s.n}] ${meta}\n<<<\n${s.text}\n>>>`;
+        })
+        .join("\n")
+    : "(no sources found)";
+  return `${head}${claimText}\nSources:\n${list}`;
+}
+
+export type ParsedVerdict = {
+  label: Label;
+  band: Band;
+  summary: string;
+  evidence: { n: number; stance: Stance; quote: string }[];
+};
+
+const VERDICT_LABEL = /^\s*[*#-]*\s*(LABEL|CONFIDENCE|SUMMARY|EVIDENCE)\s*\**\s*:\s*\**\s*(.*)$/i;
+const oneOf = <T extends string>(list: readonly T[], v: string): T | null => {
+  const w = v
+    .toLowerCase()
+    .replace(/[^a-z_ ]/g, "")
+    .trim()
+    .replace(/ /g, "_");
+  return (list as readonly string[]).includes(w) ? (w as T) : null;
+};
+
+/** Parse the verdict answer. Null = no usable label or summary (counts as a failed call). Evidence lines are only
+ *  parsed here; whether each quote is really in its source is checked by the caller (verify.ts). */
+export function parseVerdict(raw: string): ParsedVerdict | null {
+  let label: Label | null = null;
+  let band: Band = "low";
+  const summary: string[] = [];
+  const evidence: ParsedVerdict["evidence"] = [];
+  let cur = "";
+  for (const line of raw.replace(/\r/g, "").split("\n")) {
+    const m = VERDICT_LABEL.exec(line);
+    if (m) {
+      cur = m[1].toUpperCase();
+      const v = m[2];
+      if (cur === "LABEL") label = oneOf(LABELS, v);
+      else if (cur === "CONFIDENCE") band = oneOf(BANDS, v) ?? "low";
+      else if (cur === "SUMMARY") summary.push(v);
+      else {
+        const [num, stance, ...rest] = v.split("|");
+        const n = Number((num ?? "").replace(/[^\d]/g, ""));
+        const quote = rest
+          .join("|")
+          .trim()
+          .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
+          .slice(0, MAX_QUOTE_CHARS);
+        if (n > 0 && quote && evidence.length < MAX_EVIDENCE_LINES)
+          evidence.push({ n, stance: oneOf(STANCES, stance ?? "") ?? "neutral", quote });
+      }
+    } else if (cur === "SUMMARY") summary.push(line);
+  }
+  const text = cleanModelText(summary.join("\n")).slice(0, MAX_SUMMARY_CHARS);
+  if (!label || !text) return null;
+  return { label, band, summary: text, evidence };
+}
+
 /** Typed or pasted spoken words -> segments (one per line, no timestamps). Lines with no letter at all are
  *  dropped: a copied web page brings counters and digits ("1", "2", ",") one per line (T35 finding). */
 export function pastedSegments(text: string): Segment[] {
