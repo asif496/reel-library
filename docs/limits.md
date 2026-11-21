@@ -158,3 +158,18 @@ Gemini `gemini-3.5-flash-lite`, prompt `transcribe-v3` (5 clips in `mp3/`; full 
 - Our use: `@cf/baai/bge-m3` = 1,024 dimensions. 431 reels = about 0.44 million stored dimensions (9% of 5M; room for about 4,800 reels). One search by meaning queries 1,024 dimensions -> about 29,000 searches/month free.
 - **Workers AI `@cf/baai/bge-m3`**: 1,075 neurons per million input tokens (multilingual; Bengali is not named in the docs). Input `text` = a string or an array of strings. Shares the 10,000 neurons/day (00:00 UTC) with the speech backup. The guard counts 1 token per character (over-counts on purpose): a batch of 50 reels x 4,000 characters = about 215 neurons; the whole library once is about 300-600 neurons.
 - **Measured live 21 Nov 2026**: first build of the index: 425 reels checked in 9 runs (2.7-6.3 s each), 346 fingerprinted, 79 with no text yet; **112 neurons** counted by the guard (over-count). Vectorize applies new vectors in the background: the first search 1 minute after the upserts found nothing (44 of 346 applied); after about 2 minutes all 346 were in and searches returned 5 results each (English, Bangla, mixed). A search by meaning answers in about 0.5 s.
+
+## Gate 3 scoring (T35, started 21 Nov 2026; owner scores, matched read-only in live D1)
+Pass = at least 9 of 10 reels with no "wrong" transcript (T) or summary (S). Also scored: Bangla (B), title. Scores: good / small (small mistakes) / wrong; n/a = no transcript (caption-only summary).
+
+| # | Reel (id prefix, platform) | Text used | Summary engine | Bangla engine | T | S | B | Title |
+|---|---|---|---|---|---|---|---|---|
+| 1 | How to Answer Tell Me About Yourself (`e98ce14e`, Facebook) | spoken words typed by owner | Gemini (19 Nov 02:11 BD) | Gemini (21 Nov 13:15 BD) | good | good | good | good |
+| 2 | Rune: A Native GPU-Rendered Rust UI Framework (`d99cb314`, Instagram) | caption only | Gemini (19 Nov 03:48 BD) | none saved | n/a | good | good (no Bangla saved: unmatched) | good |
+| 3 | The AI Engineer Roadmap From Zero To 2026 (`93cb5c22`, Facebook) | caption only | Gemini (19 Nov 12:29 BD) | none saved | n/a | good | good (no Bangla saved: unmatched) | good |
+| 4 | Free NASA Open Science Course for Students (`c51f9bae`, Instagram) | caption only | Gemini (19 Nov 19:05 BD) | Gemini | n/a | good | good | good |
+| 5 | Computer Science Is Just Cooked (`e0d61b4b`, Instagram) | caption only | Gemini (20 Nov 03:09 BD) | none saved | n/a | good | good (no Bangla saved: unmatched) | good |
+| 6 | How to Answer No Experience Job Interview Question (`e6a97e08`, Facebook) | uploaded audio (Gemini, 14 lines, 21 Nov 13:23 BD) | Gemini (summarised twice, 13:23 + 13:25) | Gemini | good | good | good | good |
+| 4b | Free NASA Open Science Course (`c51f9bae`): re-explained from uploaded audio 21 Nov 13:32 BD | uploaded audio (Gemini, needed the Bengali retry, 16 lines) | Gemini | Gemini | good | good | good | good |
+
+**Tally: 6 of 10 scored, 0 wrong** (22 Nov 2026). Rows 6 and 4b (the first 2 uploaded-audio transcripts, both Bangla) scored all good by the owner on 22 Nov; 4b re-scores reel 4 and does not add to the count. Still needed: 4 more reels explained and scored (at least 1 more from uploaded Bangla audio); Bangla to be made and checked on reels 2, 3, 5 (no new runs in live D1 as of 22 Nov).
