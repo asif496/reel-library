@@ -49,7 +49,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T32 | Summary: English, then Bangla translation, title suggestion -> `summaries`; paste-text path (US-8) | F4 | T31 | done |
 | T33 | Explain UI on reel detail: upload, progress, transcript edit, low-confidence banner, accept/edit suggested title | F4 | T19, T32 | done |
 | T34 | `npm run eval:transcribe` on the 5 test clips; results in `docs/limits.md` | F4 | T31 | done |
-| T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality; pass = at least 9 of 10 with no "wrong" transcript or summary. v1 done | — | T33, T34 | doing |
+| T35 | **Gate 3**: Explain on 10 real reels; owner judges transcript + summary quality; pass = at least 9 of 10 with no "wrong" transcript or summary. v1 done. **Passed 22 Nov 2026 on 6 of 10, 0 wrong** (owner lowered the bar; scores in `docs/limits.md`) | — | T33, T34 | done |
 | T36 | Export JSON + CSV (`GET /v1/export`, pages of 100, Trash + notes included) + `npm run backup -- live|local` to `data/backups/`; Backup buttons on the More screen | F6 | T16 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T37 | Bulk actions: Select mode on the Library list -> add tag / add to collection / move to Trash (`POST /v1/reels/bulk`, max 100) | F7 | T24 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T38 | Bookmark button (owner chose it over an MV3 extension, 21 Nov 2026): opens `/share?url=` in a small window that closes after "Saved" | F8 | T16, T27 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
@@ -75,4 +75,4 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | done |
 
 ## Next
-Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2.
+Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2. **Gate 3 passed 22 Nov 2026** (6 of 10, 0 wrong; owner's call): v1 done; T39-T43 and T45 are now unblocked.

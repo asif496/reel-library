@@ -173,3 +173,5 @@ Pass = at least 9 of 10 reels with no "wrong" transcript (T) or summary (S). Als
 | 4b | Free NASA Open Science Course (`c51f9bae`): re-explained from uploaded audio 21 Nov 13:32 BD | uploaded audio (Gemini, needed the Bengali retry, 16 lines) | Gemini | Gemini | good | good | good | good |
 
 **Tally: 6 of 10 scored, 0 wrong** (22 Nov 2026). Rows 6 and 4b (the first 2 uploaded-audio transcripts, both Bangla) scored all good by the owner on 22 Nov; 4b re-scores reel 4 and does not add to the count. Still needed: 4 more reels explained and scored (at least 1 more from uploaded Bangla audio); Bangla to be made and checked on reels 2, 3, 5 (no new runs in live D1 as of 22 Nov).
+
+**Result: Gate 3 PASSED on 22 Nov 2026 on 6 of 10, 0 wrong** (owner's call: "Pass now on 6 of 10"; the remaining 4 reels and the Bangla on reels 2, 3, 5 were not done).

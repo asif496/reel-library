@@ -255,9 +255,10 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 ### Done
 - Gate 3 (T35) restarted by the owner on 21 Nov: 5 of 10 scored, 0 wrong (table in `docs/limits.md`). Read-only D1 check: the owner then uploaded audio for 2 reels (`e6a97e08` Facebook; `c51f9bae` NASA, Bengali retry used). Both added to the table; the owner scored both **all good** (22 Nov). **Tally: 6 of 10, 0 wrong.** Bangla on reels 2, 3, 5 not yet made. No code changed.
+- **Gate 3 passed** (owner, 22 Nov 2026): "all is ok in Gate 3"; live D1 showed no new reels, so the owner chose to pass on **6 of 10, 0 wrong** instead of 10. T35 done in PLAN, decision log line added. **v1 is done.**
 
 ## Start here next session (Day 11)
-1. Gate 3 (T35): 6 of 10 scored, 0 wrong. Ask the owner to explain 4 more reels (at least 1 more Bangla audio upload) and tap বাংলা on reels 2, 3, 5; then match the new runs read-only in D1 (`analysis_runs.started_at`, BD = UTC+6) and record scores in `docs/limits.md`. Pass = 9 of 10 with no wrong transcript or summary.
+1. Gate 3 (T35) passed 22 Nov 2026 (6 of 10, 0 wrong): v1 done. Ask the owner which v2 task to start: T39 claim extraction (fact-check path, T39-T43) or T45 local faster-whisper worker. T28 Gate 2 (daily use) and T48 (Node 22) still open.
 2. T50 is live (version `17044dcc`). If a summary ever shows Groq as its engine, that is the backup working. T28 Gate 2 alongside. Open tasks left: T48 (owner installs Node 22); T39-T43, T45 wait for Gate 3.
 
 ## Earlier "start here" (Day 10)
