@@ -53,7 +53,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T36 | Export JSON + CSV (`GET /v1/export`, pages of 100, Trash + notes included) + `npm run backup -- live|local` to `data/backups/`; Backup buttons on the More screen | F6 | T16 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T37 | Bulk actions: Select mode on the Library list -> add tag / add to collection / move to Trash (`POST /v1/reels/bulk`, max 100) | F7 | T24 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T38 | Bookmark button (owner chose it over an MV3 extension, 21 Nov 2026): opens `/share?url=` in a small window that closes after "Saved" | F8 | T16, T27 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
-| T39 | Claim extraction (<=3 per reel, check-worthy, low-confidence flag): `claims.ts` `GET/POST /v1/reels/:id/claims` (on tap only, `claims-v1`, replaces old claims), Claims tab (US-15) | F9 | T35 | built (not deployed) |
+| T39 | Claim extraction (<=3 per reel, check-worthy, low-confidence flag): `claims.ts` `GET/POST /v1/reels/:id/claims` (on tap only, `claims-v1`, replaces old claims), Claims tab (US-15) | F9 | T35 | built, live `232dd686` (owner check on the phone pending) |
 | T40 | Evidence clients: Fact Check API (English + original text), Wikipedia, Tavily basic; all via quota guard + `provider_cache` | F9 | T39 | todo |
 | T41 | Verdict: labels, confidence band, quote-in-source check, URLs only from retrieved set; evidence cards UI | F9 | T40 | todo |
 | T42 | Golden set to 30-50 claims + `npm run eval:claims` regression runner | F9 | T41 | todo |
