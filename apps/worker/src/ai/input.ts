@@ -375,7 +375,9 @@ export function parseClaims(raw: string, lineCount: number): FoundClaim[] | null
 
 // ---- Verdict (F9, T41): one claim against the numbered sources; the server checks every quote afterwards ----
 
-export const VERIFY_PROMPT_VERSION = "verify-v1";
+/** v2 (22 Nov 2026): pages that only repeat, sell or advertise a claim are not evidence (golden g030: a shop
+ *  and a video repeating "black seed cures every disease" made v1 answer "supported"). */
+export const VERIFY_PROMPT_VERSION = "verify-v2";
 export const LABELS = ["supported", "refuted", "misleading", "unverified", "opinion", "needs_context"] as const;
 export const BANDS = ["low", "medium", "high"] as const;
 export const STANCES = ["supports", "refutes", "mixed", "neutral"] as const;
@@ -415,6 +417,9 @@ export function verifyPrompt(claim: { text: string; text_en: string | null }, so
     "Labels: supported or refuted only when a source clearly says so; misleading = partly true but leaves a wrong impression;",
     "needs_context = true only under conditions the claim leaves out; opinion = not a statement of fact;",
     "unverified = the sources do not settle it.",
+    "A source that only repeats, sells or advertises the claim (a shop, a product page, a video, a saying, a forum post)",
+    "is not evidence that it is true. For health, medicine and science claims, count only sources that report studies,",
+    "health bodies or fact-checks; if no such source supports the claim, do not answer supported.",
     "If no source is about the claim, answer LABEL: unverified and CONFIDENCE: low with no EVIDENCE lines.",
     "Never say that a reel or a video is real or fake. No links, no markdown.",
   ].join("\n");
