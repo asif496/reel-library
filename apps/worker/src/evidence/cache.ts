@@ -54,7 +54,10 @@ export async function cachedSearch<T>(
   let result: T;
   try {
     result = await fetcher();
-  } catch {
+  } catch (e) {
+    // Provider and status only (never the query or a key), so a failing source shows in `wrangler tail`.
+    const status = e instanceof ProviderError ? e.status : e instanceof Error ? e.name : "error";
+    console.log(`search: ${quota.provider} skipped (${status})`);
     return null;
   }
   await db
