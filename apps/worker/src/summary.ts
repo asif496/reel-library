@@ -22,13 +22,70 @@ import {
   type SummaryParts,
 } from "./ai/input";
 import { GEMINI_MODEL, geminiGenerate } from "./ai/gemini";
-import { QUOTAS } from "./ai/quota";
+import { GROQ_MODEL, groqChat, groqTokenEstimate } from "./ai/groq";
+import { QUOTAS, spendQuota } from "./ai/quota";
 import { ProviderError, QuotaExceeded, guardedCall } from "./ai/runs";
 import { refreshSearchText, saveTranscript } from "./transcript";
 
 export const summary = new Hono<Env>();
 
 const GEMINI_QUOTA = QUOTAS.find((q) => q.provider === "gemini_flash_lite" && q.unit === "requests")!;
+const GROQ_REQUESTS = QUOTAS.find((q) => q.provider === "groq_chat" && q.unit === "requests")!;
+const GROQ_TOKENS = QUOTAS.find((q) => q.provider === "groq_chat" && q.unit === "tokens")!;
+
+/** Keys for the text steps: Gemini first, Groq as the backup when its key is set (T50). */
+export type TextKeys = { gemini: string; groq?: string };
+
+type TextJob<T> = {
+  reelId: string;
+  kind: "summarize" | "translate";
+  promptVersion: string;
+  inputHash: string;
+  prompt: string;
+  /** null = the answer is unusable (counts as a failed call). */
+  parse: (raw: string) => T | null;
+  unusable: string;
+};
+
+/** One text request: Gemini (with its one "busy" retry), then, if that fails for any reason and a Groq key is
+ *  set, the same prompt to Groq once. Both go through guardedCall; Groq also spends an estimate from its daily
+ *  token quota first. If the backup cannot run or fails, Gemini's error is thrown, so answers stay as before. */
+async function generateText<T>(db: D1Database, keys: TextKeys, job: TextJob<T>) {
+  const opts = {
+    reelId: job.reelId,
+    kind: job.kind,
+    units: 1,
+    promptVersion: job.promptVersion,
+    inputHash: job.inputHash,
+  };
+  try {
+    return await guardedCall(
+      db,
+      { ...opts, quota: GEMINI_QUOTA, provider: "gemini", model: GEMINI_MODEL },
+      async (ctx) => {
+        const g = await geminiGenerate(keys.gemini, [{ text: job.prompt }], ctx.spendRetry);
+        const result = job.parse(g.text);
+        if (!result) throw new ProviderError("gemini", 502, job.unusable);
+        return { result, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
+      },
+    );
+  } catch (first) {
+    const groqKey = keys.groq;
+    if (!groqKey) throw first;
+    try {
+      const tokens = await spendQuota(db, GROQ_TOKENS, groqTokenEstimate(job.prompt));
+      if (!tokens.ok) throw first;
+      return await guardedCall(db, { ...opts, quota: GROQ_REQUESTS, provider: "groq", model: GROQ_MODEL }, async () => {
+        const g = await groqChat(groqKey, job.prompt);
+        const result = job.parse(g.text);
+        if (!result) throw new ProviderError("groq", 502, job.unusable);
+        return { result, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
+      });
+    } catch {
+      throw first;
+    }
+  }
+}
 const LOW_CONFIDENCE = 0.5;
 const MAX_BODY_BYTES = 128 * 1024;
 const COLS = "id, summary_en, explain_en, points_en, summary_bn, explain_bn, points_bn, title_suggestion, created_at";
@@ -163,7 +220,7 @@ summary.post("/reels/:id/summary", async (c) => {
     saved = true;
   }
 
-  const out = await summariseReel(db, key, reel, saved);
+  const out = await summariseReel(db, { gemini: key, groq: c.env.GROQ_API_KEY }, reel, saved);
   return c.json(out.body, out.status);
 });
 
@@ -186,23 +243,17 @@ summary.post("/reels/:id/summary/bangla", async (c) => {
   const input = toExplainInput(reel);
   let bn: SummaryParts;
   try {
-    const r = await guardedCall(
+    const r = await generateText(
       db,
+      { gemini: key, groq: c.env.GROQ_API_KEY },
       {
         reelId: id,
         kind: "translate",
-        quota: GEMINI_QUOTA,
-        units: 1,
-        provider: "gemini",
-        model: GEMINI_MODEL,
         promptVersion: TRANSLATE_PROMPT_VERSION,
         inputHash: await inputHash(input, { transcript: JSON.stringify(en) }),
-      },
-      async (ctx) => {
-        const g = await geminiGenerate(key, [{ text: translatePrompt(en) }], ctx.spendRetry);
-        const parsed = parseTranslation(g.text);
-        if (!parsed) throw new ProviderError("gemini", 502, "translation not in Bengali script");
-        return { result: parsed, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
+        prompt: translatePrompt(en),
+        parse: parseTranslation,
+        unusable: "translation not in Bengali script",
       },
     );
     bn = r.result;
@@ -219,11 +270,12 @@ summary.post("/reels/:id/summary/bangla", async (c) => {
 
 export type SummaryReel = { id: string; title: string | null; caption: string | null; screen_text: string | null };
 
-/** Summarise what is saved for a reel (caption, text on screen, transcript): 1 Gemini request, then a new
- *  summaries row. Shared by POST .../summary and the YouTube route. `saved` = typed text was saved first. */
+/** Summarise what is saved for a reel (caption, text on screen, transcript): 1 Gemini request (Groq if that
+ *  fails, T50), then a new summaries row. Shared by POST .../summary and the YouTube route.
+ *  `saved` = typed text was saved first. */
 export async function summariseReel(
   db: D1Database,
-  key: string,
+  keys: TextKeys,
   reel: SummaryReel,
   saved: boolean,
 ): Promise<{ status: 201 | 409 | 429 | 502; body: Record<string, unknown> }> {
@@ -248,25 +300,15 @@ export async function summariseReel(
   let result: NonNullable<ReturnType<typeof parseSummary>>;
   let runId: string;
   try {
-    const r = await guardedCall(
-      db,
-      {
-        reelId: id,
-        kind: "summarize",
-        quota: GEMINI_QUOTA,
-        units: 1,
-        provider: "gemini",
-        model: GEMINI_MODEL,
-        promptVersion: SUMMARY_PROMPT_VERSION,
-        inputHash: await inputHash(input, { transcript: JSON.stringify(text) }),
-      },
-      async (ctx) => {
-        const g = await geminiGenerate(key, [{ text: summaryPrompt(input, text) }], ctx.spendRetry);
-        const parsed = parseSummary(g.text);
-        if (!parsed) throw new ProviderError("gemini", 502, "empty summary");
-        return { result: parsed, tokensIn: g.tokensIn, tokensOut: g.tokensOut };
-      },
-    );
+    const r = await generateText(db, keys, {
+      reelId: id,
+      kind: "summarize",
+      promptVersion: SUMMARY_PROMPT_VERSION,
+      inputHash: await inputHash(input, { transcript: JSON.stringify(text) }),
+      prompt: summaryPrompt(input, text),
+      parse: parseSummary,
+      unusable: "empty summary",
+    });
     result = r.result;
     runId = r.runId;
   } catch (e) {

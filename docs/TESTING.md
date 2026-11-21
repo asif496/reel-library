@@ -1,7 +1,7 @@
 # Testing: Reel Library
 Status: approved | Last updated: 2026-11-18
 
-"Done" means the tests below pass, not "it should work". Today (21 Nov 2026): `npm test` runs 177 tests (shared 64 + worker 113 in 6 files: `worker`, `export`, `bulk`, `smart`, `meaning`, `mcp`), all passing. New test files each get their own local D1.
+"Done" means the tests below pass, not "it should work". Today (21 Nov 2026): `npm test` runs 185 tests (shared 64 + worker 121 in 7 files: `worker`, `export`, `bulk`, `smart`, `meaning`, `mcp`, `groq`), all passing. New test files each get their own local D1.
 
 ## Layers
 | Layer | Tool | Covers | Command |

@@ -241,7 +241,21 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - Owner: T36, T37, T38, T46, T47 "all good" (21 Nov 2026); marked done in PLAN, US-10 to US-14 ticked in the PRD.
 
-## Start here next session (Day 9)
+## Day 9: 21 Nov 2026 (Groq key; T44, T50)
+
+### Done
+- Sync check: local `main` = `origin/main` (`2d7f49c`); only `.vscode/` and `spikes/ig-oembed.mjs` were untracked.
+- Owner created a free Groq key (in `.env` as `GROQ_API_KEY`, never shown). Checked: HTTP 200, `gpt-oss-120b` and both Whisper models available.
+- **T44 done**: Groq Whisper (large-v3 and turbo) on the 5 test clips (`spikes/groq-audio.mjs`): full length, fast, but phonetic misspellings like Workers AI turbo, and large-v3 dropped most words on casual clips. **Not adopted** as a transcription fallback (`limits.md`, decision log).
+- **T50 built**: when the Gemini summary or Bangla translation fails (any reason, incl. daily limit), the same prompt goes once to Groq `gpt-oss-120b` through `guardedCall` (Groq request + token quotas). New `ai/groq.ts`; `summary.ts` `generateText`; `summariseReel` takes `{ gemini, groq? }` (YouTube summary step too). No page or schema change. Probe first (`spikes/groq-summary.mts`): ~1 s, parses, Bangla 98% Bengali script.
+- Tests: new `test/groq.test.ts` (8); **`npm test` 185 pass (64 + 121)**, both type checks clean, Prettier clean.
+- **Live** (owner: "1, 2, 3 yes"): `GROQ_API_KEY` Cloudflare secret set (piped from `.env`, never shown); deployed **`17044dcc`** (no migration). Live smoke (read only) passed: health, 401 without token, login without `X-Reel` 403, list + load more, English + 2-letter Bangla search, re-add 409, page 200, quota shows Groq 0/950 and 0/190,000. Steps 3, 5-7 (writes, phone, upload) not repeated: no page or library change. The Groq path itself is proven by tests only (Gemini cannot be made to fail live without spending quota).
+
+## Start here next session (Day 10)
+1. T50 is live (version `17044dcc`). If a summary ever shows Groq as its engine, that is the backup working.
+2. Gate 3 (T35) when the owner wants (tally 0 of 10); T28 Gate 2 alongside. Open tasks left: T48 (owner installs Node 22); T39-T43, T45 wait for Gate 3.
+
+## Earlier "start here" (Day 9)
 1. Gate 3 (T35) when the owner wants (tally 0 of 10), or T50 when there is a Groq key; T28 Gate 2 (a week of daily use) can run alongside. Other open tasks need the owner (T44, T48) or wait for Gate 3 (T39-T43, T45).
 
 ## Earlier "start here" (Day 8)

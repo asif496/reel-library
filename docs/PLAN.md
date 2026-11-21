@@ -58,7 +58,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T41 | Verdict: labels, confidence band, quote-in-source check, URLs only from retrieved set; evidence cards UI | F9 | T40 | todo |
 | T42 | Golden set to 30-50 claims + `npm run eval:claims` regression runner | F9 | T41 | todo |
 | T43 | Cron also deletes expired `provider_cache` rows | F9 | T40 | todo |
-| T44 | Test Groq Whisper on the Bangla clips (possible second fallback) | F4 | T34 | todo |
+| T44 | Test Groq Whisper on the Bangla clips (possible second fallback) | F4 | T34 | done |
 | T45 | Local faster-whisper worker with job lease/heartbeat | F10 | T35 | todo |
 | T46 | Personal MCP route for Claude Code (`POST /v1/mcp`, read only: search_reels, get_reel, recent_reels; no notes/tags/ratings/collections) | F11 | T16 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
 | T47 | Smart lists (`collections.rule`, Library filters) + search by meaning (Workers AI `bge-m3` fingerprints in Vectorize `reel-meaning`, hourly Cron, Meaning switch); migration 0007 | F12 | T24 | done (live `19c5d685`; owner: "all good" 21 Nov 2026) |
@@ -72,7 +72,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T56 | Reel opens on the right (wide) / slides in (phone); tabs Reel · Summary · Transcript · বাংলা, notes/collections/delete behind Edit; deeper look with a Look menu (light/dark + 3 light backgrounds to try) (owner request 20 Nov 2026) | F2, F4 | T55 | done (live `d7f964b8`; owner: "all good", Warm stone chosen 20 Nov 2026) |
 | T57 | Glassmorphism: blurred colour shapes behind see-through glass cards (light + dark), Warm stone only, one-tap light/dark button (owner request 20 Nov 2026) | F2 | T56 | done (live `97489989`; owner: "all good" 20 Nov 2026) |
 | T58 | Import from the Instagram data download: DM chat, saved posts, saved collections -> reels with date, caption (searchable), title from the caption, collections; fill empty title/caption on existing reels (owner request 20 Nov 2026) | F1 | T12, T24 | done (live `6494627a`; owner: "all good" 20 Nov 2026) |
-| T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | todo |
+| T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | done |
 
 ## Next
 Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2.

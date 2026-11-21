@@ -115,6 +115,6 @@ youtube.post("/reels/:id/youtube", async (c) => {
   if (!hasSpeech && !reel.screen_text && !reel.caption) return c.json({ run_id: runId, no_speech: true }, 201);
 
   // 4. The usual summary (1 request).
-  const out = await summariseReel(db, key, reel, true);
+  const out = await summariseReel(db, { gemini: key, groq: c.env.GROQ_API_KEY }, reel, true);
   return c.json({ ...out.body, language: transcript.lang, no_speech: !hasSpeech }, out.status);
 });

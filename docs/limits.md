@@ -40,7 +40,8 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 | Gemini `gemini-3.5-flash-lite` (AI Studio free, inline audio, `spikes/gemini-audio.mjs`) | 5.8 s | **Near-perfect** standard Bangla spelling and punctuation, whole clip. 2,129 audio tokens (about 25 tokens/s) + 27 text. 1 of 500 RPD. |
 | Workers AI `@cf/openai/whisper-large-v3-turbo`, `language: "bn"` (`spikes/whisper-worker`) | 18.9 s | Readable but phonetic, with many misspellings (চানালার, ব্রিষ্টি, সহোটাকে). **Dropped the last ~15 s.** About 66 neurons. |
 | Workers AI `@cf/openai/whisper` (base) | 39.7 s | **Unusable**: Urdu/Arabic script, a "dhik dhik" repetition loop, then romanized Bangla. |
-| Groq Whisper, local faster-whisper | not run | User chose cloud options A + B only for this session. |
+| Groq Whisper | see below | Tested 21 Nov 2026 (T44). |
+| local faster-whisper | not run | User chose cloud options A + B only for this session. |
 
 **4 more clips** (`mp3/`, git-ignored; 23 to 34 s each; casual speech, cafe noise, heavy Bangla/English mixing):
 
@@ -56,6 +57,22 @@ One clip: `untitled-file.mp3`, 85 s, clear read-aloud Bangla (story with a few E
 - Result: **Gemini 5/5 usable; Workers AI turbo 0/5 fully usable** (truncation or garbage on 4 of 5). Turbo is only a last-resort fallback, and its output must be flagged as low confidence.
 
 - `wrangler dev` 4.86 only supports compatibility dates up to 2026-05-03; the spike Worker uses 2026-05-01 (the main Worker deploys fine with 2026-11-01).
+**Groq Whisper (T44, 21 Nov 2026, `spikes/groq-audio.mjs`, `language: "bn"`, temperature 0).** Same 5 clips. CER = character error rate against Gemini's 18 Nov transcripts (punctuation and spaces ignored; English words that Gemini wrote in Latin letters count as errors, so CER is a rough guide).
+
+| Clip | large-v3: CER, length vs Gemini | turbo: CER, length vs Gemini |
+|---|---|---|
+| 1 (34 s, cafe) | 0.33, 95% | 0.43, 93% |
+| 2 (23 s, fast) | 0.80, **29%** | 0.62, 52% |
+| 3 (30 s, female) | 0.77, **26%** | 0.49, 60% |
+| 4 (30 s, tech) | 0.57, 48% | 0.61, 47% |
+| 5 (85 s, read aloud) | 0.41, 75% | 0.45, 75% |
+
+- Fast (0.5-5 s), always 100% Bengali script, and segments reach the end of every clip (no cut-off like Workers AI).
+- But phonetic misspellings throughout (চানালার, সহোটটাকে, পোহাক্ষাথে, ব্রিষ্টি), the same kind as Workers AI turbo, and large-v3 left out most words on the casual clips 2 and 3.
+- Result: **not adopted as a second transcription fallback**; Workers AI turbo stays the last resort (no extra key). Groq stays in use for text (T50).
+
+**Groq `openai/gpt-oss-120b` for text (T50 probe, 21 Nov 2026, `spikes/groq-summary.mts`)**: the Worker's own `summaryPrompt` and `translatePrompt` on the transcripts of clips 2 and 5. HTTP 200 in 1.0-1.5 s; both answers parse with `parseSummary` / `parseTranslation`; Bangla 98% Bengali script; about 640 + 320 tokens for a summary and 400 + 490 for a translation, so the 200K tokens/day free limit covers about 100 reels a day. Content kept to the transcript (no invented facts); one misreading copied from the transcript (a typo in Gemini's text became a name). Full transcripts: `data/eval-groq-2026-11-21.json` (git-ignored).
+
 - Decision: Gemini Flash Lite is the main transcriber; Workers AI turbo is the emergency fallback; base whisper is never used for Bangla.
 
 ## Facebook spike (10 Nov 2026, Day 3, `spikes/facebook.mjs`, 2 samples each of `/reel/`, `share/r`, `share/v`)
