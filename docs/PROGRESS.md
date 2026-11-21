@@ -256,10 +256,14 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 ### Done
 - Gate 3 (T35) restarted by the owner on 21 Nov: 5 of 10 scored, 0 wrong (table in `docs/limits.md`). Read-only D1 check: the owner then uploaded audio for 2 reels (`e6a97e08` Facebook; `c51f9bae` NASA, Bengali retry used). Both added to the table; the owner scored both **all good** (22 Nov). **Tally: 6 of 10, 0 wrong.** Bangla on reels 2, 3, 5 not yet made. No code changed.
 - **Gate 3 passed** (owner, 22 Nov 2026): "all is ok in Gate 3"; live D1 showed no new reels, so the owner chose to pass on **6 of 10, 0 wrong** instead of 10. T35 done in PLAN, decision log line added. **v1 is done.**
+- **T39 Find claims built** (not deployed; plan approved, owner chose: only on tap, new Claims tab): `ai/input.ts` `claimsPrompt` (transcript lines numbered) + `parseClaims` (`claims-v1`, max 3, `CLAIMS: none` -> []); `claims.ts` `GET/POST /v1/reels/:id/claims` (409 no text, 429 quota, 502 keeps old claims; a new run replaces old claims; `segment_ids`, `start_ms`, `low_confidence` from the cited lines); `generateText` exported from `summary.ts` (Groq backup applies); `RunKind` + `extract_claims`. Page: Claims tab (Find claims / Find again, English line, "from 0:42", "may have mistakes" pill, "Checking claims comes later"); tabs tighter under 640 px so 5 fit a phone; `sw.js` v11. No migration.
+- Tests: new `test/claims.test.ts` (8); **`npm test` 193 pass (64 + 129)**, both type checks and `format:check` clean.
+- Local check (port 8788, throwaway token via `--env-file` with a temp file, deleted after; note: the token must be 32+ characters): real Gemini, 3 requests: "AI job certifications" -> 1 claim (1.3 s), "rizq" (religious) -> none (1.0 s), "tumors in mice" -> 1 claim via the button (busy text, then the list, button turns into Find again). No console errors. Phone width not seen (window resize does not apply); measured 5 tabs at about 300 px with the phone rule. Local test claims removed.
 
 ## Start here next session (Day 11)
-1. Gate 3 (T35) passed 22 Nov 2026 (6 of 10, 0 wrong): v1 done. Ask the owner which v2 task to start: T39 claim extraction (fact-check path, T39-T43) or T45 local faster-whisper worker. T28 Gate 2 (daily use) and T48 (Node 22) still open.
-2. T50 is live (version `17044dcc`). If a summary ever shows Groq as its engine, that is the backup working. T28 Gate 2 alongside. Open tasks left: T48 (owner installs Node 22); T39-T43, T45 wait for Gate 3.
+1. T39 built, not deployed (unless the owner said deploy). Deploy needs the owner's OK (no migration): `npx wrangler deploy`, wait for 10/10 on the new code, TESTING.md smoke + `GET /v1/reels/:id/claims` 401 without token. Then the owner tries Find claims on 2-3 real reels (one Bangla) and on the phone (5 tabs fit?). Then T40 (evidence clients: Fact Check API, Wikipedia, Tavily basic).
+2. Gate 3 passed 22 Nov 2026 (6 of 10): v1 done. T45, T28 Gate 2 and T48 (Node 22) still open.
+3. T50 is live (version `17044dcc`). If a summary ever shows Groq as its engine, that is the backup working. Open tasks left: T48 (owner installs Node 22); T39-T43, T45 wait for Gate 3.
 
 ## Earlier "start here" (Day 10)
 1. T50 live; Gate 3 (T35) when the owner wants; T28 Gate 2 alongside. Open tasks: T48 (Node 22); T39-T43, T45 wait for Gate 3.

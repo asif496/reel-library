@@ -120,8 +120,8 @@ function sendFile(path, file, type, onProgress) {
 }
 
 /**
- * The Explain parts of the open reel (T56): one shared state filling three tab panes. `ui` = the page helpers
- * from app.js: { el, api, busy, usable, say, reload }. Returns { status, summary, transcript, bangla } at once
+ * The Explain parts of the open reel (T56): one shared state filling four tab panes. `ui` = the page helpers
+ * from app.js: { el, api, busy, usable, say, reload }. Returns { status, summary, transcript, bangla, claims } at once
  * (status = the progress line above the tabs) and fills the panes when the transcript and summary have loaded.
  */
 export function explainTabs(r, ui) {
@@ -132,8 +132,9 @@ export function explainTabs(r, ui) {
   const summaryPane = el("div", { className: "stack" });
   const transcriptPane = el("div", { className: "stack" });
   const banglaPane = el("div", { className: "stack" });
+  const claimsPane = el("div", { className: "stack" });
   const hint = (text) => el("p", { className: "meta", textContent: text });
-  let state = { segments: [], low: false, summary: null };
+  let state = { segments: [], low: false, summary: null, claims: null };
 
   const fail = (res, j) => {
     status.textContent = "";
@@ -142,13 +143,14 @@ export function explainTabs(r, ui) {
   };
 
   async function load() {
-    const [t, s] = await Promise.all([api(base + "/transcript"), api(base + "/summary")]);
+    const [t, s, c] = await Promise.all([api(base + "/transcript"), api(base + "/summary"), api(base + "/claims")]);
     if (!usable(t)) return;
     const tj = await t.json();
     state = {
       segments: tj.segments || [],
       low: !!tj.low_confidence,
       summary: s.ok ? await s.json() : null,
+      claims: c.ok ? await c.json() : null,
     };
     status.textContent = "";
     render();
@@ -368,6 +370,52 @@ export function explainTabs(r, ui) {
     return li;
   }
 
+  /** One claim: the reel's words, the English line when different, where it starts, a low-confidence pill. */
+  function claimEl(c) {
+    const li = el("li", { className: "claim" }, el("p", { className: "summary", textContent: c.text }));
+    if (c.text_en && c.text_en !== c.text)
+      li.append(el("p", { className: "meta", lang: "en", textContent: c.text_en }));
+    const marks = [];
+    if (c.start_ms != null)
+      marks.push(el("span", { className: "meta", textContent: "from " + clock(c.start_ms).slice(1, -1) }));
+    if (c.low_confidence) marks.push(el("span", { className: "auto", textContent: "may have mistakes" }));
+    if (marks.length) li.append(el("div", { className: "badges" }, ...marks));
+    return li;
+  }
+
+  /** Claims tab (T39): up to 3 checkable claims, found only when the owner taps (1 AI request). */
+  function claimsBlock() {
+    const c = state.claims;
+    const made = !!(c && c.made_at);
+    if (!state.segments.length && !r.caption && !r.screen_text)
+      return [hint("No text yet. Upload the reel's audio or fill the boxes in the Summary tab first.")];
+    const btn = el("button", {
+      className: made ? "plain" : "primary",
+      type: "button",
+      textContent: made ? "Find again" : "Find claims",
+    });
+    btn.onclick = () =>
+      ui.busy(btn, "Looking…", async () => {
+        status.textContent = "Looking for claims… (about 10 seconds)";
+        const res = await api(base + "/claims", { method: "POST" });
+        const j = await res.json().catch(() => null);
+        if (!res.ok) return fail(res, j);
+        status.textContent = "";
+        state.claims = j;
+        render();
+      });
+    const out = [];
+    if (!made) out.push(hint("Find up to 3 statements in this reel that could be checked as true or false."));
+    else if (!c.claims.length) out.push(hint("No checkable claims in this reel."));
+    else
+      out.push(
+        el("ol", { className: "points claims" }, ...c.claims.map(claimEl)),
+        hint("Checking claims comes later."),
+      );
+    out.push(el("div", { className: "row" }, btn));
+    return out;
+  }
+
   function render() {
     const sum = [...summaryBlock()];
     const hasText = state.segments.length || r.caption || r.screen_text;
@@ -394,8 +442,9 @@ export function explainTabs(r, ui) {
         : [hint("No transcript yet. Upload the reel's audio or type what they say in the Summary tab.")]),
     );
     banglaPane.replaceChildren(...banglaBlock());
+    claimsPane.replaceChildren(...claimsBlock());
   }
 
   load();
-  return { status, summary: summaryPane, transcript: transcriptPane, bangla: banglaPane };
+  return { status, summary: summaryPane, transcript: transcriptPane, bangla: banglaPane, claims: claimsPane };
 }

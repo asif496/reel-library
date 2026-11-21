@@ -46,7 +46,9 @@ UPDATE quota_ledger SET used = used + ?, limit_value = ?, updated_at = unixepoch
 
 **tombstones**: (`entity_type`, `entity_id`) PK, `dedupe_key`, `deleted_at`, `purged_at`. Written by the purge so an import never brings a deleted reel back.
 
-**jobs**, **provider_cache**, **claims**, **verdicts**, **evidence**: created in `0001` for F9/F10; unused today. Evidence stores only quote, context, hash, URL and time, never whole pages.
+**claims** (T39): up to 3 per reel from `POST /v1/reels/:id/claims`; a new run deletes the reel's old claims and inserts the new ones in one batch. `segment_ids` = JSON ids of the transcript lines a claim comes from (null for caption/screen text), `start_ms` = first of those lines, `low_confidence` = 1 when a cited line is below 0.5 (or, with no lines named, when any transcript line is), `check_worthy` always 1 today. The time of the newest done `extract_claims` run tells "never looked" from "nothing to check".
+
+**jobs**, **provider_cache**, **verdicts**, **evidence**: created in `0001` for F9/F10; unused today. Evidence stores only quote, context, hash, URL and time, never whole pages.
 
 ## Indexes and the query each serves
 | Index | Query |

@@ -9,6 +9,7 @@ import { quota } from "./ai/quota";
 import { collections } from "./collections";
 import { explain } from "./explain";
 import { summary } from "./summary";
+import { claims } from "./claims";
 import { youtube } from "./youtube";
 import { transcript } from "./transcript";
 import { exporter } from "./export";
@@ -94,6 +95,7 @@ app.route("/v1", collections); // collections CRUD + add/remove reels (US-6)
 app.route("/v1", explain); // upload -> transcript (US-8)
 app.route("/v1", transcript); // read a transcript, correct one line (US-8, T33)
 app.route("/v1", summary); // transcript or pasted text -> English + Bangla summary, title suggestion (US-8, US-4b)
+app.route("/v1", claims); // find up to 3 check-worthy claims, on tap (F9, T39)
 app.route("/v1", youtube); // public YouTube link -> Gemini reads it -> transcript + summary (T51)
 app.route("/v1", exporter); // whole library as JSON or CSV pages, Trash and notes included (F6, T36)
 app.route("/v1", bulk); // many reels at once: tag, collection, Trash (F7, T37); before library's /reels/:id

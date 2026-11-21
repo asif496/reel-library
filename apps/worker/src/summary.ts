@@ -24,7 +24,7 @@ import {
 import { GEMINI_MODEL, geminiGenerate } from "./ai/gemini";
 import { GROQ_MODEL, groqChat, groqTokenEstimate } from "./ai/groq";
 import { QUOTAS, spendQuota } from "./ai/quota";
-import { ProviderError, QuotaExceeded, guardedCall } from "./ai/runs";
+import { ProviderError, QuotaExceeded, guardedCall, type RunKind } from "./ai/runs";
 import { refreshSearchText, saveTranscript } from "./transcript";
 
 export const summary = new Hono<Env>();
@@ -38,7 +38,7 @@ export type TextKeys = { gemini: string; groq?: string };
 
 type TextJob<T> = {
   reelId: string;
-  kind: "summarize" | "translate";
+  kind: RunKind;
   promptVersion: string;
   inputHash: string;
   prompt: string;
@@ -49,8 +49,9 @@ type TextJob<T> = {
 
 /** One text request: Gemini (with its one "busy" retry), then, if that fails for any reason and a Groq key is
  *  set, the same prompt to Groq once. Both go through guardedCall; Groq also spends an estimate from its daily
- *  token quota first. If the backup cannot run or fails, Gemini's error is thrown, so answers stay as before. */
-async function generateText<T>(db: D1Database, keys: TextKeys, job: TextJob<T>) {
+ *  token quota first. If the backup cannot run or fails, Gemini's error is thrown, so answers stay as before.
+ *  Also used by the claims route (T39). */
+export async function generateText<T>(db: D1Database, keys: TextKeys, job: TextJob<T>) {
   const opts = {
     reelId: job.reelId,
     kind: job.kind,

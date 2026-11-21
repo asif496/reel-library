@@ -4,8 +4,8 @@
 // because providers count failed calls too.
 import { spendQuota, type QuotaDef } from "./quota";
 
-/** Kinds the schema allows (CHECK in 0005); extract_claims/verify are for F9 later. */
-export type RunKind = "transcribe" | "summarize" | "translate";
+/** Kinds the schema allows (CHECK in 0005); verify is for F9 later (T41). */
+export type RunKind = "transcribe" | "summarize" | "translate" | "extract_claims";
 
 export class QuotaExceeded extends Error {
   constructor(

@@ -950,6 +950,17 @@ a.reel:active {
 .points li + li {
   margin-top: 4px;
 }
+/* Claims tab (T39) */
+.claims li + li {
+  margin-top: 12px;
+}
+.claim p {
+  margin: 0;
+}
+.claim .meta,
+.claim .badges {
+  margin-top: 4px;
+}
 .add {
   flex-wrap: wrap;
 }
@@ -1084,6 +1095,16 @@ button.small {
   box-shadow:
     var(--glass-highlight),
     0 2px 8px rgba(0, 0, 0, 0.08);
+}
+/* Five tabs (Claims, T39) fit a 360 px phone without sideways scrolling. */
+@media (max-width: 640px) {
+  .seg-tabs {
+    gap: 2px;
+  }
+  .seg-tab {
+    padding: 0 8px;
+    font-size: 13px;
+  }
 }
 .pane .parts p,
 .pane .summary {

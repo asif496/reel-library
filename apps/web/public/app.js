@@ -344,6 +344,7 @@ const TABS = [
   ["summary", "Summary"],
   ["transcript", "Transcript"],
   ["bangla", "বাংলা"],
+  ["claims", "Claims"],
 ];
 let lastTab = "reel"; // the tab shown when the next reel opens
 let openedFromList = false; // true = closing goes back in history, so the list keeps its place
@@ -433,7 +434,7 @@ function organizeEl(r) {
   return box;
 }
 
-/** Reel / Summary / Transcript / বাংলা tabs (role=tablist; left/right arrow keys move between tabs). */
+/** Reel / Summary / Transcript / বাংলা / Claims tabs (role=tablist; left/right arrow keys move between tabs). */
 function tabsEl(r) {
   const ex = explainTabs(r, {
     el,
@@ -447,7 +448,13 @@ function tabsEl(r) {
     },
   });
   const reelPane = el("div", { className: "stack" });
-  const panes = { reel: reelPane, summary: ex.summary, transcript: ex.transcript, bangla: ex.bangla };
+  const panes = {
+    reel: reelPane,
+    summary: ex.summary,
+    transcript: ex.transcript,
+    bangla: ex.bangla,
+    claims: ex.claims,
+  };
   const list = el("div", { className: "seg-tabs", role: "tablist", ariaLabel: "Parts of this reel" });
   const panels = {};
   const buttons = TABS.map(([key, label], i) => {

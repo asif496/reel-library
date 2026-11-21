@@ -297,6 +297,82 @@ export function parseTranslation(raw: string): SummaryParts | null {
   return bengaliShare([p.summary, p.explanation ?? "", ...p.points].join(" ")) >= BENGALI_MIN_SHARE ? p : null;
 }
 
+// ---- Claims (F9, T39): up to 3 check-worthy claims from the reel's own text; no verdict, no search ----------
+
+export const CLAIMS_PROMPT_VERSION = "claims-v1";
+export const MAX_CLAIMS = 3;
+const MAX_CLAIM_CHARS = 300;
+
+/** One claim as the model gave it. `lines` = 1-based numbers of the transcript lines it comes from. */
+export type FoundClaim = { text: string; text_en: string | null; lines: number[] };
+
+/** Claims prompt. Same allowlist as the summary (title for context, caption, text on screen, transcript);
+ *  transcript lines go out numbered so each claim can name the lines it comes from. */
+export function claimsPrompt(
+  input: ExplainInput,
+  text: { caption: string | null; screen: string | null },
+  lines: string[],
+): string {
+  const context = input.title ? `\nThe reel's title, for context only: "${input.title}"` : "";
+  const numbered: string[] = [];
+  let left = MAX_TRANSCRIPT_CHARS;
+  for (const [i, l] of lines.entries()) {
+    const s = `[${i + 1}] ${l}`;
+    if (s.length > left) break;
+    left -= s.length + 1;
+    numbered.push(s);
+  }
+  return (
+    [
+      "Find the claims a fact-checker could check in a short social-media reel, from the reel's text below",
+      "(any of: its caption, the text shown on screen, the spoken words as numbered lines).",
+      "A claim is a statement of fact that could be true or false: numbers, prices, dates, health or science",
+      "statements, statements about people, products, places or events.",
+      "Not a claim: opinions, jokes, questions, advice, greetings, or the speaker's own plans.",
+      `Pick at most ${MAX_CLAIMS}, the most important first. Write each as one sentence that makes sense on its own,`,
+      "in the reel's own language and close to its words.",
+      "Answer in exactly this format, one block per claim:",
+      "CLAIM: <the claim in the reel's language>",
+      "EN: <the same claim in English>",
+      "LINES: <numbers of the spoken-word lines it comes from, like 3, 4; or none if it comes from the caption or the text on screen>",
+      "If there is nothing to check, answer only: CLAIMS: none",
+      "Do not say whether a claim is true. No links, no markdown.",
+    ].join("\n") +
+    context +
+    block("Caption", text.caption, MAX_BOX_CHARS) +
+    block("Text on screen", text.screen, MAX_BOX_CHARS) +
+    block("Spoken words (numbered lines)", numbered.join("\n") || null, MAX_TRANSCRIPT_CHARS + numbered.length * 8)
+  );
+}
+
+const CLAIM_LABEL = /^\s*(?:\d+[.)]\s*)?[*#-]*\s*(CLAIMS|CLAIM|EN|LINES)\s*\**\s*:\s*\**\s*(.*)$/i;
+const NONE = /^none\.?$/i;
+
+/** Parse the claims answer. `lineCount` = how many transcript lines were sent (other numbers are dropped).
+ *  [] = the model said there is nothing to check; null = no usable answer (counts as a failed call). */
+export function parseClaims(raw: string, lineCount: number): FoundClaim[] | null {
+  const out: FoundClaim[] = [];
+  let cur: FoundClaim | null = null;
+  let none = false;
+  for (const line of raw.replace(/\r/g, "").split("\n")) {
+    const m = CLAIM_LABEL.exec(line);
+    if (!m) continue;
+    const label = m[1].toUpperCase();
+    const value = cleanModelText(m[2]).slice(0, MAX_CLAIM_CHARS);
+    if (label === "CLAIMS") none ||= NONE.test(value);
+    else if (label === "CLAIM") {
+      cur = value && !NONE.test(value) ? { text: value, text_en: null, lines: [] } : null;
+      if (cur) out.push(cur);
+    } else if (cur && label === "EN") cur.text_en = value || null;
+    else if (cur && label === "LINES") {
+      const nums = (value.match(/\d+/g) ?? []).map(Number).filter((n) => n >= 1 && n <= lineCount);
+      cur.lines = [...new Set(nums)];
+    }
+  }
+  if (out.length) return out.slice(0, MAX_CLAIMS);
+  return none ? [] : null;
+}
+
 /** Typed or pasted spoken words -> segments (one per line, no timestamps). Lines with no letter at all are
  *  dropped: a copied web page brings counters and digits ("1", "2", ",") one per line (T35 finding). */
 export function pastedSegments(text: string): Segment[] {
