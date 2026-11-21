@@ -85,49 +85,56 @@ export async function factCheck(
   return r ?? [];
 }
 
-type WikiSearch = { pages?: { key?: string; title?: string }[] };
-type WikiSummary = {
-  type?: string;
+type WikiPage = {
+  index?: number;
   title?: string;
   extract?: string;
-  description?: string;
-  timestamp?: string;
-  content_urls?: { desktop?: { page?: string } };
+  fullurl?: string;
+  /** Present (an empty string) only on a disambiguation page. */
+  pageprops?: { disambiguation?: string };
 };
+type WikiQuery = { query?: { pages?: WikiPage[] } };
 
-/** English Wikipedia: page search, then the summary of the top 2 pages (each call guarded and cached). */
+/** English Wikipedia in ONE request: search + the lead text of the top 2 pages (Action API generator=search).
+ *  One call instead of three, because Wikipedia answers 429 to Cloudflare's shared addresses when a check sends
+ *  several at once (golden run, 22 Nov 2026). Disambiguation pages are skipped. */
 export async function wikipedia(db: D1Database, text: string): Promise<SourceItem[]> {
   const query = q(text);
   if (!query) return [];
-  const found = await cachedSearch(db, WIKIPEDIA_QUOTA, "search " + query, async () => {
-    const j = (await fetchJson(
-      "wikipedia",
-      `${WIKI_HOST}/w/rest.php/v1/search/page?q=${encodeURIComponent(query)}&limit=2`,
-    )) as WikiSearch;
-    return (j.pages ?? []).map((p) => p.key).filter((k): k is string => typeof k === "string" && !!k);
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    generator: "search",
+    gsrsearch: query,
+    gsrlimit: "2",
+    prop: "extracts|info|pageprops",
+    exintro: "1",
+    explaintext: "1",
+    exlimit: "2",
+    inprop: "url",
+    ppprop: "disambiguation",
+    redirects: "1",
   });
-  const pages = await Promise.all(
-    (found ?? []).slice(0, 2).map((key) =>
-      cachedSearch(db, WIKIPEDIA_QUOTA, "summary " + key, async () => {
-        const s = (await fetchJson(
-          "wikipedia",
-          `${WIKI_HOST}/api/rest_v1/page/summary/${encodeURIComponent(key)}`,
-        )) as WikiSummary;
-        if (s.type === "disambiguation" || !s.extract) return null;
-        const item: SourceItem = {
+  const r = await cachedSearch(db, WIKIPEDIA_QUOTA, "query " + query, async () => {
+    const j = (await fetchJson("wikipedia", `${WIKI_HOST}/w/api.php?${params}`)) as WikiQuery;
+    return (j.query?.pages ?? [])
+      .filter((p) => p.extract && p.title && p.pageprops?.disambiguation === undefined)
+      .sort((a, b) => (a.index ?? 99) - (b.index ?? 99))
+      .slice(0, 2)
+      .map(
+        (p): SourceItem => ({
           source_type: "wikipedia",
-          url: s.content_urls?.desktop?.page ?? `${WIKI_HOST}/wiki/${encodeURIComponent(key)}`,
-          title: str(s.title),
+          url: p.fullurl ?? `${WIKI_HOST}/wiki/${encodeURIComponent(p.title!.replace(/ /g, "_"))}`,
+          title: str(p.title),
           publisher: "Wikipedia",
           rating: null,
-          text: plain([s.description, s.extract].filter(Boolean).join(". "), MAX_SOURCE_CHARS),
-          published_at: str(s.timestamp, 40),
-        };
-        return item;
-      }),
-    ),
-  );
-  return pages.filter((p): p is SourceItem => !!p);
+          text: plain(p.extract, MAX_SOURCE_CHARS),
+          published_at: null,
+        }),
+      );
+  });
+  return r ?? [];
 }
 
 type TavilyAnswer = { results?: { title?: string; url?: string; content?: string; published_date?: string }[] };

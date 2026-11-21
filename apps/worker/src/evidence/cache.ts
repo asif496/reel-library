@@ -11,6 +11,8 @@ export const SEARCH_TIMEOUT_MS = 5_000;
 export const USER_AGENT = "ReelLibrary/1.0 (personal, non-commercial)";
 /** Longest source text kept per item (a quote must come from it). */
 export const MAX_SOURCE_CHARS = 1_200;
+/** Wait before the one retry after a 429. */
+export const RETRY_AFTER_MS = 1_500;
 
 /** One piece of evidence as a source gave it (numbered later, in gatherEvidence). */
 export type SourceItem = {
@@ -53,7 +55,16 @@ export async function cachedSearch<T>(
   if (!spent.ok) return null;
   let result: T;
   try {
-    result = await fetcher();
+    try {
+      result = await fetcher();
+    } catch (e) {
+      // "Too many requests" (Wikipedia limits Cloudflare's shared addresses): wait, then try once more, after
+      // the quota guard again. Any other error, or a second 429, skips this source.
+      if (!(e instanceof ProviderError && e.status === 429)) throw e;
+      if (!(await spendQuota(db, quota, 1)).ok) throw e;
+      await new Promise((r) => setTimeout(r, RETRY_AFTER_MS));
+      result = await fetcher();
+    }
   } catch (e) {
     // Provider and status only (never the query or a key), so a failing source shows in `wrangler tail`.
     const status = e instanceof ProviderError ? e.status : e instanceof Error ? e.name : "error";

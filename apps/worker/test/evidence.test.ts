@@ -29,13 +29,19 @@ const FC = {
     },
   ],
 };
-const WIKI_SEARCH = { pages: [{ key: "Hot_water", title: "Hot water" }, { key: "Hot_(disambiguation)" }] };
-const WIKI_PAGE = {
-  type: "standard",
-  title: "Hot water",
-  description: "water at a high temperature",
-  extract: "Hot water is water that has been heated. It does not cure viral infections.",
-  content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Hot_water" } },
+/** One Action API answer: search + lead text of the top 2 pages; the disambiguation page is skipped. */
+const WIKI = {
+  query: {
+    pages: [
+      { index: 2, title: "Hot", extract: "Hot may refer to:", pageprops: { disambiguation: "" } },
+      {
+        index: 1,
+        title: "Hot water",
+        extract: "Hot water is water that has been heated. It does not cure viral infections.",
+        fullurl: "https://en.wikipedia.org/wiki/Hot_water",
+      },
+    ],
+  },
 };
 const TAVILY = {
   results: [
@@ -60,9 +66,7 @@ function fakeSources(fail: string[] = []) {
     if (fail.includes(which)) return new Response("down", { status: 500 });
     if (which === "factcheck") return Response.json(FC);
     if (which === "tavily") return Response.json(TAVILY);
-    if (url.includes("/search/page")) return Response.json(WIKI_SEARCH);
-    if (url.includes("disambiguation")) return Response.json({ type: "disambiguation", extract: "x" });
-    return Response.json(WIKI_PAGE);
+    return Response.json(WIKI);
   });
   return calls;
 }
@@ -105,7 +109,10 @@ describe("Evidence sources (T40)", () => {
     expect(fc[0].headers.get("x-goog-api-key")).toBe(FC_KEY);
     expect(calls.find((c) => c.url === TAVILY_URL)!.headers.get("authorization")).toBe(`Bearer ${TV_KEY}`);
     expect(await used("factcheck")).toBe(2);
-    expect(await used("wikipedia")).toBe(3); // search + 2 page summaries (the disambiguation page is skipped)
+    expect(await used("wikipedia")).toBe(1); // one request: search + lead text (Wikipedia 429s bursts from Cloudflare)
+    const wiki = calls.filter((c) => c.url.startsWith(WIKI_HOST));
+    expect(wiki).toHaveLength(1);
+    expect(wiki[0].url).toContain("generator=search");
     expect(await used("tavily")).toBe(1);
   });
 
@@ -142,6 +149,24 @@ describe("Evidence sources (T40)", () => {
       "SELECT count(*) AS n FROM provider_cache WHERE provider = 'tavily'",
     ).first<number>("n");
     expect(cached).toBe(0);
+  });
+
+  it("a 429 is retried once (quota spent again); a second 429 skips the source", async () => {
+    let wikiCalls = 0;
+    const answers = [429, 200, 429, 429];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      wikiCalls++;
+      const status = answers.shift() ?? 500;
+      return status === 200 ? Response.json(WIKI) : new Response("slow down", { status });
+    });
+    const first = await gatherEvidence(env.DB, {}, CLAIM);
+    expect(first.map((i) => i.url)).toEqual(["https://en.wikipedia.org/wiki/Hot_water"]);
+    expect(wikiCalls).toBe(2);
+    expect(await used("wikipedia")).toBe(2);
+    const other = await gatherEvidence(env.DB, {}, { text: "another claim", text_en: null });
+    expect(other).toEqual([]);
+    expect(wikiCalls).toBe(4);
+    expect(await used("wikipedia")).toBe(4);
   });
 
   it("Fact Check gets key words of the English claim (numbers, % and ° kept); the original text as it is", () => {

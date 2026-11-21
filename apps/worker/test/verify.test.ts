@@ -25,11 +25,17 @@ const FC = {
     },
   ],
 };
-const WIKI_PAGE = {
-  type: "standard",
-  title: "Hot water",
-  extract: "Hot water is water that has been heated. It does not cure viral infections.",
-  content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Hot_water" } },
+const WIKI = {
+  query: {
+    pages: [
+      {
+        index: 1,
+        title: "Hot water",
+        extract: "Hot water is water that has been heated. It does not cure viral infections.",
+        fullurl: "https://en.wikipedia.org/wiki/Hot_water",
+      },
+    ],
+  },
 };
 
 /** A verdict answer: [1] = the fact-check, [2] = Wikipedia (order of gatherEvidence without Tavily). */
@@ -62,11 +68,10 @@ function fakeAll(gemini: Answer[], groq: Answer[] = [], opts: { noSources?: bool
       });
     }
     sent.searches.push(decodeURIComponent(url) + " " + String(init?.body ?? ""));
-    if (opts.noSources) return Response.json(url.includes("/search/page") ? { pages: [] } : { claims: [] });
+    if (opts.noSources) return Response.json(url.startsWith(FACTCHECK_URL) ? { claims: [] } : {});
     if (url.startsWith(FACTCHECK_URL)) return Response.json(FC);
     if (url.startsWith(TAVILY_URL)) return Response.json({ results: [] });
-    if (url.includes("/search/page")) return Response.json({ pages: [{ key: "Hot_water" }] });
-    return Response.json(WIKI_PAGE);
+    return Response.json(WIKI);
   });
   return sent;
 }
