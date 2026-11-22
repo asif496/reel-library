@@ -294,8 +294,15 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T48 done** (owner OK, plan approved): worker `@cloudflare/vitest-pool-workers` 0.15.1 -> **0.23.0** (latest; needs vitest 4.1), vitest/runner/snapshot -> **4.1.12**, wrangler 4.86 -> **4.166.0**; shared vitest 3 -> **4.1.12**. npm 10.9 crashed ("Cannot read properties of null (reading 'edgesOut')") on the shared vitest change, even with a clean `node_modules` and a fresh lock; bisected with `--dry-run`. Fix: lock written once by `npx npm@11 install --package-lock-only`, then `npm install` with npm 10 (npm 11 would skip workerd's install script). hono unchanged (4.13.17). Checks: `npm test` **212 pass**, both type checks, `format:check`, `wrangler deploy --dry-run` builds (206 KiB), `wrangler dev` health OK + 401 without token (stopped after). Audit: dev **11 -> 6 (0 critical)**, all 6 inside pool-workers 0.23.0 (its own wrangler 4.124/miniflare); runtime 0. `compatibility_date` left at 2026-05-01. No deploy.
 
+- **README** (owner asked for a professional GitHub README with a logo): `README.md` + `docs/assets/logo.svg` (vector copy of the app icon), badges, features, fact-check guard rails, mermaid architecture, $0 table, privacy, setup, tests, structure, docs links. Claims checked against code; no live URL, account name or email. Pushed `4b61c00`. Repo is still **private**; no license chosen (recommended: full private-data check of files + history before going public, then pick a license).
+- Fixed my own slip: three decision-log lines had been inserted at the top of `ARCHITECTURE.md` (a script bug); moved into the log (`50f5f97`).
+- Day 11 wrap-up (owner stopped for the day, 22 Nov 2026): everything committed and pushed.
+
 ## Start here next session (Day 12)
-1. T59, T61, T62 live (`e8ff02da`, `verify-v3`; golden 34/42, 0 flipped). T48 done (tools upgraded, not deployed with them yet: the next deploy uses wrangler 4.166; run the smoke checklist then). T28 Gate 2: owner uses the app daily for a week. Later options: move `compatibility_date` forward (owner decision); re-check pool-workers for a release past 0.23.0.
+1. Live: `e8ff02da` (`verify-v3`; golden 34/42, 0 flipped). Tools: Node 22.23.5, wrangler 4.166 (the next deploy is the first with it: run the full smoke checklist).
+2. Only plan task left: **T28 Gate 2** (owner uses the app daily for a week and lists what hurts).
+3. Small loose ends (recommended order): (a) Claude: confirm the "Daily ... limit reached" message (US-9) with a test and tick it; (b) Claude: tidy the PRD F2/F4 state notes; (c) owner: share a reel while signed out on the phone (US-2); (d) owner: skim golden g003, g005, g007 (T8); (e) later, owner decision: move `compatibility_date` forward; re-check pool-workers past 0.23.0.
+4. If the owner wants the repo public: full private-data scan of files and git history first, then choose a license.
 2. T28 Gate 2 (owner, a week of daily use) and T48 (owner installs Node 22) still open. No other build tasks left in PLAN.
 
 ## Earlier "start here" (Day 11)
