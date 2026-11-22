@@ -147,6 +147,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - 2026-11-22: The claims routes keep their T39 answer shape (their tests check it exactly); claim ids and verdicts come from a new `GET /v1/reels/:id/checks`. The golden runner checks free text through `POST /v1/reels/<test reel>/check`, because every AI run is logged under a reel.
 - 2026-11-22: Wikipedia is asked in one Action API request per check (search + lead text of 2 pages) instead of 3 REST calls, and any evidence source that answers 429 gets one retry after 1.5 s (quota guard again), because Wikipedia limits Cloudflare's shared addresses (14-18 of 34 golden checks got 429). No contact details in the user agent (privacy).
 - 2026-11-22: Tavily switched on (owner's free key). Verdict prompt `verify-v2`: pages that only repeat, sell or advertise a claim are not evidence, and health/science claims need studies, health bodies or fact-checks, because v1 marked "black seed cures every disease" as supported from a shop and a video. Golden set 30/34, 0 flipped.
+- 2026-11-22: T45 (local faster-whisper worker, F10) cut by the owner: the PC has no usable GPU and memory is near full at idle, so CPU transcription would slow other work. Transcripts stay Gemini Flash Lite, with Workers AI turbo as the flagged emergency fallback.
 
 ## Open questions
 - [x] Spike before F4 (T29, 18 Nov 2026): yes, a 19.3 MB upload streams to the Gemini Files API in 2-4 ms CPU (`docs/limits.md`). The 20 MB cap stays.

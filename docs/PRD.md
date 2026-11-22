@@ -37,8 +37,8 @@ Non-goals (v1):
 | F6 | Export JSON + CSV and a local backup script | P1 | done 21 Nov 2026 (T36) |
 | F7 | Bulk actions (tag, add to collection, delete many) | P1 | done 21 Nov 2026 (T37) |
 | F8 | Bookmark button sending the current URL (owner chose it over an MV3 extension) | P1 | done 21 Nov 2026 (T38) |
-| F9 | Find information + fact-check: <=3 claims and <=3 searches per reel, evidence quotes with links, labels, confidence band, golden-set runner | P2 (v2) | schema + 10 golden claims only |
-| F10 | Local faster-whisper worker (offline or private files, or when Gemini quota is used up) | P2 | moved to optional on 10 Nov 2026 |
+| F9 | Find information + fact-check: <=3 claims and <=3 searches per reel, evidence quotes with links, labels, confidence band, golden-set runner | P2 (v2) | done 22 Nov 2026 (T39-T43; Tavily on, golden set 30/34) |
+| F10 | Local faster-whisper worker (offline or private files, or when Gemini quota is used up) | P2 | moved to optional on 10 Nov 2026; cut 22 Nov 2026 (T45) |
 | F11 | Personal MCP route so Claude Code can search the library (read only) | P2 | done 21 Nov 2026 (T46) |
 | F12 | Smart collections, search by meaning | P2 | done 21 Nov 2026 (T47) |
 | F13 | iPhone Shortcut capture | cut | Android only (decided 18 Nov 2026) |
@@ -120,10 +120,10 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] "Find again" replaces the old claims. Notes, tags, ratings, status and collections are never sent. (Owner: "all works", 22 Nov 2026.)
 
 **US-16 (F9, T40-T42):** As the owner, I want to check one claim and see what sources say, so I can judge it myself.
-- [ ] Each claim has a "Check" button (1 AI request plus free searches: Google Fact Check, Wikipedia; Tavily web search once its key is added). The answer shows a label in plain words (Supported, Refuted, Misleading, Not verified, Opinion, Needs context), low/medium/high confidence, a short summary, and evidence cards (who, a quote, a link).
-- [ ] Every quote is really in its source, and every link comes from a source that was searched, never from the AI. With no usable evidence the answer is "Not verified". One source only, or a claim from a shaky transcript line, never gets "high" confidence and says so.
-- [ ] "Check again" replaces the answer and reuses saved search answers (7 days). The page says a check is a guide, not a final answer, and never calls a reel real or fake.
-- [ ] `npm run eval:claims` runs the golden set (34 claims) and prints how many labels match.
+- [x] Each claim has a "Check" button (1 AI request plus free searches: Google Fact Check, Wikipedia; Tavily web search once its key is added). The answer shows a label in plain words (Supported, Refuted, Misleading, Not verified, Opinion, Needs context), low/medium/high confidence, a short summary, and evidence cards (who, a quote, a link).
+- [x] Every quote is really in its source, and every link comes from a source that was searched, never from the AI. With no usable evidence the answer is "Not verified". One source only, or a claim from a shaky transcript line, never gets "high" confidence and says so.
+- [x] "Check again" replaces the answer and reuses saved search answers (7 days). The page says a check is a guide, not a final answer, and never calls a reel real or fake.
+- [x] `npm run eval:claims` runs the golden set (34 claims) and prints how many labels match. (Owner: "working perfectly" on phone and PC, 22 Nov 2026.)
 
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
 - [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.

@@ -276,7 +276,17 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - Day 10 wrap-up (owner stopped for the day, 22 Nov 2026): all work committed and pushed to GitHub `origin/main`. T40-T43 wait for the owner's phone check.
 
-## Start here next session (Day 11)
+## Day 11: 22 Nov 2026 (T40-T43 done, T45 cut)
+
+### Done
+- Owner: claim checks "working perfectly" on phone and PC (22 Nov 2026): **T40-T43 done** in PLAN, US-16 ticked and F9 marked done in the PRD.
+- **The two 502 checks** (read only, live `analysis_runs` kind `verify`, 225 rows, 0 written): Gemini answered 429 RESOURCE_EXHAUSTED 40 times (the golden runner hits the 15-per-minute limit; one tap at a time on the phone will not) and once gave an unreadable answer; **Groq rescued 39 of those 41**. The 2 failures (run 3, 20:50 UTC 21 Nov, `verify-v1`, before Tavily) were Groq answers that `parseVerdict` could not read, both on claims with **0 sources** (Wikipedia 429 era); the same two inputs had passed through Groq in earlier runs, so Groq only sometimes breaks the format. Likely cause (not provable: raw answers are not stored): with no sources the prompt says "unverified, low, no EVIDENCE lines" and Groq sometimes drops SUMMARY too. Proposed fix, waiting for the owner: with 0 sources skip the AI and save unverified/low directly (`verify.ts` + 1 test).
+- **T45 cut** (owner, 22 Nov 2026): the PC has no usable GPU and memory is near full at idle, so CPU transcription would slow other work. PLAN, PRD F10 and the decision log updated.
+
+## Start here next session (Day 12)
+1. Owner asked for the next 3-4 tasks together (22 Nov 2026); open build items: the 0-source verify fix, more misleading claims in the golden set, the old `cleanTags` " #x" finding. T28 Gate 2 (owner, a week of daily use) and T48 (owner installs Node 22) still open.
+
+## Earlier "start here" (Day 11)
 1. T40-T43 live with Tavily (`05393cc8`, `verify-v2`; golden 30/34, 0 flipped). Owner to try Check on the phone and say if it is good -> mark T40-T43 done. Open: the two 502 answers seen in run 3 (Gemini failed, Groq backup did not rescue) - look at `analysis_runs` errors for kind `verify`. Golden set has only 1 misleading claim: add a few more later.
 2. Owner tries Check on the phone (2-3 claims).
 3. Gate 3 passed 22 Nov 2026 (6 of 10): v1 done. T45, T28 Gate 2 and T48 (Node 22) still open.
