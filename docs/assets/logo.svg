@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Reel Library logo">
+  <title>Reel Library</title>
+  <rect width="512" height="512" rx="112" fill="#c2410c"/>
+  <path d="M168 112h176v296l-88-70-88 70z" fill="#ffffff"/>
+  <path d="M228 180l72 40-72 40z" fill="#c2410c"/>
+</svg>
