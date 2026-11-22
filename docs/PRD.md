@@ -1,5 +1,5 @@
 # PRD: Reel Library
-Status: approved | Owner: project owner (single user) | Last updated: 2026-11-19 (T51)
+Status: approved | Owner: project owner (single user) | Last updated: 2026-11-23 (US-2 and US-9 ticked, F2/F4 states)
 Type: web + ai | Size: standard
 
 Source: "Reel Management System: Zero-Cost Personal Plan" PDF (7 Nov 2026, in `x/`), updated with what Phase 0 and Phase 1 proved (`docs/limits.md`, `docs/gate1.md`, `docs/PROGRESS.md`).
@@ -27,12 +27,12 @@ Non-goals (v1):
 - No iPhone support, no native app, no public sharing.
 
 ## 4. Features
-| ID | Feature | Priority | State (18 Nov 2026) |
+| ID | Feature | Priority | State (23 Nov 2026) |
 |---|---|---|---|
 | F1 | Save a reel: paste link, bulk chat import, Android share sheet; platform detected, short links resolved, duplicates blocked, title fetched where the platform allows | P0 | built (share sheet checked on the phone 18 Nov 2026) |
-| F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built except transcript search (F4) |
+| F2 | Find: list with platform/tag/source filters and an "Untitled" filter, cursor paging, keyword search over title + notes + tags (later transcript), Bangla included; reels without a title show a demo title | P0 | built, incl. transcript search (T31/T32) and search by meaning (F12) |
 | F3 | Organize and delete: edit title, tags, private notes, star rating (0-5, 0 = none), review status (to review / reviewed / verified); manual collections; trash with 30-day restore, then automatic purge with tombstone; "Delete forever" and "Empty Trash" (T53) | P0 | built |
-| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, or type the reel's text in 3 boxes (caption, what they say, text on screen) -> Bangla transcript with timestamps -> summary (2-3 sentences), explanation of the core idea and up to 6 key points in English, Bangla on request; transcript editable. YouTube: automatic from the link when saved one by one (T51) | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33), summary parts + boxes + YouTube (T51); Gate 3 pending |
+| F4 | Explain (optional, per reel; the app can never get a reel's audio from its link, platform terms forbid it): upload an audio/video file such as a screen recording, max 20 MB, or type the reel's text in 3 boxes (caption, what they say, text on screen) -> Bangla transcript with timestamps -> summary (2-3 sentences), explanation of the core idea and up to 6 key points in English, Bangla on request; transcript editable. YouTube: automatic from the link when saved one by one (T51) | P0 | built: transcript (T31), summary + paste (T32), Explain screen (T33), summary parts + boxes + YouTube (T51); Gate 3 passed 22 Nov 2026 (6 of 10, 0 wrong) |
 | F5 | Quota guard + quota page: every outside call checks a daily/monthly counter first and fails closed; page shows what is left today | P0 | built (T21); wired to providers in T30 |
 | F6 | Export JSON + CSV and a local backup script | P1 | done 21 Nov 2026 (T36) |
 | F7 | Bulk actions (tag, add to collection, delete many) | P1 | done 21 Nov 2026 (T37) |
@@ -52,9 +52,9 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] Given a link already in the library, when I add it again, then I get "duplicate" (HTTP 409), and "in trash" if it is in Trash.
 - [x] Given a YouTube or public Facebook reel, then the title is filled automatically; for Instagram/TikTok the title stays empty and I can type one.
 
-**US-2 (F1):** As the owner, I want to share a reel from the Android share sheet so that saving takes 2 taps. (Built in T27; both checks passed in desktop Chrome on 18 Nov 2026. Owner confirmed the phone install and share on 18 Nov 2026; the signed-out phone case is not yet tried on the phone.)
+**US-2 (F1):** As the owner, I want to share a reel from the Android share sheet so that saving takes 2 taps. (Built in T27; both checks passed in desktop Chrome on 18 Nov 2026. Owner confirmed the phone install and share on 18 Nov 2026, and the signed-out share on the phone on 23 Nov 2026.)
 - [x] Given the library is installed as a web app on Android, when I tap Share -> Reel Library in Instagram/Facebook/YouTube/TikTok, then the reel is saved and I see "Saved" or "Already saved" within 10 s.
-- [ ] Given I am not signed in on the phone, when I share, then I am asked to sign in and the link is kept until I do.
+- [x] Given I am not signed in on the phone, when I share, then I am asked to sign in and the link is kept until I do.
 
 **US-3 (F1):** As the owner, I want to import my WhatsApp chat so that old links are not lost.
 - [x] Given an exported chat, when I run the import, then only reel links are kept (adult, piracy, non-reel links skipped), duplicates and purged reels are skipped, and the run prints counts only.
@@ -126,7 +126,7 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] `npm run eval:claims` runs the golden set (34 claims) and prints how many labels match. (Owner: "working perfectly" on phone and PC, 22 Nov 2026.)
 
 **US-9 (F5):** As the owner, I want every AI/search call to stop before a free limit so that I never pay or get surprised.
-- [ ] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21; the message comes with T30/T33.
+- [x] Given today's Gemini count is at its limit, when I ask to transcribe, then nothing is sent and I see "Daily Gemini limit reached. It resets at <time> (your time)." (Gemini resets at midnight Pacific time = 13:00/14:00 Bangladesh; Cloudflare and Groq at 06:00 Bangladesh.) Guard built in T21, message on the Explain screen T33; confirmed by the US-9 test in `worker.test.ts` (23 Nov 2026).
 - [x] Two calls at the same moment can never push a counter past its limit.
 - [x] The quota page lists each service with used / limit and reset time.
 

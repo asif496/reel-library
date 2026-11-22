@@ -18,6 +18,8 @@ import {
 } from "../src/ai/workers-ai";
 import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
 import { QUOTAS, periodKey, quotaStatus, resetsAt, spendQuota, type QuotaDef } from "../src/ai/quota";
+// @ts-expect-error -- plain page script without types (a .d.ts in public/ would be served)
+import { errorText } from "../../web/public/explain.js";
 
 const TOKEN = env.OWNER_TOKEN;
 let ipSeq = 0;
@@ -1070,6 +1072,11 @@ describe("Explain upload (T31)", () => {
     expect(r.json).toMatchObject({ error: "quota", label: "Gemini Flash Lite" });
     expect(r.json.resets_at).toBeGreaterThan(Date.now() / 1000);
     expect(spy).not.toHaveBeenCalled();
+    // The page turns this exact answer into the PRD sentence (apps/web/public/explain.js).
+    const reset = new Date(r.json.resets_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    expect(errorText(r.status, r.json)).toBe(
+      `Daily Gemini Flash Lite limit reached. It resets at ${reset} (your time).`,
+    );
     await env.DB.prepare("DELETE FROM quota_ledger WHERE provider = 'gemini_flash_lite'").run();
   });
 

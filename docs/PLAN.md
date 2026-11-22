@@ -22,7 +22,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T5 | Speech test: Gemini Flash Lite vs Workers AI on 5 clips | F4 | — | done |
 | T6 | FTS5 Bangla test -> trigram + LIKE fallback | F2 | T2 | done |
 | T7 | D1 schema `0001_core`, `0002_search_fts` (local + remote) | — | T2 | done |
-| T8 | 10 golden claims (`eval/golden-claims.json`); owner skim of g003, g005, g007 still open | F9 | — | done |
+| T8 | 10 golden claims (`eval/golden-claims.json`); owner checked g003, g005, g007 on 23 Nov 2026 | F9 | — | done |
 | T9 | Owner-token auth + `POST/GET /v1/reels` + minimal page | F1 | T7 | done |
 | T10 | Gate 1 review: Go | — | T4, T5, T9 | done |
 | T11 | `packages/shared`: `normalizeUrl`, `detectPlatform`, `extractUrls`, `importChat` + 64 tests | F1 | T1 | done |
@@ -42,7 +42,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | done |
 | T26 | `/styleguide` page with every token and component (public, data-free; see DESIGN_SYSTEM) | — | T19 | done |
 | T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | done |
-| T28 | **Gate 2**: owner uses it daily for one week; fix what hurts | — | T21-T24, T27 | todo |
+| T28 | **Gate 2**: owner uses it daily for one week (23-29 Nov 2026, review 30 Nov); fix what hurts. Pass: used 7 of 7 days, no reels saved only to WhatsApp/in-app by the end, every search found in under 30 s or the problem noted | — | T21-T24, T27 | doing |
 | T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | done |
 | T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | done |
 | T31 | `POST /v1/reels/:id/explain`: upload checks (type, first bytes, 20 MB), transcript -> `source_segments` + search row; Bengali-script check, one retry, low-confidence flag; Gemini file deleted | F4 | T18, T30 | done |

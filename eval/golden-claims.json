@@ -29,7 +29,7 @@
       "answer": "Independence Day is 26 March (1971). 16 December 1971 is when Pakistan surrendered in Dhaka (Victory Day).",
       "source_url": "https://en.wikipedia.org/wiki/Bangladesh_Liberation_War",
       "quote": "26 March 1971 is considered the official Independence Day of Bangladesh.",
-      "check": "partial"
+      "check": "verified"
     },
     {
       "id": "g004",
@@ -49,7 +49,7 @@
       "answer": "Amar Sonar Bangla (Bangladesh) and Jana Gana Mana (India) were both written by Tagore.",
       "source_url": "https://en.wikipedia.org/wiki/Amar_Sonar_Bangla",
       "quote": "the lyrics were written by Bengali polymath Rabindranath Tagore",
-      "check": "partial"
+      "check": "verified"
     },
     {
       "id": "g006",
@@ -69,7 +69,7 @@
       "answer": "Widely described as the largest mangrove forest in the world (UNESCO World Heritage site 798, Bangladesh).",
       "source_url": "https://whc.unesco.org/en/list/798",
       "quote": null,
-      "check": "unverified"
+      "check": "verified"
     },
     {
       "id": "g008",

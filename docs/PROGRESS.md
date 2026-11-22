@@ -298,7 +298,22 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - Fixed my own slip: three decision-log lines had been inserted at the top of `ARCHITECTURE.md` (a script bug); moved into the log (`50f5f97`).
 - Day 11 wrap-up (owner stopped for the day, 22 Nov 2026): everything committed and pushed.
 
-## Start here next session (Day 12)
+## Day 12: 23 Nov 2026 (loose ends closed, Gate 2 started)
+
+### Done
+- **US-9 confirmed by a test**: the existing US-9 test in `worker.test.ts` now also passes the real 429 answer through the page's `errorText` (`apps/web/public/explain.js`) and expects exactly "Daily Gemini Flash Lite limit reached. It resets at <time> (your time)." Import marked `@ts-expect-error` (plain page script; a `.d.ts` in `public/` would be served). `npm test` **212 pass (64 + 148)**, both type checks and `format:check` clean. US-9 ticked.
+- **PRD tidy**: F2 state now says transcript search built; F4 says Gate 3 passed 22 Nov 2026; state column dated 23 Nov.
+- **Owner checks passed** ("all ok"): signed-out share on the phone (sign-in box, link kept, Saved) -> **US-2 ticked; every PRD story is now ticked**. Golden g003, g005, g007 checked by the owner -> `check: verified` (all 42 now verified; g007 still has no saved quote); T8 note closed.
+- **T28 Gate 2 started** (status `doing`): 23-29 Nov 2026, review 30 Nov. Pass bar (owner agreed): used 7 of 7 days; by the end no reels saved only to WhatsApp/in-app; every search found in under 30 s or the problem noted. Owner keeps a 5-line daily note (saved elsewhere?, searches + time, Explain/Claims/Check problems, what hurt, Quota tab orange/red?). Save counts are read from D1 (read only) at the review, so the owner does not count them.
+- No deploy, no migration, no quota spent. Live is still `e8ff02da`.
+
+## Start here next session (Day 13+)
+1. **Gate 2 in progress** (until 29 Nov). If the owner reports a problem, fix it; any deploy needs the owner's OK and is the first with wrangler 4.166: run the full smoke checklist.
+2. **Review on 30 Nov**: read the owner's 7 daily notes; read-only D1 count of reels saved per day by `source` (23-29 Nov); judge against the pass bar; list fixes.
+3. After Gate 2: move `compatibility_date` forward at the next deploy (with smoke checklist); re-check pool-workers past 0.23.0.
+4. Optional (owner): repo public -> full private-data scan of files and git history first, then a license. Known golden misses g039/g041 left as is (0 flipped).
+
+## Earlier "start here" (Day 12)
 1. Live: `e8ff02da` (`verify-v3`; golden 34/42, 0 flipped). Tools: Node 22.23.5, wrangler 4.166 (the next deploy is the first with it: run the full smoke checklist).
 2. Only plan task left: **T28 Gate 2** (owner uses the app daily for a week and lists what hurts).
 3. Small loose ends (recommended order): (a) Claude: confirm the "Daily ... limit reached" message (US-9) with a test and tick it; (b) Claude: tidy the PRD F2/F4 state notes; (c) owner: share a reel while signed out on the phone (US-2); (d) owner: skim golden g003, g005, g007 (T8); (e) later, owner decision: move `compatibility_date` forward; re-check pool-workers past 0.23.0.
