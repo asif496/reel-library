@@ -1,5 +1,5 @@
 // Worker tests run inside the Workers runtime (Miniflare) with a fresh local D1 per test file.
-// Versions pinned for Node 20.18: pool-workers 0.15.1 (= wrangler 4.86), vitest 4.1, vite 6.
+// Node 22.23 (T48, 22 Nov 2026): pool-workers 0.23.0 (needs vitest 4.1, not 5), vitest 4.1.12, vite 6, wrangler 4.166.
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
 import { defineConfig } from "vitest/config";
 

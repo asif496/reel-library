@@ -7,7 +7,7 @@ Reel Library is a personal, $0/month library for saving, finding, organizing and
 1. Read `docs/PROGRESS.md` (what was done, what is next) and `docs/limits.md` (verified free-tier limits).
 2. Pick the task from `docs/PLAN.md` (first `todo` whose dependencies are `done`, unless the owner says otherwise).
 
-## Commands (Node 22.23; do not upgrade wrangler/vitest without the owner's OK)
+## Commands (Node 22.23, wrangler 4.166, vitest 4.1.12; do not upgrade wrangler/vitest without the owner's OK)
 - Install: `npm install`
 - Run locally: `cd apps/worker && npx wrangler dev` -> http://127.0.0.1:8787 (token in `apps/worker/.dev.vars`)
 - Test (all): `npm test`  (shared 64 + worker 148 today)

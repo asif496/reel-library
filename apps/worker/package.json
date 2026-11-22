@@ -14,13 +14,13 @@
     "hono": "^4"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.15.1",
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
     "@cloudflare/workers-types": "^4",
-    "@vitest/runner": "~4.1.0",
-    "@vitest/snapshot": "~4.1.0",
+    "@vitest/runner": "~4.1.12",
+    "@vitest/snapshot": "~4.1.12",
     "typescript": "^5",
     "vite": "^6.4.6",
-    "vitest": "~4.1.0",
-    "wrangler": "^4.86.0"
+    "vitest": "~4.1.12",
+    "wrangler": "^4.166.0"
   }
 }

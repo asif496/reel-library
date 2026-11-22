@@ -1,6 +1,7 @@
 # Architecture: Reel Library
 - 2026-11-22: A claim check that finds no sources at all saves "unverified" / low without an AI call (T59). The server rules already forced that answer, and the two live 502s were Groq answers on 0-source claims that did not fit the format. Side effect: such a claim can no longer be labelled "opinion". Owner OK, including changing the one test line that expected the prompt.
 - 2026-11-22: Verdict prompt `verify-v3`: absolute words (all, never, cannot, at all, only) are read literally; any exception or risk in the sources means misleading or refuted, never supported. Golden g039 "quicksand cannot hurt you" had come back supported/high under v2 although its own summary said quicksand can be dangerous.
+- 2026-11-22: T48: Node 22.23.5, wrangler 4.166.0, vitest 4.1.12 everywhere (shared moved from 3), pool-workers 0.23.0 (its latest; needs vitest 4.1). npm 10.9 crashed ("edgesOut") resolving shared vitest 4, so the lock file was written once with `npx npm@11 install --package-lock-only` and installed with npm 10 (npm 11 would skip the workerd install script). `compatibility_date` stays 2026-05-01 (moving it changes the live runtime; separate decision). Dev audit 11 -> 6 (0 critical); the 6 high are inside pool-workers 0.23.0 (its own wrangler 4.124 / miniflare), fixed only by a newer Cloudflare release. Runtime audit 0.
 Status: approved | Last updated: 2026-11-21 (T36-T38, T46, T47)
 
 One Cloudflare Worker serves the web page, the API and the daily job, with one D1 database. AI and search are outside free services called only from the Worker. Built for one user and $0 (docs/PRD.md, docs/limits.md).
@@ -20,7 +21,7 @@ One Cloudflare Worker serves the web page, the API and the daily job, with one D
 | Transcription | Gemini `gemini-3.5-flash-lite` (AI Studio Free, 500 requests/day) -> fallback Workers AI `@cf/openai/whisper-large-v3-turbo` | Gemini correct on 5/5 Bangla test clips; turbo 0/5 fully usable, so its output is flagged low confidence |
 | Summary + translation | Gemini Flash Lite -> fallback Groq `gpt-oss-120b` (8K tokens/min; live since T50) | Free daily quotas; English summary first, then Bangla translation |
 | Fact-check (v2, F9) | Google Fact Check Tools API, Wikipedia, Tavily basic search (1 credit) | Free; Tavily 1,000 credits/month |
-| Language / tools | TypeScript 5 strict, Node 22.23 (since 22 Nov 2026), wrangler 4.86, Vitest 4.1 + `@cloudflare/vitest-pool-workers` 0.15.1 (worker), Vitest 3 (shared), tsx for scripts | Pinned until the owner OKs the upgrade (T48); Node 22 now allows it |
+| Language / tools | TypeScript 5 strict, Node 22.23 (since 22 Nov 2026), wrangler 4.166, Vitest 4.1.12 + `@cloudflare/vitest-pool-workers` 0.23.0 (worker and shared), tsx for scripts | Upgraded 22 Nov 2026 (T48, owner OK); pool-workers 0.23 needs Vitest 4.1, so not Vitest 5 |
 
 ## System diagram
 ```
