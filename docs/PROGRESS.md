@@ -290,8 +290,10 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - **T62 `verify-v3`** (owner: yes; asked that every question carries Claude's recommended answer, saved to memory): absolute words read literally; new test (`npm test` **212 pass, 64 + 148**); deployed **`e8ff02da`**, smoke passed (same list as above, new code 10/10 by the tag probe). Golden run 7: **34/42, 0 flipped** (old 34: 33 right). Quicksand and full moon still "supported" because the sources found only back the claim; kept v3. Gemini live today about 280 of 475.
 
+- **T48 first half**: owner installed **Node 22.23.5** (official .msi, replaced 20.18; npm 10.9.9). `npm install` (no package changes; the lock file differed only in line endings, restored), `npm test` **212 pass (64 + 148)**, both type checks and `format:check` clean, `npm audit --omit=dev` 0. Dev-tool audit: 11 (2 critical: vitest/tinypool; 7 high: wrangler 4.86, miniflare, sharp, undici, ws, zod via `@cloudflare/vitest-pool-workers`); fixes are major upgrades (vitest 5.1.1, pool-workers 0.23.0). AGENTS.md and the ARCHITECTURE tools row now say Node 22.23.
+
 ## Start here next session (Day 12)
-1. T59, T61, T62 live (`e8ff02da`, `verify-v3`; golden 34/42, 0 flipped). No build tasks left in PLAN except T48 (owner installs Node 22). T28 Gate 2: owner uses the app daily for a week.
+1. T59, T61, T62 live (`e8ff02da`, `verify-v3`; golden 34/42, 0 flipped). T48 second half (wrangler/vitest/pool-workers upgrade) waits for the owner's OK; plan it first (test setup may change). T28 Gate 2: owner uses the app daily for a week.
 2. T28 Gate 2 (owner, a week of daily use) and T48 (owner installs Node 22) still open. No other build tasks left in PLAN.
 
 ## Earlier "start here" (Day 11)

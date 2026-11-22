@@ -20,7 +20,7 @@ One Cloudflare Worker serves the web page, the API and the daily job, with one D
 | Transcription | Gemini `gemini-3.5-flash-lite` (AI Studio Free, 500 requests/day) -> fallback Workers AI `@cf/openai/whisper-large-v3-turbo` | Gemini correct on 5/5 Bangla test clips; turbo 0/5 fully usable, so its output is flagged low confidence |
 | Summary + translation | Gemini Flash Lite -> fallback Groq `gpt-oss-120b` (8K tokens/min; live since T50) | Free daily quotas; English summary first, then Bangla translation |
 | Fact-check (v2, F9) | Google Fact Check Tools API, Wikipedia, Tavily basic search (1 credit) | Free; Tavily 1,000 credits/month |
-| Language / tools | TypeScript 5 strict, Node 20.18, wrangler 4.86, Vitest 4.1 + `@cloudflare/vitest-pool-workers` 0.15.1 (worker), Vitest 3 (shared), tsx for scripts | Pinned: newer wrangler/test tools need Node 22 |
+| Language / tools | TypeScript 5 strict, Node 22.23 (since 22 Nov 2026), wrangler 4.86, Vitest 4.1 + `@cloudflare/vitest-pool-workers` 0.15.1 (worker), Vitest 3 (shared), tsx for scripts | Pinned until the owner OKs the upgrade (T48); Node 22 now allows it |
 
 ## System diagram
 ```
