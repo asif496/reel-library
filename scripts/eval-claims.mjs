@@ -3,8 +3,9 @@
 // so use a test reel) and compares the label with the golden answer. Prints one line per claim and a total;
 // full answers go to data/eval/claims-<date>.json (git-ignored), not the screen.
 //
-// Usage: npm run eval:claims -- <live|local> <reelId> [--limit N] [--from N] [--port N]
+// Usage: npm run eval:claims -- <live|local> <reelId> [--limit N] [--from N] [--port N] [--gap N]
 //   --limit N  only N claims;  --from N  start at claim N (1-based);  --port N  local port (default 8787)
+//   --gap N  seconds to wait between claims (default 5: stays under Gemini's 15 requests a minute)
 // Token: data/owner-token.txt (live) or apps/worker/.dev.vars (local); REEL_TOKEN overrides both. Never printed.
 // Cost: 1 Gemini request per claim (Groq if Gemini fails) + free Fact Check / Wikipedia searches (cached 7 days)
 // + 1 Tavily credit per claim when that key is set. The quota guard still applies.
@@ -17,9 +18,10 @@ const opt = (name, dflt) => {
   return i >= 0 ? Number(args[i + 1]) : dflt;
 };
 const port = opt("--port", 8787);
+const gapMs = Math.max(0, opt("--gap", 5)) * 1000;
 const BASES = { live: "https://reel-library.asifjahidulislam182.workers.dev", local: `http://127.0.0.1:${port}` };
 if (!BASES[target] || !reelId || reelId.startsWith("--")) {
-  console.error("usage: npm run eval:claims -- <live|local> <reelId> [--limit N] [--from N] [--port N]");
+  console.error("usage: npm run eval:claims -- <live|local> <reelId> [--limit N] [--from N] [--port N] [--gap N]");
   process.exit(1);
 }
 
@@ -35,7 +37,13 @@ const api = (method, path, body) =>
   fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
 
 /** Golden label -> the verdict label that counts as right. */
-const EXPECT = { true: "supported", false: "refuted", misleading: "misleading", unsupported: "unverified" };
+const EXPECT = {
+  true: "supported",
+  false: "refuted",
+  misleading: "misleading",
+  needs_context: "needs_context",
+  unsupported: "unverified",
+};
 
 const golden = JSON.parse(readFileSync("eval/golden-claims.json", "utf8")).claims;
 const from = Math.max(1, opt("--from", 1));
@@ -50,7 +58,8 @@ if (wasInTrash) await api("POST", reelPath + "/restore");
 
 const rows = [];
 try {
-  for (const g of set) {
+  for (const [i, g] of set.entries()) {
+    if (i > 0 && gapMs) await new Promise((r) => setTimeout(r, gapMs));
     // A Bangla claim is sent with its English version (as the app does); an English one alone.
     const body = g.claim_bn ? { text: g.claim_bn, text_en: g.claim_en } : { text: g.claim_en };
     const t0 = Date.now();

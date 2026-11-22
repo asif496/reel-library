@@ -36,7 +36,7 @@ export function cleanTags(input: unknown): string[] | null {
   const out = new Map<string, string>();
   for (const t of input) {
     if (typeof t !== "string") continue;
-    const name = t.replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const name = t.trim().replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, 40);
     if (name && !out.has(name.toLowerCase())) out.set(name.toLowerCase(), name);
     if (out.size >= 20) break;
   }

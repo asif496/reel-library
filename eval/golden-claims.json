@@ -1,5 +1,5 @@
 {
-  "about": "First 10 golden claims for the fact-check pipeline (Phase 4 golden set). Drafted by Claude on 10 Nov 2026, each source page fetched and checked that day. 'quote' is the supporting text from the source. 'check' = verified | partial (only part of the page was read) | unverified (page could not be fetched). User should skim and correct. Labels: true | false | misleading | unsupported. g011-g034 added by Claude on 22 Nov 2026 (T42): each quote copied word for word from the page, fetched that day; claims without claim_bn are English-only. The Bangladesh Wikipedia article was not used (it carried a notice that it may contain AI-written text).",
+  "about": "First 10 golden claims for the fact-check pipeline (Phase 4 golden set). Drafted by Claude on 10 Nov 2026, each source page fetched and checked that day. 'quote' is the supporting text from the source. 'check' = verified | partial (only part of the page was read) | unverified (page could not be fetched). User should skim and correct. Labels: true | false | misleading | unsupported. g011-g034 added by Claude on 22 Nov 2026 (T42): each quote copied word for word from the page, fetched that day; claims without claim_bn are English-only. The Bangladesh Wikipedia article was not used (it carried a notice that it may contain AI-written text). g035-g042 added by Claude on 22 Nov 2026 (Day 11): 5 misleading + 3 needs_context (new label: true only under conditions the claim leaves out); quotes copied word for word from the Wikipedia science misconceptions list fetched that day (revision 1386998099, no AI-text notice). Labels now: true | false | misleading | needs_context | unsupported.",
   "claims": [
     {
       "id": "g001",
@@ -331,6 +331,85 @@
       "answer": "Commonly called the most important meal, but its status is contested and its effect on weight is unclear.",
       "source_url": "https://en.wikipedia.org/wiki/Breakfast",
       "quote": "some contest the positive implications of its \"most important\" status.",
+      "check": "verified"
+    },
+    {
+      "id": "g035",
+      "claim_bn": "কলা তেজস্ক্রিয়, তাই কলা খাওয়া বিকিরণের ঝুঁকি।",
+      "claim_en": "Bananas are radioactive, so eating them is a radiation hazard.",
+      "label": "misleading",
+      "answer": "Bananas do contain a little radioactive potassium-40, but the dose is far too low to harm anyone.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "the levels of such radiation are far too low to induce radiation poisoning, and bananas are not a radiation hazard.",
+      "check": "verified"
+    },
+    {
+      "id": "g036",
+      "claim_bn": "কুকুর একদম ঘামে না; শুধু জিভ দিয়েই শরীর ঠান্ডা করে।",
+      "claim_en": "Dogs do not sweat at all; they cool down only through their tongues.",
+      "label": "misleading",
+      "answer": "Dogs mainly cool down by panting, but they do sweat, mainly through their footpads.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Dogs actually do have sweat glands, but not on their tongues; they sweat mainly through their footpads.",
+      "check": "verified"
+    },
+    {
+      "id": "g037",
+      "claim_bn": "সব বিড়ালই ক্যাটনিপে পাগল হয়ে যায়।",
+      "claim_en": "All cats go crazy for catnip.",
+      "label": "misleading",
+      "answer": "Catnip affects many cats, but only about two thirds of them.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Not all cats are attracted and intoxicated by catnip, which affects only about two thirds of them.",
+      "check": "verified"
+    },
+    {
+      "id": "g038",
+      "claim_en": "Drinking Visine eye drops is harmless; the worst it does is give you diarrhea.",
+      "label": "misleading",
+      "answer": "It does not cause diarrhea, but swallowing it is dangerous: it is neurotoxic.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Ingesting Visine, a brand of eye drops, does not cause diarrhea.",
+      "check": "verified"
+    },
+    {
+      "id": "g039",
+      "claim_bn": "চোরাবালি আপনার কোনো ক্ষতি করতে পারে না, কারণ মানুষ পুরোপুরি এতে ডুবে যায় না।",
+      "claim_en": "Quicksand cannot hurt you, because a person cannot sink all the way into it.",
+      "label": "misleading",
+      "answer": "A person cannot fully submerge in quicksand, but being trapped in sand near water can still lead to drowning.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "It is not possible for a person to completely submerge in quicksand",
+      "check": "verified"
+    },
+    {
+      "id": "g040",
+      "claim_bn": "পেট্রোল গিলে ফেললে কোনো জরুরি চিকিৎসার দরকার নেই।",
+      "claim_en": "If you swallow petrol, you do not need any emergency treatment.",
+      "label": "needs_context",
+      "answer": "Only if it goes into the stomach and not the lungs; it is still not safe to drink, and making the person vomit can make it worse.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "Swallowing gasoline does not generally require special emergency treatment, as long as it goes into the stomach",
+      "check": "verified"
+    },
+    {
+      "id": "g041",
+      "claim_bn": "পূর্ণিমা মানুষের উপর কোনো প্রভাবই ফেলে না।",
+      "claim_en": "The full moon has no effect on people at all.",
+      "label": "needs_context",
+      "answer": "The lunar cycle shows no link with fertility, crime or the stock market, but full-moon light may be linked to more epileptic episodes, motorcycle accidents and sleep problems.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "The phase of the Moon does not influence fertility, cause a fluctuation in crime, or affect the stock market.",
+      "check": "verified"
+    },
+    {
+      "id": "g042",
+      "claim_bn": "সূর্যের রং হলুদ।",
+      "claim_en": "The Sun is yellow.",
+      "label": "needs_context",
+      "answer": "It looks yellow from the ground because of the atmosphere; its light covers all visible colours and looks white from space.",
+      "source_url": "https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science,_technology,_and_mathematics",
+      "quote": "The Sun is not yellow; rather, it emits light across the full spectrum of visible colors",
       "check": "verified"
     }
   ]

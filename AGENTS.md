@@ -20,7 +20,7 @@ Reel Library is a personal, $0/month library for saving, finding, organizing and
 - Instagram import (T58): `npm run import:instagram -- <path/to/your_instagram_activity> --chat <inbox folder>`, then `npm run import:send -- local|live --file data/instagram-import.json`
 - Backup (T36): `npm run backup -- live|local` -> `data/backups/` (private: holds notes)
 - Transcription eval (spends Gemini quota; use a test reel): `npm run eval:transcribe -- live|local <reelId> [--backup]`
-- Claim-check eval (T42; spends ~1 Gemini request per claim; use a test reel): `npm run eval:claims -- live|local <reelId> [--limit N] [--from N] [--port N]`
+- Claim-check eval (T42; spends ~1 Gemini request per claim; use a test reel): `npm run eval:claims -- live|local <reelId> [--limit N] [--from N] [--port N] [--gap N]`
 
 ## Read before you work
 | Task | Read first |

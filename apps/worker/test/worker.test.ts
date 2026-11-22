@@ -464,6 +464,7 @@ describe("helpers", () => {
   });
   it("cleanTags normalizes, dedupes, caps", () => {
     expect(cleanTags(["#A", "a", "  b   c ", "", 5])).toEqual(["A", "b c"]);
+    expect(cleanTags([" #x", " ##y "])).toEqual(["x", "y"]); // a space before the # (Day 8 finding)
     expect(cleanTags(Array.from({ length: 30 }, (_, i) => "t" + i))!.length).toBe(20);
     expect(cleanTags("x")).toBeNull();
   });

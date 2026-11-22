@@ -210,7 +210,10 @@ describe("Check a claim (T41, US-16)", () => {
     );
     const r = await call("POST", `/v1/claims/${id}/check`);
     expect(r.json.verdict).toMatchObject({ label: "unverified", confidence_band: "low", evidence: [] });
-    expect(sent.prompts[0]).toContain("(no sources found)");
+    expect(sent.prompts).toHaveLength(0); // no sources -> no AI call (owner OK, 22 Nov 2026)
+    expect(r.json.verdict.summary).toBe("No sources about this claim were found, so it could not be checked.");
+    const run = await env.DB.prepare("SELECT run_id FROM verdicts WHERE claim_id = ?").bind(id).first("run_id");
+    expect(run).toBeNull();
   });
 
   it("a claim from a low-confidence transcript line gets its flag and at most medium", async () => {

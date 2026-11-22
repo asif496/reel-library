@@ -11,7 +11,7 @@ Status: approved | Last updated: 2026-11-18
 | All | both above | | `npm test` (root) |
 | Types | `tsc` strict | | `npm run typecheck -w @reel/worker && npm run typecheck -w @reel/shared` |
 | Live smoke (manual) | browser + phone | P0 flows on the deployed Worker, after each deploy (checklist below) | — |
-| AI eval | `scripts/eval-transcribe.mjs` (T34); `scripts/eval-claims.mjs` (T42) | transcript quality on the 5 test clips in `mp3/` + `untitled-file.mp3` (git-ignored); claim-check labels on the 34 golden claims in `eval/golden-claims.json` (results to `data/eval/`, git-ignored) | `npm run eval:transcribe` (F4), `npm run eval:claims` (F9) |
+| AI eval | `scripts/eval-transcribe.mjs` (T34); `scripts/eval-claims.mjs` (T42) | transcript quality on the 5 test clips in `mp3/` + `untitled-file.mp3` (git-ignored); claim-check labels on the 42 golden claims in `eval/golden-claims.json` (results to `data/eval/`, git-ignored) | `npm run eval:transcribe` (F4), `npm run eval:claims` (F9) |
 
 No browser end-to-end tool (e.g. Playwright) for now: it would be a new dependency for one user's screens. The live smoke checklist covers the P0 flows instead; revisit if it gets missed.
 

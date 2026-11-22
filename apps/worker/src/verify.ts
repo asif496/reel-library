@@ -3,7 +3,8 @@
 // - the label and confidence come from fixed lists; a source number must exist;
 // - every quote must really be in that source's text (else that evidence line is dropped);
 // - every link is taken from the retrieved source, never from the model;
-// - no checked evidence -> "unverified" / low; one source or a low-confidence claim -> at most "medium".
+// - no checked evidence -> "unverified" / low; one source or a low-confidence claim -> at most "medium";
+// - no sources found at all -> "unverified" / low at once, with no AI call (the answer could not differ).
 // Only the claim text leaves the Worker. Auth: the /v1/* middleware.
 import { Hono } from "hono";
 import type { Bindings, Env } from "./env";
@@ -44,6 +45,7 @@ export type Verdict = {
 const MIN_QUOTE = 8;
 const CONTEXT = 120;
 const MAX_TEXT = 600;
+const NO_SOURCES = "No sources about this claim were found, so it could not be checked.";
 
 /** Same length in and out (so positions still match the source text): lower case, one kind of quote mark/dash. */
 const norm = (s: string) =>
@@ -103,8 +105,12 @@ export async function checkClaim(
   env: Keys,
   reelId: string,
   claim: ClaimText & { low_confidence: boolean },
-): Promise<{ runId: string; verdict: Verdict; sources: number }> {
+): Promise<{ runId: string | null; verdict: Verdict; sources: number }> {
   const items = await gatherEvidence(db, env, claim);
+  if (!items.length) {
+    const none: ParsedVerdict = { label: "unverified", band: "low", summary: NO_SOURCES, evidence: [] };
+    return { runId: null, verdict: settleVerdict(none, [], claim.low_confidence), sources: 0 };
+  }
   const text = { text: claim.text, text_en: claim.text_en };
   const r = await generateText(
     db,

@@ -73,6 +73,9 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T57 | Glassmorphism: blurred colour shapes behind see-through glass cards (light + dark), Warm stone only, one-tap light/dark button (owner request 20 Nov 2026) | F2 | T56 | done (live `97489989`; owner: "all good" 20 Nov 2026) |
 | T58 | Import from the Instagram data download: DM chat, saved posts, saved collections -> reels with date, caption (searchable), title from the caption, collections; fill empty title/caption on existing reels (owner request 20 Nov 2026) | F1 | T12, T24 | done (live `6494627a`; owner: "all good" 20 Nov 2026) |
 | T50 | Groq `gpt-oss-120b` as summary/translation backup when Gemini fails (needs a free Groq key from the owner; `groq_chat` quotas already exist) | F4 | T32 | done |
+| T59 | Claim check with no sources found -> "unverified" / low at once, no AI call (`verify.ts` `checkClaim`; fixes the 502 seen when Gemini was busy and Groq's answer was unreadable) | F9 | T41 | built, not deployed |
+| T60 | Golden set 34 -> 42 (5 misleading + 3 `needs_context`); runner `--gap N` (default 5 s between claims, under Gemini's 15 a minute) | F9 | T42 | done |
+| T61 | `cleanTags`: a tag typed with a space before the # (" #food") loses the # | F3 | — | built, not deployed |
 
 ## Next
 Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2. **Gate 3 passed 22 Nov 2026** (6 of 10, 0 wrong; owner's call): v1 done; T39-T43 and T45 are now unblocked.
