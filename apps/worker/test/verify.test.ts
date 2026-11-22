@@ -261,6 +261,20 @@ describe("Check a claim (T41, US-16)", () => {
     expect(sent.groq).toBe(1);
   });
 
+  it("US-16: the verify-v3 prompt reads absolute words literally and is logged with its version", async () => {
+    const id = await claim("v41-v3");
+    const sent = fakeAll([GOOD]);
+    await call("POST", `/v1/claims/${id}/check`);
+    expect(sent.prompts[0]).toContain(
+      "Read absolute words (all, every, always, never, no, none, cannot, at all, only)",
+    );
+    expect(sent.prompts[0]).toContain("misleading or refuted, never supported");
+    const v = await env.DB.prepare(
+      "SELECT prompt_version FROM analysis_runs WHERE kind = 'verify' ORDER BY started_at DESC, rowid DESC LIMIT 1",
+    ).first("prompt_version");
+    expect(v).toBe("verify-v3");
+  });
+
   it("allowlist: notes and tags never reach a prompt or a search", async () => {
     const id = await claim("v41-g");
     expect((await call("PATCH", "/v1/reels/v41-g", { notes: "secret-note-wxyz", tags: ["privatetagqq"] })).status).toBe(

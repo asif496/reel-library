@@ -76,6 +76,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T59 | Claim check with no sources found -> "unverified" / low at once, no AI call (`verify.ts` `checkClaim`; fixes the 502 seen when Gemini was busy and Groq's answer was unreadable) | F9 | T41 | done (live `64393f7f`) |
 | T60 | Golden set 34 -> 42 (5 misleading + 3 `needs_context`); runner `--gap N` (default 5 s between claims, under Gemini's 15 a minute) | F9 | T42 | done |
 | T61 | `cleanTags`: a tag typed with a space before the # (" #food") loses the # | F3 | — | done (live `64393f7f`) |
+| T62 | Verdict prompt `verify-v3`: absolute words read literally (exception in a source -> misleading/refuted, never supported) | F9 | T41 | built, not deployed |
 
 ## Next
 Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2. **Gate 3 passed 22 Nov 2026** (6 of 10, 0 wrong; owner's call): v1 done; T39-T43 and T45 are now unblocked.

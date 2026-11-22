@@ -376,8 +376,10 @@ export function parseClaims(raw: string, lineCount: number): FoundClaim[] | null
 // ---- Verdict (F9, T41): one claim against the numbered sources; the server checks every quote afterwards ----
 
 /** v2 (22 Nov 2026): pages that only repeat, sell or advertise a claim are not evidence (golden g030: a shop
- *  and a video repeating "black seed cures every disease" made v1 answer "supported"). */
-export const VERIFY_PROMPT_VERSION = "verify-v2";
+ *  and a video repeating "black seed cures every disease" made v1 answer "supported").
+ *  v3 (22 Nov 2026): absolute words (all, never, cannot, at all) are tested against every exception in the
+ *  sources (golden g039: "quicksand cannot hurt you" came back supported although the summary said it can). */
+export const VERIFY_PROMPT_VERSION = "verify-v3";
 export const LABELS = ["supported", "refuted", "misleading", "unverified", "opinion", "needs_context"] as const;
 export const BANDS = ["low", "medium", "high"] as const;
 export const STANCES = ["supports", "refutes", "mixed", "neutral"] as const;
@@ -420,6 +422,8 @@ export function verifyPrompt(claim: { text: string; text_en: string | null }, so
     "A source that only repeats, sells or advertises the claim (a shop, a product page, a video, a saying, a forum post)",
     "is not evidence that it is true. For health, medicine and science claims, count only sources that report studies,",
     "health bodies or fact-checks; if no such source supports the claim, do not answer supported.",
+    "Read absolute words (all, every, always, never, no, none, cannot, at all, only) literally: if any source shows",
+    "an exception, a risk or a case where the claim fails, the answer is misleading or refuted, never supported.",
     "If no source is about the claim, answer LABEL: unverified and CONFIDENCE: low with no EVIDENCE lines.",
     "Never say that a reel or a video is real or fake. No links, no markdown.",
   ].join("\n");

@@ -1,5 +1,6 @@
 # Architecture: Reel Library
 - 2026-11-22: A claim check that finds no sources at all saves "unverified" / low without an AI call (T59). The server rules already forced that answer, and the two live 502s were Groq answers on 0-source claims that did not fit the format. Side effect: such a claim can no longer be labelled "opinion". Owner OK, including changing the one test line that expected the prompt.
+- 2026-11-22: Verdict prompt `verify-v3`: absolute words (all, never, cannot, at all, only) are read literally; any exception or risk in the sources means misleading or refuted, never supported. Golden g039 "quicksand cannot hurt you" had come back supported/high under v2 although its own summary said quicksand can be dangerous.
 Status: approved | Last updated: 2026-11-21 (T36-T38, T46, T47)
 
 One Cloudflare Worker serves the web page, the API and the daily job, with one D1 database. AI and search are outside free services called only from the Worker. Built for one user and $0 (docs/PRD.md, docs/limits.md).
