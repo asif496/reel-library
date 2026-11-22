@@ -285,8 +285,11 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 
 - Owner picked 4 small tasks together (plan approved): **T59** no sources -> "unverified" / low with no AI call (`verify.ts` `checkClaim` reuses `settleVerdict`; `run_id` NULL). The owner OK'd changing the one test line that expected the no-source prompt to `prompts` length 0, plus new assertions for the stock summary and the NULL `run_id`. **T60** golden set 34 -> **42** (g035-g042: 5 misleading, 3 new `needs_context`, 7 with Bangla; quotes word for word from the Wikipedia science misconceptions list, revision 1386998099; the health and food lists do not exist, 404). Runner: `--gap N` (default 5 s) + `needs_context` label. **T61** `cleanTags` trims before stripping "#" (new assertion). `npm test` **211 pass (64 + 147)**, both type checks and `format:check` clean. Not deployed; golden set not run (needs about 42 Gemini requests + Tavily credits, to be asked).
 
+- **Deployed** (owner: yes to deploy, golden run, push): `npm audit --omit=dev` 0; deployed **`64393f7f`** (no migration). Smoke passed: health, page 200 + CSP, 401 without token (reels, claim check), login without `X-Reel` 403, list + cursor, English + 2-letter Bangla search, re-add 409, untitled 90, checks GET 200; new code on **10/10** (tag " #zzsmoke" saved as "zzsmoke" on the test-used reel `c51f9bae`, tags restored exactly; the unused tag row stays hidden). Pushed `86910ba` to GitHub.
+- **Golden run on 42 claims** (`--gap 5`, no 429/502): **31/42, 0 flipped**; new claims 2/8. Real problem: g039 quicksand "cannot hurt you" -> supported/high while its own summary says it can be dangerous; g041 full moon "no effect at all" -> supported. Details in `limits.md`.
+
 ## Start here next session (Day 12)
-1. T59 and T61 built, not deployed: ask the owner, then deploy (no migration) + smoke checklist. Optionally run the golden set on 42 claims with `--gap 5` (owner OK first; about 42 Gemini requests + 42 Tavily credits, fewer when cached).
+1. T59, T61 live (`64393f7f`). Proposed next (owner to decide): a `verify-v3` prompt line for absolute words ("all", "never", "cannot", "at all": any exception in the sources -> misleading or refuted, never supported), then a golden re-run (cached searches; about 42 Gemini requests).
 2. T28 Gate 2 (owner, a week of daily use) and T48 (owner installs Node 22) still open. No other build tasks left in PLAN.
 
 ## Earlier "start here" (Day 11)
