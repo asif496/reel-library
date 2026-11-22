@@ -288,8 +288,10 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - **Deployed** (owner: yes to deploy, golden run, push): `npm audit --omit=dev` 0; deployed **`64393f7f`** (no migration). Smoke passed: health, page 200 + CSP, 401 without token (reels, claim check), login without `X-Reel` 403, list + cursor, English + 2-letter Bangla search, re-add 409, untitled 90, checks GET 200; new code on **10/10** (tag " #zzsmoke" saved as "zzsmoke" on the test-used reel `c51f9bae`, tags restored exactly; the unused tag row stays hidden). Pushed `86910ba` to GitHub.
 - **Golden run on 42 claims** (`--gap 5`, no 429/502): **31/42, 0 flipped**; new claims 2/8. Real problem: g039 quicksand "cannot hurt you" -> supported/high while its own summary says it can be dangerous; g041 full moon "no effect at all" -> supported. Details in `limits.md`.
 
+- **T62 `verify-v3`** (owner: yes; asked that every question carries Claude's recommended answer, saved to memory): absolute words read literally; new test (`npm test` **212 pass, 64 + 148**); deployed **`e8ff02da`**, smoke passed (same list as above, new code 10/10 by the tag probe). Golden run 7: **34/42, 0 flipped** (old 34: 33 right). Quicksand and full moon still "supported" because the sources found only back the claim; kept v3. Gemini live today about 280 of 475.
+
 ## Start here next session (Day 12)
-1. T59, T61 live (`64393f7f`). Proposed next (owner to decide): a `verify-v3` prompt line for absolute words ("all", "never", "cannot", "at all": any exception in the sources -> misleading or refuted, never supported), then a golden re-run (cached searches; about 42 Gemini requests).
+1. T59, T61, T62 live (`e8ff02da`, `verify-v3`; golden 34/42, 0 flipped). No build tasks left in PLAN except T48 (owner installs Node 22). T28 Gate 2: owner uses the app daily for a week.
 2. T28 Gate 2 (owner, a week of daily use) and T48 (owner installs Node 22) still open. No other build tasks left in PLAN.
 
 ## Earlier "start here" (Day 11)
