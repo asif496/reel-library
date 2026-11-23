@@ -32,8 +32,16 @@ const random = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
 const challengeOf = async (verifier: string) =>
   b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
 
-/** Public: tells the page whether to show "Sign in with Google". */
-google.get("/auth/config", (c) => c.json({ google: isOn(c) }));
+/** Public: tells the page whether to show "Sign in with Google", whether visitors may look around (guest view)
+ *  and whether AI features are on (T69). */
+// The two demo-only fields appear only when switched on, so the owner app answers exactly as before T69.
+google.get("/auth/config", (c) =>
+  c.json({
+    google: isOn(c),
+    ...(c.env.GUEST_VIEW === "on" ? { guest: true } : {}),
+    ...(c.env.AI_OFF === "1" ? { ai: false } : {}),
+  }),
+);
 
 google.get("/auth/google/start", async (c) => {
   if (!isOn(c)) return c.json({ error: "google_off" }, 404);

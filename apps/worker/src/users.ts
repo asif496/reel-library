@@ -25,6 +25,7 @@ export async function ownsReel(db: D1Database, uid: string, reelId: string): Pro
 export const account = new Hono<Env>();
 
 account.get("/me", async (c) => {
+  if (c.get("guest")) return c.json({ id: null, email: null, name: null, owner: false, guest: true }); // T69
   const uid = uidOf(c);
   const u = await c.env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?")
     .bind(uid)

@@ -22,6 +22,10 @@ export type Bindings = {
   ALLOWED_EMAILS?: string;
   /** Per-app guard limits (T65 var), e.g. "workers_ai:neurons=2500,tavily:credits=300". Unset = QUOTAS as written. */
   QUOTA_LIMITS?: string;
+  /** "on" (demo only, T69): visitors without sign-in may read the instance owner's sample library (GET only). */
+  GUEST_VIEW?: string;
+  /** "1" (demo only, T69): every AI route answers 403 ai_off and the meaning Cron is skipped. */
+  AI_OFF?: string;
 };
 /** `uid` = the signed-in user (src/users.ts), set by the auth middleware before any /v1 route runs. */
-export type Env = { Bindings: Bindings; Variables: { uid: string } };
+export type Env = { Bindings: Bindings; Variables: { uid: string; guest?: boolean } };

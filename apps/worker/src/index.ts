@@ -79,6 +79,20 @@ app.use("/v1/*", async (c, next) => {
   return next();
 });
 
+// T69: AI_OFF = "1" (the public demo) turns every AI route off for everyone, before any quota or provider call.
+const AI_ROUTES = [
+  /^\/v1\/reels\/[^/]+\/(explain|summary|summary\/bangla|youtube|claims|check)$/,
+  /^\/v1\/claims\/[^/]+\/check$/,
+  /^\/v1\/meaning\/refresh$/,
+];
+app.use("/v1/*", async (c, next) => {
+  if (c.env.AI_OFF !== "1") return next();
+  const ai =
+    (c.req.method === "POST" && AI_ROUTES.some((r) => r.test(c.req.path))) ||
+    (c.req.path === "/v1/search" && c.req.query("mode") === "meaning");
+  return ai ? c.json({ error: "ai_off" }, 403) : next();
+});
+
 // Unexpected errors: log with the Cloudflare request id, answer without details or stack trace.
 app.onError((err, c) => {
   console.error(`server_error cf-ray=${c.req.header("cf-ray") ?? "-"} ${err.name}: ${err.message}`);
@@ -163,7 +177,7 @@ export default {
   async scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
     setLimitOverrides(env.QUOTA_LIMITS); // T65
     if (event.cron === MEANING_CRON) {
-      if (env.AI && env.VECTORIZE)
+      if (env.AI && env.VECTORIZE && env.AI_OFF !== "1")
         ctx.waitUntil(
           refreshMeaning(env)
             .then((r) => console.log(`meaning: ${r.embedded} made, ${r.checked} checked, ${r.purged} purged`))

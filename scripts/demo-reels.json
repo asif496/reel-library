@@ -1,0 +1,461 @@
+{
+  "about": "Sample library for the public demo (T69). 50 public videos on neutral topics, picked for the demo; nothing from anyone's private library. Titles and notes are written for the demo. Seed with: npm run seed:demo -- local|demo",
+  "collections": ["Learn to code", "Big ideas (talks)", "Space and science", "Bangladesh"],
+  "reels": [
+    {
+      "url": "https://www.youtube.com/watch?v=DHjqpvDnNGE",
+      "title": "JavaScript in 100 seconds",
+      "tags": ["coding", "javascript"],
+      "note": "Quick overview before the longer course.",
+      "rating": 5,
+      "status": "reviewed",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=x7X9w_GIm1s",
+      "title": "Python in 100 seconds",
+      "tags": ["coding", "python"],
+      "note": "Good first look at Python syntax.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=5C_HPTJg5ek",
+      "title": "Rust in 100 seconds",
+      "tags": ["coding", "rust"],
+      "note": "Ownership and the borrow checker in a nutshell.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Gjnup-PuquQ",
+      "title": "Docker in 100 seconds",
+      "tags": ["coding", "devops"],
+      "note": "Images vs containers, explained fast.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=hwP7WQkmECE",
+      "title": "Git explained in 100 seconds",
+      "tags": ["coding", "git"],
+      "note": "Commit, branch, merge.",
+      "rating": 5,
+      "status": "verified",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Tn6-PIqc4UM",
+      "title": "React in 100 seconds",
+      "tags": ["coding", "javascript"],
+      "note": "Components and state.",
+      "rating": 3,
+      "status": "to_review",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=zQnBQ4tB3ZA",
+      "title": "TypeScript in 100 seconds",
+      "tags": ["coding", "javascript"],
+      "note": "Types on top of JavaScript.",
+      "rating": 4,
+      "status": null,
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=zsjvFFKOm3c",
+      "title": "SQL explained in 100 seconds",
+      "tags": ["coding", "database"],
+      "note": "SELECT, JOIN and friends.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=rfscVS0vtbw",
+      "title": "Learn Python: full course for beginners",
+      "tags": ["coding", "python", "course"],
+      "note": "Long course; watch one chapter a day.",
+      "rating": 5,
+      "status": "to_review",
+      "collections": ["Learn to code"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=aircAruvnKk",
+      "title": "What is a neural network?",
+      "tags": ["ai", "math"],
+      "note": "Best visual explanation of neurons and layers.",
+      "rating": 5,
+      "status": "verified",
+      "collections": ["Learn to code", "Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=fNk_zzaMoSs",
+      "title": "Vectors: linear algebra, chapter 1",
+      "tags": ["math"],
+      "note": "Start of the linear algebra series.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": ["Learn to code"]
+    },
+
+    {
+      "url": "https://www.youtube.com/watch?v=iG9CE55wbtY",
+      "title": "Do schools kill creativity?",
+      "tags": ["education", "talk"],
+      "note": "Funny and sharp talk about school.",
+      "rating": 5,
+      "status": "reviewed",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=u4ZoJKF_VuA",
+      "title": "Start with why",
+      "tags": ["leadership", "talk"],
+      "note": "The golden circle: why, how, what.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Ks-_Mh1QhMc",
+      "title": "Body language may shape who you are",
+      "tags": ["psychology", "talk"],
+      "note": "Later research questioned parts of this; watch with that in mind.",
+      "rating": 3,
+      "status": "to_review",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=iCvmsMzlF7o",
+      "title": "The power of vulnerability",
+      "tags": ["psychology", "talk"],
+      "note": "On courage and connection.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=arj7oStGLkU",
+      "title": "Inside the mind of a master procrastinator",
+      "tags": ["productivity", "talk"],
+      "note": "The panic monster. Very relatable.",
+      "rating": 5,
+      "status": "reviewed",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=hVimVzgtD6w",
+      "title": "The best stats you've ever seen",
+      "tags": ["data", "talk"],
+      "note": "Moving bubble charts of world health and wealth.",
+      "rating": 5,
+      "status": "verified",
+      "collections": ["Big ideas (talks)", "Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=jbkSRLYSojo",
+      "title": "200 countries, 200 years, 4 minutes",
+      "tags": ["data", "history"],
+      "note": "Short version of the stats talk.",
+      "rating": 5,
+      "status": "reviewed",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=eIho2S0ZahI",
+      "title": "How to speak so that people want to listen",
+      "tags": ["communication", "talk"],
+      "note": "Voice warm-up exercises at the end.",
+      "rating": 4,
+      "status": null,
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=UNP03fDSj1U",
+      "title": "Try something new for 30 days",
+      "tags": ["habits", "talk"],
+      "note": "Three minutes. Good push to start.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=rrkrvAUbU9Y",
+      "title": "The puzzle of motivation",
+      "tags": ["work", "talk"],
+      "note": "Autonomy, mastery, purpose.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=H14bBuluwB8",
+      "title": "Grit: passion and perseverance",
+      "tags": ["education", "talk"],
+      "note": "Short talk on long-term effort.",
+      "rating": 3,
+      "status": null,
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=fLJsdqxnZb0",
+      "title": "The happy secret to better work",
+      "tags": ["psychology", "talk"],
+      "note": "Fast and funny.",
+      "rating": 4,
+      "status": null,
+      "collections": ["Big ideas (talks)"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=6Af6b_wyiwI",
+      "title": "The next outbreak? We're not ready",
+      "tags": ["health", "talk"],
+      "note": "From 2015, before COVID-19.",
+      "rating": 4,
+      "status": "verified",
+      "collections": ["Big ideas (talks)"]
+    },
+
+    {
+      "url": "https://www.youtube.com/watch?v=h6fcK_fRYaI",
+      "title": "The Egg: a short story",
+      "tags": ["story", "animation"],
+      "note": "Short animated story. Re-watch later.",
+      "rating": 5,
+      "status": null,
+      "collections": []
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=MBRqu0YOH14",
+      "title": "Optimistic nihilism",
+      "tags": ["philosophy", "animation"],
+      "note": "A calm way to think about a big universe.",
+      "rating": 4,
+      "status": null,
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=zQGOcOUBi6s",
+      "title": "The immune system explained: bacteria infection",
+      "tags": ["health", "biology"],
+      "note": "Clear animation of the immune response.",
+      "rating": 5,
+      "status": "reviewed",
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=n3Xv_g3g-mA",
+      "title": "Loneliness",
+      "tags": ["psychology", "animation"],
+      "note": "Why loneliness exists and what helps.",
+      "rating": 4,
+      "status": null,
+      "collections": []
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=DxL2HoqLbyA",
+      "title": "The most misunderstood concept in physics",
+      "tags": ["physics"],
+      "note": "Entropy, finally explained well.",
+      "rating": 5,
+      "status": "to_review",
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=XRr1kaXKBsU",
+      "title": "What everyone gets wrong about gravity",
+      "tags": ["physics"],
+      "note": "General relativity without equations.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=0fKBhvDjuy0",
+      "title": "Powers of Ten (1977)",
+      "tags": ["science", "classic"],
+      "note": "Zoom from a picnic to the universe and back.",
+      "rating": 5,
+      "status": "reviewed",
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=pTn6Ewhb27k",
+      "title": "Why no one has measured the speed of light",
+      "tags": ["physics", "space"],
+      "note": "One-way vs two-way speed of light. Mind-bending.",
+      "rating": 5,
+      "status": "verified",
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Rv9hn4IGofM",
+      "title": "Iguana vs snakes",
+      "tags": ["nature", "animals"],
+      "note": "The famous chase scene.",
+      "rating": 5,
+      "status": null,
+      "collections": []
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=aUaInS6HIGo",
+      "title": "23 and 1/2 hours: the best thing for your health",
+      "tags": ["health"],
+      "note": "Whiteboard talk about walking.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": []
+    },
+
+    {
+      "url": "https://www.youtube.com/watch?v=Yocja_N5s1I",
+      "title": "The agricultural revolution",
+      "tags": ["history"],
+      "note": "Episode 1 of the world history series.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": []
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=n7ndRwqJYDM",
+      "title": "Indus Valley civilization",
+      "tags": ["history", "south asia"],
+      "note": "Old cities of our region.",
+      "rating": 4,
+      "status": null,
+      "collections": []
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=xuCn8ux2gbs",
+      "title": "History of the entire world, I guess",
+      "tags": ["history", "fun"],
+      "note": "Very fast. Pause often.",
+      "rating": 5,
+      "status": null,
+      "collections": []
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+      "title": "Me at the zoo (first YouTube video)",
+      "tags": ["internet", "classic"],
+      "note": "18 seconds of internet history.",
+      "rating": 2,
+      "status": null,
+      "collections": []
+    },
+
+    {
+      "url": "https://www.youtube.com/watch?v=q-xMHA79X68",
+      "title": "Unseen Bangladesh: village life",
+      "tags": ["bangladesh", "travel"],
+      "note": "Rural life, rivers and markets.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=0jgNkD3t-3Y",
+      "title": "Sundarbans mangrove forest",
+      "tags": ["bangladesh", "travel", "nature"],
+      "note": "Plan a winter trip.",
+      "rating": 5,
+      "status": null,
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=7LARSNeTAW4",
+      "title": "Cox's Bazar: more than a beach",
+      "tags": ["bangladesh", "travel"],
+      "note": "How the town grew.",
+      "rating": 3,
+      "status": null,
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=MhTjLkbInhg",
+      "title": "Cox's Bazar: the longest natural beach",
+      "tags": ["bangladesh", "travel"],
+      "note": "4K coast tour.",
+      "rating": 4,
+      "status": "reviewed",
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=nwxNc2Y4LXg",
+      "title": "Fuchka recipe",
+      "tags": ["bangladesh", "cooking", "street food"],
+      "note": "Try the tamarind water part.",
+      "rating": 4,
+      "status": "to_review",
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=jT4chAqsgnE",
+      "title": "The fuchka and bhel puri king of Dhaka",
+      "tags": ["bangladesh", "street food"],
+      "note": "Near TSC, Dhaka.",
+      "rating": 4,
+      "status": null,
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=Q3q_IzRlMk0",
+      "title": "ফুচকা তৈরির সহজ রেসিপি",
+      "tags": ["bangladesh", "cooking"],
+      "note": "বাংলায় সহজ রেসিপি। Bangla title on purpose: try searching ফুচকা.",
+      "rating": 3,
+      "status": null,
+      "collections": ["Bangladesh"]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=fuRbVGZnIaE",
+      "title": "চটপটি ও ফুচকা রেসিপি",
+      "tags": ["bangladesh", "cooking"],
+      "note": "চটপটি আর ফুচকা একসাথে।",
+      "rating": 4,
+      "status": null,
+      "collections": ["Bangladesh"]
+    },
+
+    {
+      "url": "https://www.tiktok.com/@nasa/video/7679483952507276558",
+      "title": "Astronauts dancing in microgravity",
+      "tags": ["space", "short"],
+      "note": "A short from NASA's TikTok.",
+      "rating": 4,
+      "status": null,
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.tiktok.com/@nasa/video/7676868860749827342",
+      "title": "The Moon understood the assignment",
+      "tags": ["space", "short"],
+      "note": "Moon short from NASA.",
+      "rating": 3,
+      "status": null,
+      "collections": ["Space and science"]
+    },
+    {
+      "url": "https://www.tiktok.com/@natgeoanimals/video/7505784992874745131",
+      "title": "Baby turtle reaches the ocean",
+      "tags": ["nature", "animals", "short"],
+      "note": "It won't come ashore again for about 30 years.",
+      "rating": 5,
+      "status": null,
+      "collections": []
+    },
+    {
+      "url": "https://www.tiktok.com/@natgeoanimals/video/7347378110070852906",
+      "title": "Sidewinder rattlesnake on the move",
+      "tags": ["nature", "animals", "short"],
+      "note": "Fastest snake in the world.",
+      "rating": 4,
+      "status": null,
+      "collections": []
+    }
+  ]
+}

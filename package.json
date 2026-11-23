@@ -15,6 +15,7 @@
     "eval:transcribe": "node scripts/eval-transcribe.mjs",
     "eval:claims": "node scripts/eval-claims.mjs",
     "backup": "tsx scripts/backup.mts",
+    "seed:demo": "tsx scripts/seed-demo.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -42,6 +42,7 @@ export function findLink(params) {
 const fromBookmark = window.name === "reelsave";
 const closeSoon = (ms = 2000) => fromBookmark && setTimeout(() => window.close(), ms);
 
+let aiOn = true;
 let link = findLink(new URLSearchParams(location.search)) || store.get();
 history.replaceState(null, "", "/share"); // the shared link does not stay in the address bar or history
 
@@ -65,7 +66,7 @@ async function save() {
       $("open").href = "/#/reel/" + encodeURIComponent(id);
       $("open").hidden = false;
     }
-    if (res.status === 201 && j.platform === "youtube" && id) return explainYouTube(id);
+    if (res.status === 201 && j.platform === "youtube" && id && aiOn) return explainYouTube(id);
     if (res.status === 201) {
       say("Saved.", "success");
       return closeSoon();
@@ -117,6 +118,7 @@ $("login").onsubmit = async (e) => {
 fetch("/v1/auth/config")
   .then((r) => (r.ok ? r.json() : {}))
   .then((cfg) => {
+    aiOn = cfg.ai !== false; // T69: no YouTube summary on the public demo
     if (!cfg.google) return;
     $("googleBtn").hidden = false;
     $("ownerBox").open = false; // friends never need the token box

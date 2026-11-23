@@ -1403,3 +1403,26 @@ body.bulk-on main {
   align-items: center;
   color: var(--text-muted);
 }
+
+/* Public demo (T69): a visitor's read-only guest view, and AI features hidden when the server has them off */
+.guest-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.guest-bar[hidden] {
+  display: none;
+}
+.guest #add,
+.guest #addToggle,
+.guest .select-btn,
+.guest #tabTrash,
+.guest #tabQuota,
+.guest #collectionsView form,
+.guest #collectionsView .row,
+.guest #collectionsView li button,
+.no-ai #modeBtn {
+  display: none;
+}

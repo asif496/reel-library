@@ -34,8 +34,11 @@
       "vectorize": [{ "binding": "VECTORIZE", "index_name": "reel-meaning-demo" }],
       "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }],
       // The demo's share of free tiers that are per account or per key (docs/limits.md, T65).
+      // GUEST_VIEW: visitors may read the sample library without signing in; AI_OFF: no AI features (T69).
       "vars": {
         "QUOTA_LIMITS": "workers_ai:neurons=2500,tavily:credits=300,groq_chat:requests=300,groq_chat:tokens=60000",
+        "GUEST_VIEW": "on",
+        "AI_OFF": "1",
       },
     },
   },

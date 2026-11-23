@@ -65,6 +65,11 @@ export const requireOwner: MiddlewareHandler<Env> = async (c, next) => {
   let uid: string | null = null;
   if ((bearer || cookie) && (await tokenMatches(bearer ?? cookie, c.env.OWNER_TOKEN))) uid = OWNER;
   if (!uid && !bearer && session) uid = await sessionUser(c.env.DB, session, c.env.ALLOWED_EMAILS); // Google (T64)
+  if (!uid && !bearer && !cookie && !session && guestMayRead(c)) {
+    c.set("uid", OWNER); // the demo's sample library (T69): read only, see GUEST_READS
+    c.set("guest", true);
+    return next();
+  }
   if (!uid) {
     if (bearer || cookie || session) await recordFailure(c); // a missing token is not an attempt (logged-out page)
     return blockedIp(c) ? tooMany(c) : c.json({ error: "unauthorized" }, 401);
@@ -75,6 +80,26 @@ export const requireOwner: MiddlewareHandler<Env> = async (c, next) => {
   c.set("uid", uid);
   await next();
 };
+
+// ---- Guest view (T69, demo only) -------------------------------------------------------------------
+// With GUEST_VIEW = "on", a visitor with no sign-in may read the instance owner's library (the demo's sample reels)
+// through these GET routes only. Every write, export, Trash, quota and meaning route still needs a sign-in.
+const GUEST_READS = [
+  /^\/v1\/reels$/,
+  /^\/v1\/reels\/[^/]+$/,
+  /^\/v1\/reels\/[^/]+\/(transcript|summary|claims|checks)$/,
+  /^\/v1\/search$/,
+  /^\/v1\/tags$/,
+  /^\/v1\/collections$/,
+  /^\/v1\/collections\/[^/]+$/,
+  /^\/v1\/me$/,
+];
+
+function guestMayRead(c: Context<Env>): boolean {
+  if (c.env.GUEST_VIEW !== "on" || (c.req.method !== "GET" && c.req.method !== "HEAD")) return false;
+  if (c.req.path === "/v1/search" && c.req.query("mode") === "meaning") return false; // costs Workers AI
+  return GUEST_READS.some((r) => r.test(c.req.path));
+}
 
 // ---- Sessions (T63/T64): Google sign-in on the demo ------------------------------------------------
 // The cookie holds 32 random bytes (base64url, 43 characters); only their SHA-256 is stored in `sessions`.

@@ -27,6 +27,10 @@ const platformName = (p) => PLATFORM_NAMES[p] || "the website";
 let cursor = null;
 let platformFilter = ""; // set by the platform buttons (T54); "" = all platforms
 let keepMsg = false; // true = the next route change keeps the message line (e.g. "Moved to Trash")
+// Public demo (T69), from /v1/auth/config + /v1/me at start: GUEST = a visitor reading the sample library (read only);
+// AI_ON = false hides every AI feature (the Worker refuses them anyway).
+let GUEST = false;
+let AI_ON = true;
 
 /** Disable a button and show a working label while `fn` runs. */
 async function busy(btn, label, fn) {
@@ -436,6 +440,7 @@ function organizeEl(r) {
 
 /** Reel / Summary / Transcript / বাংলা / Claims tabs (role=tablist; left/right arrow keys move between tabs). */
 function tabsEl(r) {
+  if (!AI_ON) return [playerEl(r), tagsEl(r.tags)]; // AI off (public demo): just the player and tags
   const ex = explainTabs(r, {
     el,
     api,
@@ -503,7 +508,7 @@ function renderDetail(r, mode = "") {
         say("Restored.", "success");
         showDetail(r.id);
       });
-  } else {
+  } else if (!GUEST) {
     const editing = mode === "edit";
     action = el("button", { className: "plain small", type: "button", textContent: editing ? "Done" : "Edit" });
     action.onclick = () => renderDetail(r, editing ? "" : "edit");
@@ -511,7 +516,7 @@ function renderDetail(r, mode = "") {
   const body = el("div", { className: "card-body stack" }, title);
   if (r.deleted_at) body.append(badges(r), el("p", { className: "meta", textContent: "In Trash." }), playerEl(r));
   else if (mode === "edit") body.append(...editView(r));
-  else body.append(organizeEl(r), ...tabsEl(r));
+  else body.append(GUEST ? badges(r) : organizeEl(r), ...tabsEl(r)); // a guest sees stars, cannot change them
   box.replaceChildren(cardHead(r, action), body);
   if (!mode) title.focus({ preventScroll: true });
 }
@@ -628,7 +633,7 @@ async function showQuota() {
     }),
     el("ul", { className: "list" }, ...rows),
     accountSection({ ...helpers, confirmTap, signedOut: () => usable(new Response(null, { status: 401 })) }),
-    meaningSection(helpers),
+    ...(AI_ON ? [meaningSection(helpers)] : []),
     backupSection(helpers),
     bookmarkSection(helpers),
   );
@@ -925,6 +930,7 @@ $("login").onsubmit = async (e) => {
     $("token").value = "";
     if (res.ok) {
       if (pendingShare()) return location.assign("/share"); // a share waited for sign-in (US-2)
+      if (GUEST) return location.reload(); // leave the guest view (T69)
       say("");
       return route();
     }
@@ -938,6 +944,7 @@ const TYPED_PLATFORMS = /(^|\.)(facebook\.com|fb\.watch|fb\.com|instagram\.com|i
 let addBoxes = textBoxes(el);
 $("addBoxes").append(addBoxes.node);
 function needsBoxes(link) {
+  if (!AI_ON) return false; // the boxes only feed the AI summary
   try {
     return TYPED_PLATFORMS.test(new URL(link.trim()).hostname);
   } catch {
@@ -990,7 +997,7 @@ $("add").onsubmit = (e) => {
       $("add").classList.remove("open");
       $("addToggle").setAttribute("aria-expanded", "false");
       if (fields) return summariseNew(j.id, "summary", fields, savedText);
-      if (j.platform === "youtube") return summariseNew(j.id, "youtube", null, savedText);
+      if (j.platform === "youtube" && AI_ON) return summariseNew(j.id, "youtube", null, savedText);
       if (location.hash === "#/" || location.hash === "") loadList("library");
       else {
         keepMsg = true;
@@ -1049,16 +1056,35 @@ function pendingShare() {
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
-// Google sign-in on the demo (T64): show the button when the Worker has Google keys; friends never need the token.
-fetch("/v1/auth/config")
-  .then((r) => (r.ok ? r.json() : {}))
-  .then((cfg) => {
-    if (!cfg.google) return;
+// What this server offers (T64, T69): Google sign-in (demo), the guest view of the sample library, AI on or off.
+let googleOn = false;
+async function start() {
+  const cfg = await fetch("/v1/auth/config")
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  googleOn = !!cfg.google;
+  if (googleOn) {
     $("googleBox").hidden = false;
-    $("ownerBox").open = false;
-  })
-  .catch(() => {});
+    $("ownerBox").open = false; // friends never need the token
+  }
+  AI_ON = cfg.ai !== false;
+  if (cfg.guest) {
+    const me = await api("/v1/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    GUEST = !!(me && me.guest); // signed-in friends see their own library, not the guest view
+  }
+  document.body.classList.toggle("no-ai", !AI_ON);
+  document.body.classList.toggle("guest", GUEST);
+  $("guestBar").hidden = !GUEST;
+  route();
+}
 $("googleBtn").onclick = () => location.assign("/v1/auth/google/start");
+$("guestSignIn").onclick = () => {
+  if (googleOn) return location.assign("/v1/auth/google/start");
+  $("login").hidden = false;
+  $("ownerBox").open = true;
+};
 // Coming back from Google without a session: say why, then drop "?signin=" from the address bar.
 const SIGNIN_TEXT = {
   denied: "This demo is invite-only. Ask the owner to add your Google email, then try again.",
@@ -1077,4 +1103,4 @@ window.addEventListener("hashchange", () => {
   else say("");
   route();
 });
-route();
+start();
