@@ -307,7 +307,16 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - **T28 Gate 2 started** (status `doing`): 23-29 Nov 2026, review 30 Nov. Pass bar (owner agreed): used 7 of 7 days; by the end no reels saved only to WhatsApp/in-app; every search found in under 30 s or the problem noted. Owner keeps a 5-line daily note (saved elsewhere?, searches + time, Explain/Claims/Check problems, what hurt, Quota tab orange/red?). Save counts are read from D1 (read only) at the review, so the owner does not count them.
 - No deploy, no migration, no quota spent. Live is still `e8ff02da`.
 
-## Start here next session (Day 13+)
+- **Demo for friends + public repo** (owner request, late 23 Nov 2026; plan approved, saved in Claude's plans folder as `shimmying-prancing-micali-...md`). Owner chose: separate demo copy, build now on branch `demo-multiuser`, new public repo with one clean commit, all features with per-friend daily caps. Tasks T63-T68 in PLAN.
+- **T63 done on the branch (staged, NOT committed)**: migration 0009 (`users`, `sessions`, `reels.user_id`, tags/collections unique per user; reels not rebuilt, friend keys `<uid>|<key>`), every route scoped by user, central 404 guard in `index.ts`, session cookie sign-in in `auth.ts`, import + MCP owner-only. `npm test` **219 pass (64 + 155)**: 148 old worker tests unchanged + 7 in `test/users.test.ts`; guard-off mutation made them fail. Types + format clean. DATABASE, ARCHITECTURE, PLAN updated. Nothing deployed; owner DB untouched.
+
+## Start here next session (Day 13)
+0. On branch `demo-multiuser`: T63 is staged but not committed. Ask the owner to commit it first.
+1. **T64 Google sign-in** (no Google keys needed to build and test): `/v1/auth/config`, `/v1/auth/google/start` (code + PKCE, state cookie), `/v1/auth/google/callback` (token exchange, check iss/aud/exp/email_verified, `ALLOWED_EMAILS` allowlist, `createSession`), logout deletes the session, "Delete my account"; Sign in with Google button on the sign-in and share screens; tests with a fake Google token endpoint. Update SECURITY.md.
+2. Then T65 (per-friend caps + per-instance limits), T66 (demo deploy: asks first; owner does the Google Cloud + second Gemini key steps, click by click), T67 (public repo), T68 after Gate 2 (30 Nov).
+3. Gate 2 is still running (23-29 Nov): the owner keeps daily notes; live app stays `e8ff02da` unless a Gate 2 fix is needed (fix on main, then merge into the branch).
+
+## Earlier "start here" (Day 13+, written before the demo work)
 1. **Gate 2 in progress** (until 29 Nov). If the owner reports a problem, fix it; any deploy needs the owner's OK and is the first with wrangler 4.166: run the full smoke checklist.
 2. **Review on 30 Nov**: read the owner's 7 daily notes; read-only D1 count of reels saved per day by `source` (23-29 Nov); judge against the pass bar; list fixes.
 3. After Gate 2: move `compatibility_date` forward at the next deploy (with smoke checklist); re-check pool-workers past 0.23.0.

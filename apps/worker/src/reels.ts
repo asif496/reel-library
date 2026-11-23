@@ -2,6 +2,7 @@
 import { normalizeUrl, type NormalizedUrl } from "@reel/shared";
 import { fetchMeta, metaCost, resolveShortLink, type Meta } from "./meta";
 import { refreshSearchText } from "./transcript";
+import { OWNER, scopedKey } from "./users";
 
 const PLATFORMS = ["youtube", "tiktok", "instagram", "facebook"];
 
@@ -13,17 +14,19 @@ export interface NewReel {
   meta: Meta;
   source: "manual" | "import_chat" | "import_instagram";
   createdAt?: number; // unix seconds; default now
+  userId?: string; // T63: default OWNER (imports are owner-only)
 }
 
 /** Two statements: the reel row (skipped on duplicate) and its search row (only if the reel was inserted). */
 export function insertReelStatements(db: D1Database, r: NewReel): D1PreparedStatement[] {
   const platform = PLATFORMS.includes(r.n.platform) ? r.n.platform : "other";
   const created = r.createdAt ?? Math.floor(Date.now() / 1000);
+  const uid = r.userId ?? OWNER;
   return [
     db
       .prepare(
-        `INSERT INTO reels (id, url, canonical_url, platform, platform_id, dedupe_key, title, author, thumbnail_url, source, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch()) ON CONFLICT(dedupe_key) DO NOTHING`,
+        `INSERT INTO reels (id, url, canonical_url, platform, platform_id, dedupe_key, title, author, thumbnail_url, source, created_at, updated_at, user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch(), ?) ON CONFLICT(dedupe_key) DO NOTHING`,
       )
       .bind(
         r.id,
@@ -31,12 +34,13 @@ export function insertReelStatements(db: D1Database, r: NewReel): D1PreparedStat
         r.n.canonicalUrl,
         platform,
         r.n.id,
-        r.n.dedupeKey,
+        scopedKey(uid, r.n.dedupeKey),
         r.title,
         r.meta.author,
         r.meta.thumbnail_url,
         r.source,
         created,
+        uid,
       ),
     db
       .prepare(
@@ -66,14 +70,18 @@ export type AddResult =
   | { ok: false; error: "duplicate"; id?: string; in_trash?: boolean };
 
 /** Normalize, resolve a short link, check duplicates (library + trash), fetch metadata, insert. */
-export async function addReel(db: D1Database, input: { url?: string; title?: string }): Promise<AddResult> {
+export async function addReel(
+  db: D1Database,
+  uid: string,
+  input: { url?: string; title?: string },
+): Promise<AddResult> {
   let n = normalizeUrl(input.url ?? "");
   if (!n.ok) return { ok: false, error: "invalid_url", reason: n.reason };
   if (n.needsResolve) n = await resolveShortLink(n);
 
   const existing = await db
     .prepare("SELECT id, deleted_at FROM reels WHERE dedupe_key = ?")
-    .bind(n.dedupeKey)
+    .bind(scopedKey(uid, n.dedupeKey))
     .first<{ id: string; deleted_at: number | null }>();
   if (existing) return { ok: false, error: "duplicate", id: existing.id, in_trash: existing.deleted_at !== null };
 
@@ -81,7 +89,7 @@ export async function addReel(db: D1Database, input: { url?: string; title?: str
   const title = input.title?.trim().slice(0, 300) || meta.title;
   const id = crypto.randomUUID();
   const res = await db.batch(
-    insertReelStatements(db, { id, url: input.url!.trim(), n, title, meta, source: "manual" }),
+    insertReelStatements(db, { id, url: input.url!.trim(), n, title, meta, source: "manual", userId: uid }),
   );
   if (res[0].meta.changes === 0) return { ok: false, error: "duplicate" }; // lost a race with a parallel add
   return {
@@ -141,6 +149,7 @@ async function pool<T>(items: T[], limit: number, fn: (t: T) => Promise<void>) {
   );
 }
 
+/** Owner only (POST /v1/import refuses other users): keys are the owner's plain keys (scopedKey(OWNER, k) = k). */
 export async function importReels(
   db: D1Database,
   items: ImportItem[],

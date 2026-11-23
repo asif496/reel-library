@@ -77,6 +77,12 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T60 | Golden set 34 -> 42 (5 misleading + 3 `needs_context`); runner `--gap N` (default 5 s between claims, under Gemini's 15 a minute) | F9 | T42 | done |
 | T61 | `cleanTags`: a tag typed with a space before the # (" #food") loses the # | F3 | — | done (live `64393f7f`) |
 | T62 | Verdict prompt `verify-v3`: absolute words read literally (exception in a source -> misleading/refuted, never supported) | F9 | T41 | done (live `e8ff02da`; golden 34/42, 0 flipped) |
+| T63 | Per-user data: migration 0009 (`users`, `sessions`, `reels.user_id`, `tags`/`collections` unique per user), every route scoped to the signed-in user, central 404 guard for `/v1/reels/<id>` and `/v1/claims/<id>`; import and MCP owner-only (owner request 23 Nov 2026, branch `demo-multiuser`) | F14 | — | done on branch (not deployed; owner DB migrates in T68) |
+| T64 | Google sign-in for the demo (code + PKCE, allowlist, 30-day sessions), Sign out, Delete my account | F14 | T63 | todo |
+| T65 | Daily caps per friend (20 AI requests, 5 claim checks) + per-instance limits for shared free tiers | F14 | T63 | todo |
+| T66 | Demo deploy: `env.demo` (Worker, D1, Vectorize), secrets, smoke + two-user check | F14 | T64, T65 | todo |
+| T67 | Public GitHub repo: clean copy, one commit, no private data, MIT, live demo link | F14 | T66 | todo |
+| T68 | After Gate 2: rehearse 0009 on a local copy of the live DB, apply remote, merge, deploy the owner app | F14 | T28, T63 | todo |
 
 ## Next
 Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2. **Gate 3 passed 22 Nov 2026** (6 of 10, 0 wrong; owner's call): v1 done; T39-T43 and T45 are now unblocked.

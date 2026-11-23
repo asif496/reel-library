@@ -5,6 +5,7 @@ import { COOKIE, blockedIp, recordFailure, requireOwner, tokenMatches, tooMany }
 import { IMPORT_MAX_ITEMS, addReel, importReels, type ImportItem } from "./reels";
 import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
+import { OWNER, uidOf } from "./users";
 import { quota } from "./ai/quota";
 import { collections } from "./collections";
 import { explain } from "./explain";
@@ -35,6 +36,25 @@ app.use(
 // Registered before any route, so a new route can never ship unprotected by mistake.
 const PUBLIC_PATHS = new Set(["/v1/health", "/v1/login", "/v1/logout"]);
 app.use("/v1/*", (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : requireOwner(c, next)));
+
+// T63: a reel or claim that belongs to another user answers 404, exactly like one that does not exist, on every
+// /v1/reels/<id>... and /v1/claims/<id>... route (the routes also filter by user where they list or write).
+// A reel that does not exist at all falls through, so each route keeps its own answer for that case.
+app.use("/v1/*", async (c, next) => {
+  if (PUBLIC_PATHS.has(c.req.path)) return next();
+  const m = /^\/v1\/(reels|claims)\/([^/]+)/.exec(c.req.path);
+  if (!m || (m[1] === "reels" && m[2] === "bulk")) return next();
+  const id = decodeURIComponent(m[2]);
+  const row = await c.env.DB.prepare(
+    m[1] === "reels"
+      ? "SELECT user_id FROM reels WHERE id = ?"
+      : "SELECT r.user_id FROM claims cl JOIN reels r ON r.id = cl.reel_id WHERE cl.id = ?",
+  )
+    .bind(id)
+    .first<{ user_id: string }>();
+  if (row && row.user_id !== uidOf(c)) return c.json({ error: "not_found" }, 404);
+  return next();
+});
 
 // Unexpected errors: log with the Cloudflare request id, answer without details or stack trace.
 app.onError((err, c) => {
@@ -75,7 +95,7 @@ app.post("/v1/reels", async (c) => {
   const body = await c.req
     .json<{ url?: string; title?: string }>()
     .catch(() => ({}) as { url?: string; title?: string });
-  const r = await addReel(c.env.DB, body);
+  const r = await addReel(c.env.DB, uidOf(c), body);
   if (r.ok) return c.json(r.reel, 201);
   if (r.error === "invalid_url") return c.json({ error: r.error, reason: r.reason }, 400);
   return c.json(r.id ? { error: r.error, id: r.id, in_trash: r.in_trash } : { error: r.error }, 409);
@@ -83,6 +103,7 @@ app.post("/v1/reels", async (c) => {
 
 // Bulk import (chat export). Up to IMPORT_MAX_ITEMS links per call; replies with counts only, never links.
 app.post("/v1/import", async (c) => {
+  if (uidOf(c) !== OWNER) return c.json({ error: "owner_only" }, 403); // imports are the owner's (T63)
   type Body = { items?: ImportItem[]; source?: string };
   const body = await c.req.json<Body>().catch(() => ({}) as Body);
   const items = Array.isArray(body.items) ? body.items : [];

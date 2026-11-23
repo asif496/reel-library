@@ -4,6 +4,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env";
 import { cleanTags } from "./library";
+import { uidOf } from "./users";
 
 export const bulk = new Hono<Env>();
 
@@ -25,7 +26,13 @@ bulk.post("/reels/bulk", async (c) => {
   if (!ids.length) return c.json({ error: "no_ids" }, 400);
   if (ids.length > BULK_MAX || (body.ids as unknown[]).length > BULK_MAX)
     return c.json({ error: "too_many_ids", max: BULK_MAX }, 400);
-  const json = JSON.stringify(ids);
+  const uid = uidOf(c);
+  // Only the user's own reels from here on (T63): other ids are skipped like unknown ones.
+  const { results: own } = await db
+    .prepare(`SELECT id FROM reels WHERE id IN (${IDS}) AND user_id = ?`)
+    .bind(JSON.stringify(ids), uid)
+    .all<{ id: string }>();
+  const json = JSON.stringify(own.map((r) => r.id));
 
   if (body.action === "trash") {
     const r = await db
@@ -42,17 +49,19 @@ bulk.post("/reels/bulk", async (c) => {
     if (!name) return c.json({ error: "invalid_tag" }, 400);
     // Reels that can take the tag: not in Trash, do not have it yet, and have fewer than 20 tags.
     const pick = `SELECT r.id FROM reels r WHERE r.id IN (${IDS}) AND r.deleted_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reel_id = r.id AND t.name = ?)
+      AND NOT EXISTS (SELECT 1 FROM reel_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.reel_id = r.id AND t.name = ?
+        AND t.user_id = ?)
       AND (SELECT count(*) FROM reel_tags rt WHERE rt.reel_id = r.id) < ${TAGS_PER_REEL}`;
     const [, ins] = await db.batch([
       db
-        .prepare("INSERT INTO tags (id, name) VALUES (?, ?) ON CONFLICT(name) DO NOTHING")
-        .bind(crypto.randomUUID(), name),
+        .prepare("INSERT INTO tags (id, user_id, name) VALUES (?, ?, ?) ON CONFLICT(user_id, name) DO NOTHING")
+        .bind(crypto.randomUUID(), uid, name),
       db
         .prepare(
-          `INSERT OR IGNORE INTO reel_tags (reel_id, tag_id) SELECT p.id, t.id FROM (${pick}) p, tags t WHERE t.name = ?`,
+          `INSERT OR IGNORE INTO reel_tags (reel_id, tag_id) SELECT p.id, t.id FROM (${pick}) p, tags t
+           WHERE t.name = ? AND t.user_id = ?`,
         )
-        .bind(json, name, name),
+        .bind(json, name, uid, name, uid),
       db.prepare(`UPDATE reels SET updated_at = unixepoch() WHERE id IN (${IDS}) AND deleted_at IS NULL`).bind(json),
       // Keep the search row's tags in step (same text PATCH writes: names joined by spaces).
       db
@@ -69,8 +78,8 @@ bulk.post("/reels/bulk", async (c) => {
   if (body.action === "add_to_collection") {
     const colId = typeof body.collection_id === "string" ? body.collection_id : "";
     const col = await db
-      .prepare("SELECT * FROM collections WHERE id = ?")
-      .bind(colId)
+      .prepare("SELECT * FROM collections WHERE id = ? AND user_id = ?")
+      .bind(colId, uid)
       .first<{ rule?: string | null }>();
     if (!col) return c.json({ error: "collection_not_found" }, 404);
     if (col.rule) return c.json({ error: "smart_collection" }, 400); // smart lists fill themselves (T47)

@@ -4,6 +4,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env";
 import { LIST_COLS, TAGS_SUB, withTags, type Row } from "./library";
+import { uidOf } from "./users";
 
 export const exporter = new Hono<Env>();
 
@@ -31,15 +32,15 @@ const points = (json: string | null): string[] => {
 };
 
 /** One page of reels, newest first, with their notes, collections, newest summary and transcript. */
-export async function exportPage(db: D1Database, cursor: string | undefined, limit: number) {
+export async function exportPage(db: D1Database, uid: string, cursor: string | undefined, limit: number) {
   const cur = /^(\d{1,12})~([\w-]{1,64})$/.exec(cursor ?? "");
   const { results } = await db
     .prepare(
       `SELECT ${LIST_COLS}, r.deleted_at, r.caption, r.screen_text, ${TAGS_SUB} FROM reels r
-       ${cur ? "WHERE (r.created_at < ? OR (r.created_at = ? AND r.id < ?))" : ""}
+       WHERE r.user_id = ? ${cur ? "AND (r.created_at < ? OR (r.created_at = ? AND r.id < ?))" : ""}
        ORDER BY r.created_at DESC, r.id DESC LIMIT ?`,
     )
-    .bind(...(cur ? [+cur[1], +cur[1], cur[2]] : []), limit + 1)
+    .bind(uid, ...(cur ? [+cur[1], +cur[1], cur[2]] : []), limit + 1)
     .all<Row>();
   const page = results.slice(0, limit);
   const last = page[page.length - 1];
@@ -182,7 +183,7 @@ exporter.get("/export", async (c) => {
   const limit = Math.max(1, Math.min(Number(c.req.query("limit")) || EXPORT_PAGE_MAX, EXPORT_PAGE_MAX));
   const cursor = c.req.query("cursor");
   const first = !cursor;
-  const { reels, next_cursor } = await exportPage(c.env.DB, cursor, limit);
+  const { reels, next_cursor } = await exportPage(c.env.DB, uidOf(c), cursor, limit);
   if (format === "csv") {
     c.header("x-next-cursor", next_cursor ?? "");
     c.header("cache-control", "no-store");

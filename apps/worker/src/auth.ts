@@ -5,6 +5,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Env } from "./env";
+import { OWNER } from "./users";
 
 export const COOKIE = "rl_owner";
 
@@ -60,12 +61,50 @@ export const requireOwner: MiddlewareHandler<Env> = async (c, next) => {
   if (blockedIp(c)) return tooMany(c);
   const bearer = c.req.header("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   const cookie = getCookie(c, COOKIE);
-  if (!(await tokenMatches(bearer ?? cookie, c.env.OWNER_TOKEN))) {
-    if (bearer || cookie) await recordFailure(c); // a missing token is not an attempt (e.g. logged-out page load)
+  const session = getCookie(c, SESSION_COOKIE);
+  let uid: string | null = null;
+  if ((bearer || cookie) && (await tokenMatches(bearer ?? cookie, c.env.OWNER_TOKEN))) uid = OWNER;
+  if (!uid && !bearer && session) uid = await sessionUser(c.env.DB, session); // Google sign-in (T64)
+  if (!uid) {
+    if (bearer || cookie || session) await recordFailure(c); // a missing token is not an attempt (logged-out page)
     return blockedIp(c) ? tooMany(c) : c.json({ error: "unauthorized" }, 401);
   }
   if (!bearer && c.req.method !== "GET" && c.req.method !== "HEAD" && c.req.header("x-reel") !== "1") {
     return c.json({ error: "missing X-Reel header" }, 403);
   }
+  c.set("uid", uid);
   await next();
 };
+
+// ---- Sessions (T63/T64): Google sign-in on the demo ------------------------------------------------
+// The cookie holds 32 random bytes (base64url, 43 characters); only their SHA-256 is stored in `sessions`.
+
+export const SESSION_COOKIE = "rl_session";
+export const SESSION_DAYS = 30;
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const sessionHash = async (token: string) => hex(await sha256(token));
+
+/** The user id for a session cookie, or null (unknown, expired or malformed). */
+export async function sessionUser(db: D1Database, token: string): Promise<string | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const row = await db
+    .prepare("SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > unixepoch()")
+    .bind(await sessionHash(token))
+    .first<{ user_id: string }>();
+  return row?.user_id ?? null;
+}
+
+/** A new session for the user: returns the cookie value (never stored). */
+export async function createSession(db: D1Database, uid: string, now = Math.floor(Date.now() / 1000)) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  await db
+    .prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+    .bind(await sessionHash(token), uid, now + SESSION_DAYS * 86400)
+    .run();
+  return token;
+}

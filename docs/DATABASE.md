@@ -108,6 +108,12 @@ Rules: every new `/v1` route is registered behind `requireOwner` in `index.ts`; 
 ## Seed data
 None in the repo. Tests create their own reels with unique IDs (one D1 per test file). Local dev data: `npm run import:send -- local` loads the chat import into the local D1.
 
+## Migration `0009_users` (T63, written 2026-11-23; branch `demo-multiuser`, owner DB in T68)
+- New `users` (id, email UNIQUE NOCASE, name, created_at, last_seen_at; row `owner` for the token sign-in) and `sessions` (token_hash = SHA-256 of the cookie, user_id, expires_at).
+- `reels.user_id` (NOT NULL DEFAULT 'owner', added in place) + index `(user_id, deleted_at, created_at DESC)`. **reels is not rebuilt**: dropping it would cascade-delete ~10 child tables. Its global UNIQUE `dedupe_key` stays; the Worker stores a friend's key as `<user id>|<key>` (`scopedKey`), the owner's keys are unchanged. Tombstones follow the same key, so they are per user too.
+- `tags` and `collections` rebuilt with `user_id` and `UNIQUE (user_id, name)`; `reel_tags` and `collection_reels` are saved in a helper table first and put back (the drops cascade), same method as 0005.
+- Child tables (notes, segments, summaries, claims, verdicts, evidence, runs, vectors) belong to their reel; no `user_id`.
+
 ## Deletion and retention
 - Delete -> Trash. After 30 days the daily Cron (03:00 UTC) deletes the reel; notes, tags links, collection links, transcript, runs, claims and the search row go with it (CASCADE + trigger). A tombstone keeps only ids and `dedupe_key`.
 - `provider_cache` rows expire at `expires_at` (purge to be added to the Cron job).

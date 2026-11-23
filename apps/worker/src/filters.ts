@@ -71,10 +71,10 @@ export function cleanRule(input: unknown): Rule | null {
   return Object.keys(rule).length ? rule : null;
 }
 
-/** SQL conditions (on `reels r`) and bound values for a rule. Trash is always left out. */
-export function ruleWhere(rule: Rule): { where: string[]; args: unknown[] } {
-  const where = ["r.deleted_at IS NULL"];
-  const args: unknown[] = [];
+/** SQL conditions (on `reels r`) and bound values for a rule: only the user's own reels (T63), never Trash. */
+export function ruleWhere(rule: Rule, uid: string): { where: string[]; args: unknown[] } {
+  const where = ["r.user_id = ?", "r.deleted_at IS NULL"];
+  const args: unknown[] = [uid];
   if (rule.platform) (where.push("r.platform = ?"), args.push(rule.platform));
   if (rule.source) (where.push("r.source = ?"), args.push(rule.source));
   if (rule.tag) {

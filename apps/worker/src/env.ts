@@ -16,4 +16,5 @@ export type Bindings = {
   /** Vectorize index `reel-meaning` (T47): meaning fingerprints, id = reel id. Optional: search by words still works. */
   VECTORIZE?: import("./meaning").VectorIndex;
 };
-export type Env = { Bindings: Bindings };
+/** `uid` = the signed-in user (src/users.ts), set by the auth middleware before any /v1 route runs. */
+export type Env = { Bindings: Bindings; Variables: { uid: string } };

@@ -5,6 +5,7 @@ import type { Env } from "./env";
 import { LIST_COLS, TAGS_SUB, withTags, type Row } from "./library";
 import { meaningIds } from "./meaning";
 import { ProviderError, QuotaExceeded } from "./ai/runs";
+import { uidOf } from "./users";
 
 export const search = new Hono<Env>();
 
@@ -34,8 +35,8 @@ search.get("/search", async (c) => {
   const { match, short } = searchPlan(q);
   if (!match && !short.length) return c.json({ reels: [] });
   const limit = clampLimit(c.req.query("limit"));
-  const where = ["r.deleted_at IS NULL"];
-  const args: unknown[] = [];
+  const where = ["r.user_id = ?", "r.deleted_at IS NULL"];
+  const args: unknown[] = [uidOf(c)];
   if (match) (where.push("search_fts MATCH ?"), args.push(match));
   for (const t of short) {
     const like = `%${t.replace(/[\\%_]/g, (m) => "\\" + m)}%`;
@@ -61,7 +62,7 @@ async function byMeaning(env: Env["Bindings"], q: string, limit: number, c: Cont
   if (!env.AI || !env.VECTORIZE) return c.json({ error: "meaning_off" }, 503);
   let ids: string[];
   try {
-    ids = await meaningIds(env, q, limit);
+    ids = await meaningIds(env, q, 50); // the most Vectorize gives; other users' reels are dropped below (T63)
   } catch (e) {
     if (e instanceof QuotaExceeded) return c.json({ error: "quota", label: e.label, resets_at: e.resets_at }, 429);
     if (e instanceof ProviderError) return c.json({ error: "provider", status: e.status }, 502);
@@ -69,11 +70,12 @@ async function byMeaning(env: Env["Bindings"], q: string, limit: number, c: Cont
   }
   if (!ids.length) return c.json({ reels: [] });
   const { results } = await env.DB.prepare(
-    `SELECT ${LIST_COLS}, ${TAGS_SUB} FROM reels r WHERE r.id IN (SELECT value FROM json_each(?)) AND r.deleted_at IS NULL`,
+    `SELECT ${LIST_COLS}, ${TAGS_SUB} FROM reels r WHERE r.id IN (SELECT value FROM json_each(?)) AND r.user_id = ?
+       AND r.deleted_at IS NULL`,
   )
-    .bind(JSON.stringify(ids))
+    .bind(JSON.stringify(ids), uidOf(c))
     .all<Row>();
   const order = new Map(ids.map((id, i) => [id, i]));
   results.sort((a, b) => order.get(String(a.id))! - order.get(String(b.id))!);
-  return c.json({ reels: results.map(withTags), mode: "meaning" });
+  return c.json({ reels: results.slice(0, limit).map(withTags), mode: "meaning" });
 }

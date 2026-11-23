@@ -10,6 +10,10 @@ import { searchPlan } from "./search";
 import { meaningIds } from "./meaning";
 import { PLATFORMS } from "./filters";
 import { ProviderError, QuotaExceeded } from "./ai/runs";
+import { OWNER, uidOf } from "./users";
+
+/** MCP is the owner's (T63): only the owner's reels, even on the demo where friends have reels too. */
+const OWNER_ONLY = `r.user_id = '${OWNER}'`;
 
 export const mcp = new Hono<Env>();
 
@@ -77,7 +81,8 @@ async function shapeList(db: D1Database, ids: string[]) {
   const [reels, sums] = await db.batch([
     db
       .prepare(
-        `SELECT ${SAFE_COLS} FROM reels r WHERE r.id IN (SELECT value FROM json_each(?)) AND r.deleted_at IS NULL`,
+        `SELECT ${SAFE_COLS} FROM reels r WHERE r.id IN (SELECT value FROM json_each(?)) AND ${OWNER_ONLY}
+         AND r.deleted_at IS NULL`,
       )
       .bind(json),
     db.prepare(NEWEST_SUMMARY).bind(json),
@@ -167,7 +172,7 @@ async function runTool(c: Context<Env>, name: string, args: Record<string, unkno
   if (name === "get_reel") {
     const id = typeof args.id === "string" ? args.id.slice(0, 64) : "";
     const [reel, sums, segs] = await db.batch([
-      db.prepare(`SELECT ${SAFE_COLS} FROM reels r WHERE r.id = ? AND r.deleted_at IS NULL`).bind(id),
+      db.prepare(`SELECT ${SAFE_COLS} FROM reels r WHERE r.id = ? AND ${OWNER_ONLY} AND r.deleted_at IS NULL`).bind(id),
       db.prepare(NEWEST_SUMMARY).bind(JSON.stringify([id])),
       db
         .prepare(
@@ -184,7 +189,7 @@ async function runTool(c: Context<Env>, name: string, args: Record<string, unkno
     const platform = PLATFORMS.includes(args.platform as (typeof PLATFORMS)[number]) ? (args.platform as string) : null;
     const { results } = await db
       .prepare(
-        `SELECT r.id FROM reels r WHERE r.deleted_at IS NULL ${platform ? "AND r.platform = ?" : ""}
+        `SELECT r.id FROM reels r WHERE ${OWNER_ONLY} AND r.deleted_at IS NULL ${platform ? "AND r.platform = ?" : ""}
          ORDER BY r.created_at DESC, r.id DESC LIMIT ?`,
       )
       .bind(...(platform ? [platform] : []), clamp(args.limit))
@@ -210,6 +215,7 @@ const fail = (id: RpcRequest["id"], code: number, message: string) => ({
 });
 
 mcp.post("/mcp", async (c) => {
+  if (uidOf(c) !== OWNER) return c.json({ error: "owner_only" }, 403);
   const msg = await c.req.json<RpcRequest>().catch(() => null);
   if (!msg || typeof msg !== "object" || Array.isArray(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string")
     return c.json(fail(null, -32600, "Invalid request"), 400);

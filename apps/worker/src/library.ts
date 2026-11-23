@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env";
 import { REVIEW_STATUSES, ruleFromQuery, ruleWhere } from "./filters";
+import { uidOf } from "./users";
 
 export const library = new Hono<Env>();
 
@@ -49,7 +50,10 @@ export function cleanTags(input: unknown): string[] | null {
 //   &min_rating=1..5&review_status=to_review|reviewed|verified|none
 library.get("/reels", async (c) => {
   const limit = clampLimit(c.req.query("limit"));
-  const { where, args } = ruleWhere(ruleFromQuery((k) => c.req.query(k))); // filters.ts, shared with smart lists
+  const { where, args } = ruleWhere(
+    ruleFromQuery((k) => c.req.query(k)),
+    uidOf(c),
+  ); // filters.ts, shared with smart lists
   const cur = /^(\d{1,12})~([\w-]{1,64})$/.exec(c.req.query("cursor") ?? "");
   if (cur) (where.push("(r.created_at < ? OR (r.created_at = ? AND r.id < ?))"), args.push(+cur[1], +cur[1], cur[2]));
 
@@ -69,11 +73,13 @@ library.get("/reels", async (c) => {
 
 type Detail = Reel & { notes: string; collections: { id: string; name: string }[] };
 
-async function detail(db: D1Database, id: string): Promise<Detail | null> {
+async function detail(db: D1Database, uid: string, id: string): Promise<Detail | null> {
   const [reel, notes, cols] = await db.batch([
     db
-      .prepare(`SELECT ${LIST_COLS}, r.deleted_at, r.caption, r.screen_text, ${TAGS_SUB} FROM reels r WHERE r.id = ?`)
-      .bind(id),
+      .prepare(
+        `SELECT ${LIST_COLS}, r.deleted_at, r.caption, r.screen_text, ${TAGS_SUB} FROM reels r WHERE r.id = ? AND r.user_id = ?`,
+      )
+      .bind(id, uid),
     db.prepare("SELECT body FROM notes WHERE reel_id = ? ORDER BY created_at LIMIT 1").bind(id),
     db
       .prepare(
@@ -92,7 +98,7 @@ async function detail(db: D1Database, id: string): Promise<Detail | null> {
 }
 
 library.get("/reels/:id", async (c) => {
-  const d = await detail(c.env.DB, c.req.param("id"));
+  const d = await detail(c.env.DB, uidOf(c), c.req.param("id"));
   return d ? c.json(d) : c.json({ error: "not_found" }, 404);
 });
 
@@ -126,7 +132,8 @@ library.patch("/reels/:id", async (c) => {
   if (typeof body.notes === "string" && body.notes.length > 10_000)
     return c.json({ error: "notes_too_long", max: 10_000 }, 400);
 
-  const cur = await detail(db, id);
+  const uid = uidOf(c);
+  const cur = await detail(db, uid, id);
   if (!cur || cur.deleted_at) return c.json({ error: "not_found" }, 404);
 
   const title =
@@ -158,13 +165,15 @@ library.patch("/reels/:id", async (c) => {
     for (const name of tags) {
       stmts.push(
         db
-          .prepare("INSERT INTO tags (id, name) VALUES (?, ?) ON CONFLICT(name) DO NOTHING")
-          .bind(crypto.randomUUID(), name),
+          .prepare("INSERT INTO tags (id, user_id, name) VALUES (?, ?, ?) ON CONFLICT(user_id, name) DO NOTHING")
+          .bind(crypto.randomUUID(), uid, name),
       );
       stmts.push(
         db
-          .prepare("INSERT OR IGNORE INTO reel_tags (reel_id, tag_id) SELECT ?, id FROM tags WHERE name = ?")
-          .bind(id, name),
+          .prepare(
+            "INSERT OR IGNORE INTO reel_tags (reel_id, tag_id) SELECT ?, id FROM tags WHERE user_id = ? AND name = ?",
+          )
+          .bind(id, uid, name),
       );
     }
   }
@@ -181,25 +190,25 @@ library.patch("/reels/:id", async (c) => {
       .bind(id, ftsTitle, notes, finalTags.join(" ")),
   );
   await db.batch(stmts);
-  return c.json(await detail(db, id));
+  return c.json(await detail(db, uid, id));
 });
 
 // ---- Trash --------------------------------------------------------------------------------------
 
 library.delete("/reels/:id", async (c) => {
   const r = await c.env.DB.prepare(
-    "UPDATE reels SET deleted_at = unixepoch(), updated_at = unixepoch() WHERE id = ? AND deleted_at IS NULL",
+    "UPDATE reels SET deleted_at = unixepoch(), updated_at = unixepoch() WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
   )
-    .bind(c.req.param("id"))
+    .bind(c.req.param("id"), uidOf(c))
     .run();
   return r.meta.changes ? c.json({ ok: true, purge_after_days: TRASH_DAYS }) : c.json({ error: "not_found" }, 404);
 });
 
 library.post("/reels/:id/restore", async (c) => {
   const r = await c.env.DB.prepare(
-    "UPDATE reels SET deleted_at = NULL, updated_at = unixepoch() WHERE id = ? AND deleted_at IS NOT NULL",
+    "UPDATE reels SET deleted_at = NULL, updated_at = unixepoch() WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL",
   )
-    .bind(c.req.param("id"))
+    .bind(c.req.param("id"), uidOf(c))
     .run();
   return r.meta.changes ? c.json({ ok: true }) : c.json({ error: "not_found" }, 404);
 });
@@ -207,9 +216,9 @@ library.post("/reels/:id/restore", async (c) => {
 library.get("/trash", async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT ${LIST_COLS}, r.deleted_at, r.deleted_at + ? AS purge_at FROM reels r
-     WHERE r.deleted_at IS NOT NULL ORDER BY r.deleted_at DESC LIMIT ?`,
+     WHERE r.user_id = ? AND r.deleted_at IS NOT NULL ORDER BY r.deleted_at DESC LIMIT ?`,
   )
-    .bind(TRASH_DAYS * 86400, clampLimit(c.req.query("limit"), 100))
+    .bind(TRASH_DAYS * 86400, uidOf(c), clampLimit(c.req.query("limit"), 100))
     .all();
   return c.json({ reels: results });
 });
@@ -244,17 +253,26 @@ const EMPTY_MAX = 200;
 
 // DELETE /v1/reels/:id/forever -> remove one reel that is in Trash now (T53). A reel not in Trash: 404.
 library.delete("/reels/:id/forever", async (c) => {
-  const n = await purge(c.env.DB, "SELECT id FROM reels WHERE id = ? AND deleted_at IS NOT NULL", [c.req.param("id")]);
+  const n = await purge(c.env.DB, "SELECT id FROM reels WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL", [
+    c.req.param("id"),
+    uidOf(c),
+  ]);
   return n ? c.json({ ok: true, purged: n }) : c.json({ error: "not_found" }, 404);
 });
 
 // POST /v1/trash/empty -> remove everything in Trash now (T53), up to EMPTY_MAX per call; `left` = still there
 library.post("/trash/empty", async (c) => {
   const db = c.env.DB;
-  const purged = await purge(db, "SELECT id FROM reels WHERE deleted_at IS NOT NULL ORDER BY deleted_at LIMIT ?", [
-    EMPTY_MAX,
-  ]);
-  const left = await db.prepare("SELECT count(*) AS n FROM reels WHERE deleted_at IS NOT NULL").first<{ n: number }>();
+  const uid = uidOf(c);
+  const purged = await purge(
+    db,
+    "SELECT id FROM reels WHERE user_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at LIMIT ?",
+    [uid, EMPTY_MAX],
+  );
+  const left = await db
+    .prepare("SELECT count(*) AS n FROM reels WHERE user_id = ? AND deleted_at IS NOT NULL")
+    .bind(uid)
+    .first<{ n: number }>();
   return c.json({ ok: true, purged, left: left?.n ?? 0 });
 });
 
@@ -267,7 +285,9 @@ export { searchPlan } from "./search";
 library.get("/tags", async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT t.name, count(*) AS n FROM tags t JOIN reel_tags rt ON rt.tag_id = t.id JOIN reels r ON r.id = rt.reel_id
-     WHERE r.deleted_at IS NULL GROUP BY t.id ORDER BY n DESC, t.name LIMIT 500`,
-  ).all();
+     WHERE r.user_id = ? AND r.deleted_at IS NULL GROUP BY t.id ORDER BY n DESC, t.name LIMIT 500`,
+  )
+    .bind(uidOf(c))
+    .all();
   return c.json({ tags: results });
 });

@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import type { Bindings, Env } from "./env";
 import { QUOTAS, spendQuota } from "./ai/quota";
 import { ProviderError, QuotaExceeded } from "./ai/runs";
+import { uidOf } from "./users";
 
 export const meaning = new Hono<Env>();
 
@@ -184,14 +185,15 @@ export async function meaningIds(env: Bindings, q: string, topK: number): Promis
 const isOn = (env: Bindings) => !!env.AI && !!env.VECTORIZE;
 
 /** How many reels (not in Trash) have a fingerprint, have no text yet, or are waiting. */
-async function status(db: D1Database) {
+async function status(db: D1Database, uid: string) {
   const row = await db
     .prepare(
       `SELECT count(*) AS total,
          sum(CASE WHEN v.text_hash IS NOT NULL AND v.text_hash <> 'empty' THEN 1 ELSE 0 END) AS ready,
          sum(CASE WHEN v.text_hash = 'empty' THEN 1 ELSE 0 END) AS no_text
-       FROM reels r LEFT JOIN reel_vectors v ON v.reel_id = r.id WHERE r.deleted_at IS NULL`,
+       FROM reels r LEFT JOIN reel_vectors v ON v.reel_id = r.id WHERE r.user_id = ? AND r.deleted_at IS NULL`,
     )
+    .bind(uid)
     .first<{ total: number; ready: number | null; no_text: number | null }>();
   const total = row?.total ?? 0;
   const ready = row?.ready ?? 0;
@@ -200,14 +202,14 @@ async function status(db: D1Database) {
 }
 
 // GET /v1/meaning -> { on, total, ready, no_text, waiting }
-meaning.get("/meaning", async (c) => c.json({ on: isOn(c.env), ...(await status(c.env.DB)) }));
+meaning.get("/meaning", async (c) => c.json({ on: isOn(c.env), ...(await status(c.env.DB, uidOf(c))) }));
 
 // POST /v1/meaning/refresh -> make up to 50 fingerprints now (the hourly Cron does the same)
 meaning.post("/meaning/refresh", async (c) => {
   if (!isOn(c.env)) return c.json({ error: "meaning_off" }, 503);
   try {
     const r = await refreshMeaning(c.env);
-    return c.json({ ...r, ...(await status(c.env.DB)) });
+    return c.json({ ...r, ...(await status(c.env.DB, uidOf(c))) });
   } catch (e) {
     if (e instanceof QuotaExceeded) return c.json({ error: "quota", label: e.label, resets_at: e.resets_at }, 429);
     if (e instanceof ProviderError) return c.json({ error: "provider", status: e.status }, 502);
