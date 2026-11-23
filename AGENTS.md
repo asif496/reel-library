@@ -15,6 +15,7 @@ Reel Library is a personal, $0/month library for saving, finding, organizing and
 - Format: `npm run format` (write) / `npm run format:check` (must pass before commit)
 - Migrate: `cd apps/worker && npx wrangler d1 migrations apply reel-db --local`, then `--remote` after tests pass
 - Deploy: `cd apps/worker && npx wrangler deploy` (only after tests + types pass; then run the smoke checklist in docs/TESTING.md)
+- Demo for friends (branch `demo-multiuser` until merged): `npx wrangler deploy --env demo`; migrations `npx wrangler d1 migrations apply reel-demo-db --env demo --remote`
 - Logs: `cd apps/worker && npx wrangler tail`
 - Chat import: `npm run import:chat -- path/to/chat.txt`, then `npm run import:send -- local|live`
 - Instagram import (T58): `npm run import:instagram -- <path/to/your_instagram_activity> --chat <inbox folder>`, then `npm run import:send -- local|live --file data/instagram-import.json`

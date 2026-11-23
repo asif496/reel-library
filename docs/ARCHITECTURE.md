@@ -89,6 +89,7 @@ The page lives in `apps/web/public/` (served via `"assets"` in `apps/worker/wran
 - Local: `cd apps/worker && npx wrangler dev` with local D1 and `apps/worker/.dev.vars` (local token).
 - Production: one Worker `reel-library` on workers.dev, deployed by hand with `npx wrangler deploy` from `apps/worker`. No preview environment (one user; tests run locally before deploy).
 - Secrets: `OWNER_TOKEN` (Cloudflare secret); provider keys added as Cloudflare secrets when F4 starts.
+- Demo for friends (T66, 23 Nov 2026): `wrangler.jsonc` `env.demo` -> Worker `reel-library-demo`, D1 `reel-demo-db`, Vectorize `reel-meaning-demo`, rate-limit namespace 1002, the same 2 crons, `QUOTA_LIMITS` var. Deploy `npx wrangler deploy --env demo`, migrations `npx wrangler d1 migrations apply reel-demo-db --env demo --remote`. Secrets: own `OWNER_TOKEN` (`data/demo-owner-token.txt`), `GEMINI_API_KEY` from a second Google project, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS`, and the shared Groq, Fact Check and Tavily keys.
 
 ## Boundaries
 - The page never talks to D1 or any AI/search service; only the Worker does.

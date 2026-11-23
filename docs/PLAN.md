@@ -80,7 +80,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T63 | Per-user data: migration 0009 (`users`, `sessions`, `reels.user_id`, `tags`/`collections` unique per user), every route scoped to the signed-in user, central 404 guard for `/v1/reels/<id>` and `/v1/claims/<id>`; import and MCP owner-only (owner request 23 Nov 2026, branch `demo-multiuser`) | F14 | — | done on branch (not deployed; owner DB migrates in T68) |
 | T64 | Google sign-in for the demo (code + PKCE, allowlist, 30-day sessions), Sign out, Delete my account | F14 | T63 | done on branch (tested with a fake Google; real sign-in checked in T66) |
 | T65 | Daily caps per friend (20 AI requests, 5 claim checks) + per-instance limits for shared free tiers | F14 | T63 | done on branch (`QUOTA_LIMITS` var; demo values set in T66) |
-| T66 | Demo deploy: `env.demo` (Worker, D1, Vectorize), secrets, smoke + two-user check | F14 | T64, T65 | todo |
+| T66 | Demo deploy: `env.demo` (Worker, D1, Vectorize), secrets, smoke + two-user check | F14 | T64, T65 | doing (live `53559980`, smoke + two-user check passed; waiting for the owner's Google sign-in on phone + PC) |
 | T67 | Public GitHub repo: clean copy, one commit, no private data, MIT, live demo link | F14 | T66 | todo |
 | T68 | After Gate 2: rehearse 0009 on a local copy of the live DB, apply remote, merge, deploy the owner app | F14 | T28, T63 | todo |
 

@@ -16,4 +16,23 @@
   "vectorize": [{ "binding": "VECTORIZE", "index_name": "reel-meaning" }],
   // Failed-auth counter per IP (src/auth.ts). Period must be 10 or 60 s.
   "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "env": {
+    // Demo for invited friends (T66): own Worker, database and meaning index; Google sign-in via secrets
+    // (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ALLOWED_EMAILS). Deploy: npx wrangler deploy --env demo
+    "demo": {
+      "name": "reel-library-demo",
+      "assets": { "directory": "../web/public" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "reel-demo-db", "database_id": "f625da34-cd77-48f8-aeb2-19623cd4e6d5" },
+      ],
+      "triggers": { "crons": ["0 3 * * *", "15 * * * *"] }, // 4 of 5 free Cron Triggers with the owner app
+      "ai": { "binding": "AI" },
+      "vectorize": [{ "binding": "VECTORIZE", "index_name": "reel-meaning-demo" }],
+      "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }],
+      // The demo's share of free tiers that are per account or per key (docs/limits.md, T65).
+      "vars": {
+        "QUOTA_LIMITS": "workers_ai:neurons=2500,tavily:credits=300,groq_chat:requests=300,groq_chat:tokens=60000",
+      },
+    },
+  },
 }
