@@ -1,5 +1,5 @@
 # Plan: Reel Library
-Status: approved | Last updated: 2026-11-23 (T63, T64, T65 on branch `demo-multiuser`)
+Status: approved | Last updated: 2026-11-23 (T63-T66, T68 done; T28 cut)
 
 Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users\User\.claude\plans\review-this-document-fully-delegated-milner.md`, history only). Rules: keep IDs forever; status is `todo`, `doing`, `done` or `cut`; a task is done only when docs/TESTING.md "Definition of done" is met. Run with `/softwaredevelopment build next` (first `todo` whose dependencies are `done`).
 
@@ -42,7 +42,7 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T25 | Refactor `meta.ts` to one adapter interface per platform with allowed-fields list; move add-reel duplicate check from `index.ts` to `reels.ts` | F1 | T16 | done |
 | T26 | `/styleguide` page with every token and component (public, data-free; see DESIGN_SYSTEM) | — | T19 | done |
 | T27 | PWA: manifest, service worker, orange icons (192/512), Android share target with "Saved" / "Already saved" / sign-in-then-save (US-2) | F1 | T19, T20 | done |
-| T28 | **Gate 2**: owner uses it daily for one week (23-29 Nov 2026, review 30 Nov); fix what hurts. Pass: used 7 of 7 days, no reels saved only to WhatsApp/in-app by the end, every search found in under 30 s or the problem noted | — | T21-T24, T27 | doing |
+| T28 | **Gate 2**: owner uses it daily for one week (23-29 Nov 2026, review 30 Nov); fix what hurts. Pass: used 7 of 7 days, no reels saved only to WhatsApp/in-app by the end, every search found in under 30 s or the problem noted | — | T21-T24, T27 | cut (owner, 23 Nov 2026: "I do not care about Gate 2") |
 | T29 | Spike: stream a 20 MB upload from the Worker to the Gemini Files API under 10 ms CPU (else 4 MB inline cap) | F4 | — | done |
 | T30 | Provider layer `apps/worker/src/ai/`: Gemini + Workers AI turbo fallback, quota guard on every call, `analysis_runs` logging, typed input without notes/tags (test) | F4 | T21, T29 | done |
 | T31 | `POST /v1/reels/:id/explain`: upload checks (type, first bytes, 20 MB), transcript -> `source_segments` + search row; Bengali-script check, one retry, low-confidence flag; Gemini file deleted | F4 | T18, T30 | done |
@@ -80,9 +80,9 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T63 | Per-user data: migration 0009 (`users`, `sessions`, `reels.user_id`, `tags`/`collections` unique per user), every route scoped to the signed-in user, central 404 guard for `/v1/reels/<id>` and `/v1/claims/<id>`; import and MCP owner-only (owner request 23 Nov 2026, branch `demo-multiuser`) | F14 | — | done on branch (not deployed; owner DB migrates in T68) |
 | T64 | Google sign-in for the demo (code + PKCE, allowlist, 30-day sessions), Sign out, Delete my account | F14 | T63 | done on branch (tested with a fake Google; real sign-in checked in T66) |
 | T65 | Daily caps per friend (20 AI requests, 5 claim checks) + per-instance limits for shared free tiers | F14 | T63 | done on branch (`QUOTA_LIMITS` var; demo values set in T66) |
-| T66 | Demo deploy: `env.demo` (Worker, D1, Vectorize), secrets, smoke + two-user check | F14 | T64, T65 | doing (live `53559980`, smoke + two-user check passed; waiting for the owner's Google sign-in on phone + PC) |
+| T66 | Demo deploy: `env.demo` (Worker, D1, Vectorize), secrets, smoke + two-user check | F14 | T64, T65 | done (live `53559980`; owner and a friend signed in with Google, 23 Nov 2026) |
 | T67 | Public GitHub repo: clean copy, one commit, no private data, MIT, live demo link | F14 | T66 | todo |
-| T68 | After Gate 2: rehearse 0009 on a local copy of the live DB, apply remote, merge, deploy the owner app | F14 | T28, T63 | todo |
+| T68 | Rehearse 0009 on a local copy of the live DB, apply remote, merge, deploy the owner app | F14 | T63 | done (23 Nov 2026, live `9272212a`; all counts and links identical) |
 
 ## Next
 Deploy T22-T27 (owner OK), install the app on the phone, then **T28 Gate 2**: one week of daily use. T29-T31 done and live. T32-T34 done and live (deploy `8b6d3a30`). Next: owner tries the Explain section on the phone, then **T35 Gate 3** (Explain on 10 real reels), alongside Gate 2. **Gate 3 passed 22 Nov 2026** (6 of 10, 0 wrong; owner's call): v1 done; T39-T43 and T45 are now unblocked.

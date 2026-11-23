@@ -42,7 +42,7 @@ Non-goals (v1):
 | F11 | Personal MCP route so Claude Code can search the library (read only) | P2 | done 21 Nov 2026 (T46) |
 | F12 | Smart collections, search by meaning | P2 | done 21 Nov 2026 (T47) |
 | F13 | iPhone Shortcut capture | cut | Android only (decided 18 Nov 2026) |
-| F14 | Demo for friends: each friend signs in with an invited Google account, has their own library, daily caps, can delete their account (separate demo copy; owner decision 23 Nov 2026) | P2 | building on branch `demo-multiuser`: per-user data (T63), Google sign-in + delete account (T64), daily caps (T65) |
+| F14 | Demo for friends: each friend signs in with an invited Google account, has their own library, daily caps, can delete their account (separate demo copy; owner decision 23 Nov 2026) | P2 | live 23 Nov 2026: demo `reel-library-demo` (T63-T66); owner app on the same code (T68) |
 
 Sign-in (one owner token, cookie for the page) is required by every feature and is specified in docs/SECURITY.md rather than as a feature.
 
@@ -132,9 +132,9 @@ Sign-in (one owner token, cookie for the page) is required by every feature and 
 - [x] The quota page lists each service with used / limit and reset time.
 
 **US-17 (F14, T63-T66):** As a friend invited by the owner, I want to sign in with my Google account and keep my own reels, so I can try the app without seeing anyone else's library.
-- [ ] Given my Gmail is on the owner's list, when I tap "Sign in with Google", then I land in my own empty library (tests pass with a fake Google, T64; real Google sign-in checked after the demo deploy, T66).
-- [ ] Given my Gmail is not on the list, then I see "This demo is invite-only" and no account is made.
-- [ ] I never see, open or change another user's reel, tag or collection (T63 tests on every route).
+- [x] Given my Gmail is on the owner's list, when I tap "Sign in with Google", then I land in my own empty library (owner and a friend signed in on the live demo, 23 Nov 2026).
+- [x] Given my Gmail is not on the list, then I see "This demo is invite-only" and no account is made (seen live 23 Nov 2026).
+- [x] I never see, open or change another user's reel, tag or collection (T63 tests on every route; live two-user check 23 Nov 2026).
 - [ ] On More I can Sign out, and "Delete my account" (two taps) removes everything of mine.
 - [ ] I can make up to 20 AI requests and 5 claim checks a day; past that I see when it resets, and my More screen shows what I have left (T65).
 

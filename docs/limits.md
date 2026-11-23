@@ -18,13 +18,13 @@ The demo for friends is a second Worker on the same Cloudflare account. Workers 
 
 | Counter | Owner app | Demo app | Together | Free limit |
 |---|---|---|---|---|
-| Workers AI neurons / day (UTC) | 7,000 (set at T68) | 2,500 | 9,500 | 10,000 |
-| Tavily credits / month | 650 (set at T68) | 300 | 950 | 1,000 |
-| Groq requests / day (one key) | 650 (set at T68) | 300 | 950 | 1,000 |
-| Groq tokens / day (one key) | 130,000 (set at T68) | 60,000 | 190,000 | 200,000 |
+| Workers AI neurons / day (UTC) | 7,000 | 2,500 | 9,500 | 10,000 |
+| Tavily credits / month | 650 | 300 | 950 | 1,000 |
+| Groq requests / day (one key) | 650 | 300 | 950 | 1,000 |
+| Groq tokens / day (one key) | 130,000 | 60,000 | 190,000 | 200,000 |
 | Gemini Flash Lite requests / day | 475 (own project) | 475 (second project) | - | 500 per project |
 
-Per friend on the demo: **20 AI requests and 5 claim checks a day**, from midnight Bangladesh time; a claim check does not also count as an AI request. The owner has no personal cap. Until T68 the owner app still runs with 9,500 / 950, so during Gate 2 the two apps could together pass Workers AI or Tavily on a very heavy day; past the free limit, calls simply fail (no card, no bill).
+Per friend on the demo: **20 AI requests and 5 claim checks a day**, from midnight Bangladesh time; a claim check does not also count as an AI request. The owner has no personal cap. Both apps run with these shares since 23 Nov 2026 (owner `9272212a`, demo `53559980`); past a free limit, calls simply fail (no card, no bill).
 
 ## Findings that change the plan
 - D1 writes: indexes and the FTS5 trigram table each add rows written per insert/update. Measure the real rows-written count of one add-reel (D1 returns `meta.rows_written`) before trusting the 100k/day budget.
