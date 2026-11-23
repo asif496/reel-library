@@ -18,8 +18,9 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 ## Roles
 | Role | Can do | Enforced by |
 |---|---|---|
-| Anonymous | load `/` and static files, `GET /v1/health` (`{ok}` only), `POST /v1/login`, `POST /v1/logout` | everything else returns 401 |
+| Anonymous | load `/` and static files, `GET /v1/health` (`{ok}` only), `POST /v1/login`, `POST /v1/logout`, `GET /v1/auth/config`, `GET /v1/auth/google/start`, `GET /v1/auth/google/callback` | everything else returns 401 |
 | Owner | everything | `requireOwner` in `apps/worker/src/auth.ts` |
+| Friend (demo, T63/T64) | own reels, tags, collections and AI features; not import or MCP; can delete own account | Google session + `user_id` filter on every query; 404 for another user's reel or claim (`index.ts`) |
 | Cron | purge Trash | `scheduled()` in `index.ts`, not reachable over HTTP |
 
 ## Auth and sessions
@@ -30,6 +31,16 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 - Failed logins: 10 per minute per IP, then 429 for 60 s, even with the right token. No D1 writes on failure.
 - Revoking: logout only clears the cookie on that device. To sign out everywhere, set a new token (`npx wrangler secret put OWNER_TOKEN`) and update `data/owner-token.txt`.
 - Authorization is only on the server. Hiding a button is never a security control.
+
+### Google sign-in (demo only, T64; `apps/worker/src/google.ts`)
+- On only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (Cloudflare secrets of the demo Worker). The owner app has neither, so it stays token-only.
+- Authorization code flow with PKCE (S256) and a random `state`; state + verifier live in the `rl_oauth` cookie (HttpOnly, Secure, SameSite=Lax, path `/v1/auth/google`, 10 min) and are cleared on the callback.
+- The code is exchanged at `oauth2.googleapis.com/token` with the client secret (5 s timeout). The ID token's `iss`, `aud`, `exp` and `email_verified` are checked. Its signature is not checked again: it comes straight from Google's token endpoint over TLS in answer to our secret (OpenID Connect Core 3.1.3.7), which saves CPU and a key download.
+- Allowlist `ALLOWED_EMAILS` (secret, comma separated, case-insensitive). Empty or unset = nobody can sign in. Removing an email signs that friend out at once (every request checks the session's email against the list).
+- Session: 32 random bytes in the `rl_session` cookie (HttpOnly, Secure, **SameSite=Lax** because it is set on a redirect that started at Google, 30 days); only its SHA-256 is stored in `sessions`. The `X-Reel` CSRF rule still applies to every write. Sign out deletes the session row. Expired rows are removed by the 03:00 Cron.
+- Bad state or a refused token counts as a failed attempt (same limiter, no D1 writes). Logs say only the reason, never the email.
+- Failures send the browser to `/?signin=failed|denied|cancelled`; the page shows a plain message.
+- "Delete my account" (`DELETE /v1/me` with `{ "confirm": true }`, two taps on More): removes the friend's reels and everything under them, tags, collections, tombstones, quota rows, sessions, the user row and their meaning vectors. The owner account cannot be deleted this way (403).
 
 ## Secrets
 - Only in git-ignored files (`.env`, `.env.*`, `.dev.vars`, `data/`) and Cloudflare secrets. Nothing secret reaches the browser except the HttpOnly cookie.

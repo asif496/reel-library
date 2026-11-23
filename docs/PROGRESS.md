@@ -310,7 +310,22 @@ Plan: `docs/PLAN.md` (since 18 Nov 2026). Day-1 review and phased plan, history 
 - **Demo for friends + public repo** (owner request, late 23 Nov 2026; plan approved, saved in Claude's plans folder as `shimmying-prancing-micali-...md`). Owner chose: separate demo copy, build now on branch `demo-multiuser`, new public repo with one clean commit, all features with per-friend daily caps. Tasks T63-T68 in PLAN.
 - **T63 done on the branch (staged, NOT committed)**: migration 0009 (`users`, `sessions`, `reels.user_id`, tags/collections unique per user; reels not rebuilt, friend keys `<uid>|<key>`), every route scoped by user, central 404 guard in `index.ts`, session cookie sign-in in `auth.ts`, import + MCP owner-only. `npm test` **219 pass (64 + 155)**: 148 old worker tests unchanged + 7 in `test/users.test.ts`; guard-off mutation made them fail. Types + format clean. DATABASE, ARCHITECTURE, PLAN updated. Nothing deployed; owner DB untouched.
 
-## Start here next session (Day 13)
+## Day 13: 23 Nov 2026 (T63 committed, T64 built)
+
+### Done
+- **T63 committed** on `demo-multiuser` (`71ff79d`) after a re-check: `npm test` 219 pass, both type checks and Prettier clean.
+- **T64 built** (plan approved; not committed yet, not deployed): `src/google.ts` (`GET /v1/auth/config`, `/v1/auth/google/start` with state + PKCE S256 in the `rl_oauth` cookie, `/v1/auth/google/callback`: token exchange with the client secret, `iss`/`aud`/`exp`/`email_verified` checks, `ALLOWED_EMAILS` allowlist, user found by email or created, 30-day `rl_session` SameSite=Lax); `auth.ts` (session refused when its email left the allowlist, `deleteSession`, `b64url`); `users.ts` (`GET /v1/me`, `DELETE /v1/me` = delete my account, owner 403); `index.ts` (3 new public paths, logout deletes the session row, 03:00 Cron removes expired sessions); `env.ts` (3 optional secrets). Page: "Sign in with Google" on the sign-in and share screens (only when the Worker has Google keys; the owner token folds into "Owner sign-in"), `?signin=denied|failed|cancelled` messages, Account section on More (Signed in as, Sign out for everyone, Delete my account for friends, two taps); `sw.js` v13. Docs: SECURITY (Google sign-in section), ARCHITECTURE decision log, PRD F14 + US-17, PLAN.
+- Tests: new `test/google.test.ts` (16, fake Google token endpoint, no real keys); **`npm test` 235 pass (64 + 171)**; existing tests unchanged. Both type checks, Prettier, `wrangler deploy --dry-run` (218 KiB) clean.
+- Local check (port 8788, throwaway database and env file in the scratchpad with fake Google keys; the owner's local dev DB was not migrated): config on, start redirects to Google with PKCE and the local callback, forged callback -> `?signin=failed`; Chrome: sign-in screen with Google button + invite-only message, a test friend's Account section, Delete my account (all rows gone), owner sees "Signed in as the owner" without Delete, Sign out -> sign-in screen, share page shows "Sign in with Google and save"; no console/CSP errors. Throwaway env file and tokens deleted.
+- Finding: the local callback address is `http://127.0.0.1:8788/...`; for a real local Google test in T66 open the app at `http://localhost:8787` and register that callback.
+
+## Start here next session (Day 14)
+0. Ask the owner to OK the T64 commit if not done yet.
+1. **T65 daily caps per friend** (plan to be approved): per-user rows in `quota_ledger` (`user:<uid>:ai` 20/day, `user:<uid>:check` 5/day, Bangladesh midnight), spent in `guardedCall` (reel owner looked up) and the claim-check route; owner exempt; `/v1/reels/:id/check` (eval runner) owner-only; instance limits for the demo (Workers AI, Tavily) from a `QUOTA_LIMITS` var; friend's own caps on the More screen; tests.
+2. T66 demo deploy after the owner's Google Cloud + second Gemini key steps (asks first). T67 public repo. T68 after Gate 2 (30 Nov).
+3. Gate 2 still running (23-29 Nov); live app stays `e8ff02da`.
+
+## Earlier "start here" (Day 13)
 0. On branch `demo-multiuser`: T63 is staged but not committed. Ask the owner to commit it first.
 1. **T64 Google sign-in** (no Google keys needed to build and test): `/v1/auth/config`, `/v1/auth/google/start` (code + PKCE, state cookie), `/v1/auth/google/callback` (token exchange, check iss/aud/exp/email_verified, `ALLOWED_EMAILS` allowlist, `createSession`), logout deletes the session, "Delete my account"; Sign in with Google button on the sign-in and share screens; tests with a fake Google token endpoint. Update SECURITY.md.
 2. Then T65 (per-friend caps + per-instance limits), T66 (demo deploy: asks first; owner does the Google Cloud + second Gemini key steps, click by click), T67 (public repo), T68 after Gate 2 (30 Nov).

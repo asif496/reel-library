@@ -1394,3 +1394,12 @@ body.bulk-on main {
   flex: none;
   accent-color: var(--accent);
 }
+
+/* Sign-in (T64): the owner token folds away when Google sign-in is on (demo) */
+.owner-box summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+}

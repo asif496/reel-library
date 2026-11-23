@@ -1,11 +1,21 @@
 import { Hono } from "hono";
-import { setCookie, deleteCookie } from "hono/cookie";
+import { setCookie, deleteCookie, getCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
-import { COOKIE, blockedIp, recordFailure, requireOwner, tokenMatches, tooMany } from "./auth";
+import {
+  COOKIE,
+  SESSION_COOKIE,
+  blockedIp,
+  deleteSession,
+  recordFailure,
+  requireOwner,
+  tokenMatches,
+  tooMany,
+} from "./auth";
+import { google } from "./google";
 import { IMPORT_MAX_ITEMS, addReel, importReels, type ImportItem } from "./reels";
 import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
-import { OWNER, uidOf } from "./users";
+import { OWNER, account, uidOf } from "./users";
 import { quota } from "./ai/quota";
 import { collections } from "./collections";
 import { explain } from "./explain";
@@ -32,9 +42,16 @@ app.use(
   }),
 );
 
-// Every /v1 route needs the owner token unless it is listed here (docs/SECURITY.md, T16).
+// Every /v1 route needs the owner token or a session unless it is listed here (docs/SECURITY.md, T16, T64).
 // Registered before any route, so a new route can never ship unprotected by mistake.
-const PUBLIC_PATHS = new Set(["/v1/health", "/v1/login", "/v1/logout"]);
+const PUBLIC_PATHS = new Set([
+  "/v1/health",
+  "/v1/login",
+  "/v1/logout",
+  "/v1/auth/config",
+  "/v1/auth/google/start",
+  "/v1/auth/google/callback",
+]);
 app.use("/v1/*", (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : requireOwner(c, next)));
 
 // T63: a reel or claim that belongs to another user answers 404, exactly like one that does not exist, on every
@@ -86,8 +103,10 @@ app.post("/v1/login", async (c) => {
   });
   return c.json({ ok: true });
 });
-app.post("/v1/logout", (c) => {
+app.post("/v1/logout", async (c) => {
+  await deleteSession(c.env.DB, getCookie(c, SESSION_COOKIE)); // Google session: forgotten on the server too (T64)
   deleteCookie(c, COOKIE, { path: "/", secure: true });
+  deleteCookie(c, SESSION_COOKIE, { path: "/", secure: true });
   return c.json({ ok: true });
 });
 
@@ -113,6 +132,8 @@ app.post("/v1/import", async (c) => {
   return c.json(await importReels(c.env.DB, items, source));
 });
 
+app.route("/v1", google); // Google sign-in for the demo: config, start, callback (T64; public paths above)
+app.route("/v1", account); // GET /v1/me, DELETE /v1/me = delete my account (T64)
 app.route("/v1", quota); // GET /v1/quota (read only)
 app.route("/v1", collections); // collections CRUD + add/remove reels (US-6)
 app.route("/v1", explain); // upload -> transcript (US-8)
@@ -145,5 +166,6 @@ export default {
     }
     ctx.waitUntil(purgeTrash(env.DB).then((r) => console.log(`purge: ${r.purged} reels removed`)));
     ctx.waitUntil(purgeCache(env.DB).then((n) => console.log(`cache: ${n} expired search answers removed`))); // T43
+    ctx.waitUntil(env.DB.prepare("DELETE FROM sessions WHERE expires_at <= unixepoch()").run()); // T64
   },
 } satisfies ExportedHandler<Bindings>;

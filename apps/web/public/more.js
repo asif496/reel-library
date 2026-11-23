@@ -138,3 +138,43 @@ export function meaningSection(h) {
     el("div", { className: "row" }, now),
   );
 }
+
+/** Account (T64): who is signed in, Sign out, and "Delete my account" for friends (two taps; the owner never). */
+export function accountSection(h) {
+  const { el, api, say, busy, confirmTap, signedOut } = h;
+  const who = el("p", { className: "meta", textContent: "Loading…" });
+  const out = el("button", { className: "plain", type: "button", textContent: "Sign out" });
+  const del = el("button", { className: "danger", type: "button", textContent: "Delete my account", hidden: true });
+  const note = el("p", {
+    className: "meta",
+    hidden: true,
+    textContent:
+      "Delete my account removes your reels, notes, tags, collections and summaries from this app for good. Download a backup first if you want to keep them.",
+  });
+  api("/v1/me").then(async (res) => {
+    if (!res.ok) return;
+    const me = await res.json();
+    who.textContent = me.owner ? "Signed in as the owner." : "Signed in as " + (me.email || "a friend") + ".";
+    del.hidden = note.hidden = me.owner;
+  });
+  out.onclick = () =>
+    busy(out, "Signing out…", async () => {
+      await api("/v1/logout", { method: "POST" });
+      signedOut();
+      say("Signed out.", "success");
+    });
+  confirmTap(del, "Tap again to delete everything", async () => {
+    const res = await api("/v1/me", { method: "DELETE", body: JSON.stringify({ confirm: true }) });
+    if (!res.ok) return say("Could not delete the account. Try again in a moment.", "error");
+    signedOut();
+    say("Your account and everything in it are deleted.", "success");
+  });
+  return el(
+    "section",
+    { className: "stack more-section" },
+    el("h2", { textContent: "Account" }),
+    who,
+    note,
+    el("div", { className: "row" }, out, del),
+  );
+}

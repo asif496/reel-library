@@ -102,7 +102,7 @@ async function explainYouTube(id) {
 
 $("login").onsubmit = async (e) => {
   e.preventDefault();
-  const btn = $("login").querySelector("button");
+  const btn = $("tokenBtn");
   btn.disabled = true;
   btn.textContent = "Signing in…";
   const res = await api("/v1/login", { token: $("token").value });
@@ -112,6 +112,17 @@ $("login").onsubmit = async (e) => {
   if (res.ok) return save();
   say(res.status === 429 ? "Too many wrong tokens. Wait a minute, then try again." : "Wrong token.", "error");
 };
+
+// Google sign-in on the demo (T64): the link stays in localStorage, Google brings the friend back here.
+fetch("/v1/auth/config")
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((cfg) => {
+    if (!cfg.google) return;
+    $("googleBtn").hidden = false;
+    $("ownerBox").open = false; // friends never need the token box
+  })
+  .catch(() => {});
+$("googleBtn").onclick = () => location.assign("/v1/auth/google/start?next=share");
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 save();

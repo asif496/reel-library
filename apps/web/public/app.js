@@ -4,7 +4,7 @@
 
 import { errorText, explainTabs, textBoxes } from "./explain.js";
 import { platformIcon, uiIcon } from "./icons.js";
-import { backupSection, bookmarkSection, meaningSection } from "./more.js";
+import { accountSection, backupSection, bookmarkSection, meaningSection } from "./more.js";
 import { initBulk } from "./bulk.js";
 import { ruleFields, ruleText } from "./smart.js";
 
@@ -627,6 +627,7 @@ async function showQuota() {
       textContent: "Limits are kept at 95% of each free limit. A call past it is never sent.",
     }),
     el("ul", { className: "list" }, ...rows),
+    accountSection({ ...helpers, confirmTap, signedOut: () => usable(new Response(null, { status: 401 })) }),
     meaningSection(helpers),
     backupSection(helpers),
     bookmarkSection(helpers),
@@ -1047,6 +1048,29 @@ function pendingShare() {
   }
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+// Google sign-in on the demo (T64): show the button when the Worker has Google keys; friends never need the token.
+fetch("/v1/auth/config")
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((cfg) => {
+    if (!cfg.google) return;
+    $("googleBox").hidden = false;
+    $("ownerBox").open = false;
+  })
+  .catch(() => {});
+$("googleBtn").onclick = () => location.assign("/v1/auth/google/start");
+// Coming back from Google without a session: say why, then drop "?signin=" from the address bar.
+const SIGNIN_TEXT = {
+  denied: "This demo is invite-only. Ask the owner to add your Google email, then try again.",
+  cancelled: "Sign-in was cancelled.",
+  failed: "Google sign-in did not work. Try again.",
+};
+const signinWhy = new URLSearchParams(location.search).get("signin");
+if (signinWhy) {
+  history.replaceState(null, "", "/" + location.hash);
+  keepMsg = false;
+  setTimeout(() => say(SIGNIN_TEXT[signinWhy] || SIGNIN_TEXT.failed, "error"), 0);
+}
 
 window.addEventListener("hashchange", () => {
   if (keepMsg) keepMsg = false;

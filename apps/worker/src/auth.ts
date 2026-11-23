@@ -64,7 +64,7 @@ export const requireOwner: MiddlewareHandler<Env> = async (c, next) => {
   const session = getCookie(c, SESSION_COOKIE);
   let uid: string | null = null;
   if ((bearer || cookie) && (await tokenMatches(bearer ?? cookie, c.env.OWNER_TOKEN))) uid = OWNER;
-  if (!uid && !bearer && session) uid = await sessionUser(c.env.DB, session); // Google sign-in (T64)
+  if (!uid && !bearer && session) uid = await sessionUser(c.env.DB, session, c.env.ALLOWED_EMAILS); // Google (T64)
   if (!uid) {
     if (bearer || cookie || session) await recordFailure(c); // a missing token is not an attempt (logged-out page)
     return blockedIp(c) ? tooMany(c) : c.json({ error: "unauthorized" }, 401);
@@ -85,23 +85,50 @@ export const SESSION_DAYS = 30;
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const sessionHash = async (token: string) => hex(await sha256(token));
 
-/** The user id for a session cookie, or null (unknown, expired or malformed). */
-export async function sessionUser(db: D1Database, token: string): Promise<string | null> {
+/** Emails allowed to sign in with Google (T64): comma/space separated, compared in lower case. */
+export const allowedEmails = (list: string | undefined): Set<string> =>
+  new Set(
+    (list ?? "")
+      .split(/[\s,;]+/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+/** The user id for a session cookie, or null (unknown, expired or malformed). When an allowlist is set (the demo),
+ *  a session whose email is no longer on it is refused too, so removing a friend's email signs them out at once. */
+export async function sessionUser(db: D1Database, token: string, allowed?: string): Promise<string | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const row = await db
-    .prepare("SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > unixepoch()")
+    .prepare(
+      `SELECT s.user_id, u.email FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ? AND s.expires_at > unixepoch()`,
+    )
     .bind(await sessionHash(token))
-    .first<{ user_id: string }>();
-  return row?.user_id ?? null;
+    .first<{ user_id: string; email: string | null }>();
+  if (!row) return null;
+  if (allowed !== undefined && !allowedEmails(allowed).has((row.email ?? "").toLowerCase())) return null;
+  return row.user_id;
 }
 
-/** A new session for the user: returns the cookie value (never stored). */
-export async function createSession(db: D1Database, uid: string, now = Math.floor(Date.now() / 1000)) {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const token = btoa(String.fromCharCode(...bytes))
+/** Sign out: forget this session (T64). A malformed or unknown token does nothing. */
+export async function deleteSession(db: D1Database, token: string | undefined) {
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return;
+  await db
+    .prepare("DELETE FROM sessions WHERE token_hash = ?")
+    .bind(await sessionHash(token))
+    .run();
+}
+
+/** URL-safe base64 without padding (session tokens, OAuth state and PKCE values). */
+export const b64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
+
+/** A new session for the user: returns the cookie value (never stored). */
+export async function createSession(db: D1Database, uid: string, now = Math.floor(Date.now() / 1000)) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
   await db
     .prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
     .bind(await sessionHash(token), uid, now + SESSION_DAYS * 86400)

@@ -156,11 +156,20 @@
       </header>
 
       <form id="login" class="stack" hidden>
-        <label class="field">
-          <span class="label">Owner token</span>
-          <input id="token" type="password" autocomplete="current-password" required />
-        </label>
-        <button class="primary">Sign in</button>
+        <div id="googleBox" class="stack" hidden>
+          <p>Sign in with the Google account the owner invited.</p>
+          <button id="googleBtn" class="primary" type="button">Sign in with Google</button>
+        </div>
+        <details id="ownerBox" class="owner-box" open>
+          <summary>Owner sign-in</summary>
+          <div class="stack">
+            <label class="field">
+              <span class="label">Owner token</span>
+              <input id="token" type="password" autocomplete="current-password" required />
+            </label>
+            <button class="primary">Sign in</button>
+          </div>
+        </details>
       </form>
 
       <div id="app" hidden>

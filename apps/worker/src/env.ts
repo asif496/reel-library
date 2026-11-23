@@ -15,6 +15,11 @@ export type Bindings = {
   AI?: import("./ai/workers-ai").AiRunner;
   /** Vectorize index `reel-meaning` (T47): meaning fingerprints, id = reel id. Optional: search by words still works. */
   VECTORIZE?: import("./meaning").VectorIndex;
+  /** Google sign-in for the demo (T64, Cloudflare secrets). Both unset = Google sign-in off (the owner app). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Emails allowed to sign in with Google, comma or space separated. Unset or empty = nobody (fails closed). */
+  ALLOWED_EMAILS?: string;
 };
 /** `uid` = the signed-in user (src/users.ts), set by the auth middleware before any /v1 route runs. */
 export type Env = { Bindings: Bindings; Variables: { uid: string } };

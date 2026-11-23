@@ -25,11 +25,17 @@
 
       <form id="login" class="stack" hidden>
         <p>Sign in to save this reel. The link is kept until you do.</p>
-        <label class="field">
-          <span class="label">Owner token</span>
-          <input id="token" type="password" autocomplete="current-password" required />
-        </label>
-        <button class="primary">Sign in and save</button>
+        <button id="googleBtn" class="primary" type="button" hidden>Sign in with Google and save</button>
+        <details id="ownerBox" class="owner-box" open>
+          <summary>Owner sign-in</summary>
+          <div class="stack">
+            <label class="field">
+              <span class="label">Owner token</span>
+              <input id="token" type="password" autocomplete="current-password" required />
+            </label>
+            <button id="tokenBtn" class="primary">Sign in and save</button>
+          </div>
+        </details>
       </form>
 
       <div class="row">
