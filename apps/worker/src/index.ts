@@ -16,7 +16,7 @@ import { IMPORT_MAX_ITEMS, addReel, importReels, type ImportItem } from "./reels
 import type { Bindings, Env } from "./env";
 import { library, purgeTrash } from "./library";
 import { OWNER, account, uidOf } from "./users";
-import { quota } from "./ai/quota";
+import { quota, setLimitOverrides } from "./ai/quota";
 import { collections } from "./collections";
 import { explain } from "./explain";
 import { summary } from "./summary";
@@ -41,6 +41,12 @@ app.use(
     crossOriginResourcePolicy: "same-origin",
   }),
 );
+
+// Per-app guard limits (T65): QUOTA_LIMITS is the same for the whole deploy; applied before any route runs.
+app.use("*", (c, next) => {
+  setLimitOverrides(c.env.QUOTA_LIMITS);
+  return next();
+});
 
 // Every /v1 route needs the owner token or a session unless it is listed here (docs/SECURITY.md, T16, T64).
 // Registered before any route, so a new route can never ship unprotected by mistake.
@@ -155,6 +161,7 @@ export default {
   // search answers in provider_cache (T43); every hour at
   // :15 the meaning fingerprints of new or changed reels (T47; skipped when Workers AI or Vectorize is missing).
   async scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+    setLimitOverrides(env.QUOTA_LIMITS); // T65
     if (event.cron === MEANING_CRON) {
       if (env.AI && env.VECTORIZE)
         ctx.waitUntil(

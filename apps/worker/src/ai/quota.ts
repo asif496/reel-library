@@ -3,6 +3,7 @@
 // free limits in docs/limits.md, leaving room for other use of the same account.
 import { Hono } from "hono";
 import type { Env } from "../env";
+import { OWNER, uidOf } from "../users";
 
 export type QuotaDef = {
   provider: string;
@@ -41,6 +42,44 @@ export const QUOTAS: readonly QuotaDef[] = [
 ];
 
 export const D1_MAX_BYTES = 500 * 1024 * 1024;
+
+// ---- Per-friend daily caps (T65, demo) ----------------------------------------------------------
+// Each friend gets their own counters in quota_ledger (provider "user:<uid>:ai" / "user:<uid>:check"), spent
+// before the shared counter. The owner has none. The day starts at midnight Bangladesh time.
+export const FRIEND_AI_PER_DAY = 20;
+export const FRIEND_CHECKS_PER_DAY = 5;
+
+export function friendQuota(uid: string, kind: "ai" | "check"): QuotaDef {
+  return kind === "ai"
+    ? { provider: `user:${uid}:ai`, unit: "requests", label: "demo AI", limit: FRIEND_AI_PER_DAY, tz: "Asia/Dhaka" }
+    : {
+        provider: `user:${uid}:check`,
+        unit: "checks",
+        label: "demo claim-check",
+        limit: FRIEND_CHECKS_PER_DAY,
+        tz: "Asia/Dhaka",
+      };
+}
+
+// ---- Per-app limits (T65) -----------------------------------------------------------------------
+// Two apps (owner + demo) share Workers AI (per Cloudflare account) and the Tavily key. The var QUOTA_LIMITS,
+// e.g. "workers_ai:neurons=2500,tavily:credits=300", lowers or raises a guard limit for this app only. It is set
+// from env at the start of every request and Cron run (the same value for the whole deploy). Bad entries are ignored.
+let overrides = new Map<string, number>();
+let overrideSpec: string | undefined;
+
+export function setLimitOverrides(spec: string | undefined) {
+  if (spec === overrideSpec) return;
+  overrideSpec = spec;
+  overrides = new Map();
+  for (const part of (spec ?? "").split(/[,;\s]+/)) {
+    const m = /^([a-z0-9_]+):([a-z_]+)=(\d{1,9})$/.exec(part.trim());
+    if (m && QUOTAS.some((q) => q.provider === m[1] && q.unit === m[2])) overrides.set(`${m[1]}:${m[2]}`, +m[3]);
+  }
+}
+
+/** The guard limit in force for this app. */
+export const limitOf = (def: QuotaDef): number => overrides.get(`${def.provider}:${def.unit}`) ?? def.limit;
 
 // ---- Days in a provider's time zone -------------------------------------------------------------
 
@@ -92,25 +131,40 @@ export async function spendQuota(
   now = Math.floor(Date.now() / 1000),
 ): Promise<SpendResult> {
   const period = periodKey(def, now);
+  const limit = limitOf(def);
   if (!Number.isInteger(n) || n < 1) throw new Error("quota spend must be a positive integer");
   const [, upd] = await db.batch([
     db
       .prepare("INSERT OR IGNORE INTO quota_ledger (provider, period, unit, limit_value) VALUES (?, ?, ?, ?)")
-      .bind(def.provider, period, def.unit, def.limit),
+      .bind(def.provider, period, def.unit, limit),
     db
       .prepare(
         `UPDATE quota_ledger SET used = used + ?, limit_value = ?, updated_at = unixepoch()
          WHERE provider = ? AND period = ? AND unit = ? AND used + ? <= ?
          RETURNING used`,
       )
-      .bind(n, def.limit, def.provider, period, def.unit, n, def.limit),
+      .bind(n, limit, def.provider, period, def.unit, n, limit),
   ]);
   const row = upd.results[0] as { used: number } | undefined;
-  return row ? { ok: true, used: row.used, limit: def.limit } : { ok: false, resets_at: resetsAt(def, now) };
+  return row ? { ok: true, used: row.used, limit } : { ok: false, resets_at: resetsAt(def, now) };
 }
 
-/** Today's use of every guarded service, plus the database size (for the quota screen). */
-export async function quotaStatus(db: D1Database, now = Math.floor(Date.now() / 1000), defs = QUOTAS) {
+/** Today's use of every guarded service, plus the database size (for the quota screen). A friend (T65) sees their
+ *  own two caps first. */
+export async function quotaStatus(
+  db: D1Database,
+  now = Math.floor(Date.now() / 1000),
+  shared: readonly QuotaDef[] = QUOTAS,
+  uid?: string,
+) {
+  const defs =
+    uid && uid !== OWNER
+      ? [
+          { ...friendQuota(uid, "ai"), label: "Your AI requests today" },
+          { ...friendQuota(uid, "check"), label: "Your claim checks today" },
+          ...shared,
+        ]
+      : shared;
   const periods = [...new Set(defs.map((d) => periodKey(d, now)))];
   const res = await db
     .prepare(
@@ -125,7 +179,7 @@ export async function quotaStatus(db: D1Database, now = Math.floor(Date.now() / 
       label: d.label,
       unit: d.unit,
       used: used.get(`${d.provider}|${periodKey(d, now)}|${d.unit}`) ?? 0,
-      limit: d.limit,
+      limit: limitOf(d),
       resets_at: resetsAt(d, now),
       period: d.period ?? "day",
     })),
@@ -136,4 +190,4 @@ export async function quotaStatus(db: D1Database, now = Math.floor(Date.now() / 
 
 // GET /v1/quota (auth: the /v1/* middleware in index.ts). Read only.
 export const quota = new Hono<Env>();
-quota.get("/quota", async (c) => c.json(await quotaStatus(c.env.DB)));
+quota.get("/quota", async (c) => c.json(await quotaStatus(c.env.DB, undefined, QUOTAS, uidOf(c))));

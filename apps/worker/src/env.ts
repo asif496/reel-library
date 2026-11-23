@@ -20,6 +20,8 @@ export type Bindings = {
   GOOGLE_CLIENT_SECRET?: string;
   /** Emails allowed to sign in with Google, comma or space separated. Unset or empty = nobody (fails closed). */
   ALLOWED_EMAILS?: string;
+  /** Per-app guard limits (T65 var), e.g. "workers_ai:neurons=2500,tavily:credits=300". Unset = QUOTAS as written. */
+  QUOTA_LIMITS?: string;
 };
 /** `uid` = the signed-in user (src/users.ts), set by the auth middleware before any /v1 route runs. */
 export type Env = { Bindings: Bindings; Variables: { uid: string } };

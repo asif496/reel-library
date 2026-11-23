@@ -2,7 +2,8 @@
 // 1. spend quota first (fails closed: over the limit = the provider is never called),
 // 2. log the call in analysis_runs, 3. mark it done or failed. Quota is not refunded on failure,
 // because providers count failed calls too.
-import { spendQuota, type QuotaDef } from "./quota";
+import { friendQuota, spendQuota, type QuotaDef } from "./quota";
+import { OWNER } from "../users";
 
 /** Kinds the schema allows (CHECK in 0005). */
 export type RunKind = "transcribe" | "summarize" | "translate" | "extract_claims" | "verify";
@@ -60,6 +61,18 @@ export async function guardedCall<T>(
   o: CallOptions,
   fn: (ctx: CallContext) => Promise<CallResult<T>>,
 ): Promise<{ runId: string; result: T }> {
+  // T65: a friend's own daily cap first (the owner has none). Claim checks have their own cap (verify.ts).
+  if (o.kind !== "verify") {
+    const owner = await db
+      .prepare("SELECT user_id FROM reels WHERE id = ?")
+      .bind(o.reelId)
+      .first<{ user_id: string }>();
+    if (owner && owner.user_id !== OWNER) {
+      const cap = friendQuota(owner.user_id, "ai");
+      const mine = await spendQuota(db, cap, 1);
+      if (!mine.ok) throw new QuotaExceeded(cap.label, mine.resets_at);
+    }
+  }
   const spent = await spendQuota(db, o.quota, o.units);
   if (!spent.ok) throw new QuotaExceeded(o.quota.label, spent.resets_at);
 

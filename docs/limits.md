@@ -13,6 +13,17 @@ Checked 9 Nov 2026 (Gemini, Fact Check and FTS rows updated 10 Nov 2026). Re-che
 | Tavily (Researcher, Free) | 1,000 credits/month, no card, resets monthly; pay-as-you-go OFF, requests stop at the plan limit. Basic search 1 credit, **advanced search 2 credits**; extract 1 credit per 5 URLs. Used so far: 0 / 1,000 | app.tavily.com Billing page | 9 Nov 2026 |
 | Google Fact Check Tools API | Key works: `claims:search` returns HTTP 200 with claims and reviews. **Quota: 300 requests per minute (AllRequests per minute), no daily cap listed**; it is the only quota on the Quotas & System Limits tab (read by the user 10 Nov 2026). Billing not needed. Bangla: the query "Bangladesh" returned 3 Bangla (`bn`) reviews from Rumor Scanner; a Bangla-script query (টিকা, "vaccine") returned no Bangla results, so Bangla-script search coverage is weak | console.cloud.google.com; live test call | 10 Nov 2026 |
 
+## Two apps on one account (T65, 23 Nov 2026)
+The demo for friends is a second Worker on the same Cloudflare account. Workers AI neurons are counted per account and the Tavily key is shared, so each app gets its own share through the `QUOTA_LIMITS` var (guard limits, 95% of the free amount in total). Gemini needs no split: the demo uses a key from a second Google project (its own 500 requests a day).
+
+| Counter | Owner app | Demo app | Together | Free limit |
+|---|---|---|---|---|
+| Workers AI neurons / day (UTC) | 7,000 (set at T68) | 2,500 | 9,500 | 10,000 |
+| Tavily credits / month | 650 (set at T68) | 300 | 950 | 1,000 |
+| Gemini Flash Lite requests / day | 475 (own project) | 475 (second project) | - | 500 per project |
+
+Per friend on the demo: **20 AI requests and 5 claim checks a day**, from midnight Bangladesh time; a claim check does not also count as an AI request. The owner has no personal cap. Until T68 the owner app still runs with 9,500 / 950, so during Gate 2 the two apps could together pass Workers AI or Tavily on a very heavy day; past the free limit, calls simply fail (no card, no bill).
+
 ## Findings that change the plan
 - D1 writes: indexes and the FTS5 trigram table each add rows written per insert/update. Measure the real rows-written count of one add-reel (D1 returns `meta.rows_written`) before trusting the 100k/day budget.
 - D1 free per-database cap is 500 MB, not 5 GB. Fine for text-only, but add a size check to the quota dashboard.

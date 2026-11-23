@@ -19,6 +19,8 @@ import {
   type Stance,
 } from "./ai/input";
 import { QuotaExceeded } from "./ai/runs";
+import { friendQuota, spendQuota } from "./ai/quota";
+import { OWNER, uidOf } from "./users";
 import { gatherEvidence, type ClaimText, type EvidenceItem } from "./evidence";
 import { generateText } from "./summary";
 
@@ -248,6 +250,13 @@ verify.post("/claims/:id/check", async (c) => {
     }>();
   if (!claim || claim.deleted_at) return c.json({ error: "not_found" }, 404);
   if (!c.env.GEMINI_API_KEY) return c.json({ error: "not_configured" }, 503);
+  const uid = uidOf(c);
+  if (uid !== OWNER) {
+    // T65: a friend's daily claim-check cap, spent before any search or AI call (the old verdict is kept).
+    const cap = friendQuota(uid, "check");
+    const mine = await spendQuota(db, cap, 1);
+    if (!mine.ok) return c.json({ error: "quota", label: cap.label, resets_at: mine.resets_at }, 429);
+  }
 
   let out: Awaited<ReturnType<typeof checkClaim>>;
   try {
@@ -306,6 +315,7 @@ verify.post("/claims/:id/check", async (c) => {
 // POST /v1/reels/:id/check  body { text, text_en? } -> 200 { verdict, sources } (T42 runner). Saves no verdict;
 // the AI run is logged under this reel (use a test reel) and quota is spent as usual.
 verify.post("/reels/:id/check", async (c) => {
+  if (uidOf(c) !== OWNER) return c.json({ error: "owner_only" }, 403); // the golden-set runner is the owner's (T65)
   const db = c.env.DB;
   const id = c.req.param("id");
   if (Number(c.req.header("content-length") ?? 0) > 8 * 1024) return c.json({ error: "too_long" }, 413);
