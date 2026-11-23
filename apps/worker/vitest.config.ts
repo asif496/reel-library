@@ -14,6 +14,8 @@ export default defineConfig(async () => {
           bindings: {
             OWNER_TOKEN: "test-owner-token-0123456789abcdef0123456789",
             GEMINI_API_KEY: "test-gemini-key-not-real",
+            // Tests use the guard limits as written in ai/quota.ts, not the deployed app's share (wrangler.jsonc vars).
+            QUOTA_LIMITS: "",
             TEST_MIGRATIONS: migrations,
           },
         },
