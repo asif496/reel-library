@@ -19,7 +19,17 @@ const opt = (name, dflt) => {
 };
 const port = opt("--port", 8787);
 const gapMs = Math.max(0, opt("--gap", 5)) * 1000;
-const BASES = { live: "https://reel-library.asifjahidulislam182.workers.dev", local: `http://127.0.0.1:${port}` };
+/** The deployed app's address: LIVE_URL in the environment or in .env (never written in the code). */
+function liveUrl() {
+  if (process.env.LIVE_URL) return process.env.LIVE_URL;
+  try {
+    return /^LIVE_URL\s*=\s*"?([^"\r\n]+)"?/m.exec(readFileSync(".env", "utf8"))?.[1]?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+const LIVE = liveUrl();
+const BASES = { live: LIVE, local: `http://127.0.0.1:${port}` };
 if (!BASES[target] || !reelId || reelId.startsWith("--")) {
   console.error("usage: npm run eval:claims -- <live|local> <reelId> [--limit N] [--from N] [--port N] [--gap N]");
   process.exit(1);

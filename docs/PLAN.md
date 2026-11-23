@@ -81,7 +81,8 @@ Build order, one small task at a time. Replaces the Day-1 phased plan (`C:\Users
 | T64 | Google sign-in for the demo (code + PKCE, allowlist, 30-day sessions), Sign out, Delete my account | F14 | T63 | done on branch (tested with a fake Google; real sign-in checked in T66) |
 | T65 | Daily caps per friend (20 AI requests, 5 claim checks) + per-instance limits for shared free tiers | F14 | T63 | done on branch (`QUOTA_LIMITS` var; demo values set in T66) |
 | T66 | Demo deploy: `env.demo` (Worker, D1, Vectorize), secrets, smoke + two-user check | F14 | T64, T65 | done (live `53559980`; owner and a friend signed in with Google, 23 Nov 2026) |
-| T67 | Public GitHub repo: clean copy, one commit, no private data, MIT, live demo link | F14 | T66 | todo |
+| T67 | Public GitHub repo `reel-library-public`: clean copy, one commit, no private data, MIT, only the live demo link (owner: keep the private repo as is) | F14 | T66, T69 | doing |
+| T69 | Public demo: guest view (visitors read 50 public sample reels without signing in, GET only), `AI_OFF` switch (every AI route 403, no AI buttons), `scripts/demo-reels.json` + `npm run seed:demo` (owner request 23 Nov 2026) | F14 | T66 | done (demo `2b89a6f2`, owner app `8d1ce6bd`) |
 | T68 | Rehearse 0009 on a local copy of the live DB, apply remote, merge, deploy the owner app | F14 | T63 | done (23 Nov 2026, live `9272212a`; all counts and links identical) |
 
 ## Next

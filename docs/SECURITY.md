@@ -41,6 +41,8 @@ Never stored: video, audio, images, card or payment data (no billing anywhere, e
 - Bad state or a refused token counts as a failed attempt (same limiter, no D1 writes). Logs say only the reason, never the email.
 - Failures send the browser to `/?signin=failed|denied|cancelled`; the page shows a plain message.
 - Daily caps (T65): a friend gets 20 AI requests and 5 claim checks a day (Bangladesh midnight), spent before the shared counter and failing closed (429 `quota`), so one friend cannot use up the demo's day. The owner has no cap. The golden-set runner (`POST /v1/reels/:id/check`) and import/MCP are owner-only.
+- Guest view (T69, demo only, `GUEST_VIEW=on`): with no credentials at all, GET on reel list/detail, word search, tags, collections, and the transcript/summary/claims/checks reads is answered with the demo instance owner's sample library; `/v1/me` says `guest: true`. Any credential (even a wrong one) disables the fallback, so a bad token still gets 401 and counts as a failure. Writes, export, Trash, quota and search by meaning stay 401. The sample library holds only public videos and notes written for the demo.
+- AI off (T69, demo only, `AI_OFF=1`): every AI route answers 403 before quota or provider, so strangers and friends cannot spend the demo's free AI quota.
 - "Delete my account" (`DELETE /v1/me` with `{ "confirm": true }`, two taps on More): removes the friend's reels and everything under them, tags, collections, tombstones, quota rows, sessions, the user row and their meaning vectors. The owner account cannot be deleted this way (403).
 
 ## Secrets

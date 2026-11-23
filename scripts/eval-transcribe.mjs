@@ -11,7 +11,17 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "n
 import { join } from "node:path";
 
 const [target, reelId, flag] = process.argv.slice(2);
-const BASES = { live: "https://reel-library.asifjahidulislam182.workers.dev", local: "http://127.0.0.1:8787" };
+/** The deployed app's address: LIVE_URL in the environment or in .env (never written in the code). */
+function liveUrl() {
+  if (process.env.LIVE_URL) return process.env.LIVE_URL;
+  try {
+    return /^LIVE_URL\s*=\s*"?([^"\r\n]+)"?/m.exec(readFileSync(".env", "utf8"))?.[1]?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+const LIVE = liveUrl();
+const BASES = { live: LIVE, local: "http://127.0.0.1:8787" };
 if (!BASES[target] || !reelId) {
   console.error("usage: npm run eval:transcribe -- <live|local> <reelId> [--backup]");
   process.exit(1);

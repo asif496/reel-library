@@ -15,7 +15,16 @@ const arg = (name: string, def: number) => {
 const limit = arg("limit", Infinity);
 const batchSize = Math.min(arg("batch", 5), 10); // 5: a batch of 10 measured 9 ms CPU live (limit 10 ms)
 
-const LIVE = "https://reel-library.asifjahidulislam182.workers.dev";
+/** The deployed app's address: LIVE_URL in the environment or in .env (never written in the code). */
+function liveUrl() {
+  if (process.env.LIVE_URL) return process.env.LIVE_URL;
+  try {
+    return /^LIVE_URL\s*=\s*"?([^"\r\n]+)"?/m.exec(readFileSync(".env", "utf8"))?.[1]?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+const LIVE = liveUrl();
 let base: string, token: string;
 if (target === "local") {
   base = "http://127.0.0.1:8787";
