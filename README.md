@@ -47,6 +47,22 @@ An AI verdict is only as good as its guard rails. The server, not the model, has
 - **Repeating a claim is not evidence.** Shops, ads, videos and sayings don't count; health and science claims need studies, health bodies or fact-checkers.
 - **Measured, not assumed.** A 42-claim golden set (Bangla and English, each answer backed by a verbatim quote) runs against the live system: **34/42 correct, 0 flipped** (never called a true claim false or a false one true).
 
+## Screenshots
+
+### Desktop
+
+![Desktop home](screenshots/pc/home.png)
+![Desktop more](screenshots/pc/more.png)
+![Desktop reel open](screenshots/pc/reel%20open.png)
+![Desktop reel open detail](screenshots/pc/reel%20open%20d.png)
+
+### Phone
+
+![Phone home](screenshots/phone/home.jpeg)
+![Phone more](screenshots/phone/more.jpeg)
+![Phone reel open](screenshots/phone/reel%20open.jpeg)
+![Phone claims](screenshots/phone/claims.jpeg)
+
 ## Architecture
 
 ```mermaid
